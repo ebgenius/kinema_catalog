@@ -5,10 +5,12 @@ through the Blender installed on your machine, and refuse to write any file that
 measure the same as its source.
 
 A `.dae` converts through **kinema's own COLLADA importer**, so a GLB made here is the
-robot kinema shows, normals and colours as the file has them (an instance whose
-material fails to bind comes in without it; see *Lost placement* below). An `.stl` or `.obj` is
-smoothed by angle on the way, the rule Kinema applies on import. Every GLB is checked
-several ways before it leaves staging.
+robot kinema shows, placed and coloured as the file has it (an instance whose
+material fails to bind comes in without it; see *Lost placement* below). Every mesh,
+whatever its format, is then welded and **smoothed by angle**, the rule Kinema applies on
+import: CAD exports mostly come faceted, `.dae` files included. A `.dae` whose shading
+is meant can keep its own normals (`--keep-dae-normals`). Every GLB is checked several
+ways before it leaves staging.
 
 It also builds the catalog's index, `catalog.json`, from `catalog/*.yaml` (see
 [`catalog/README.md`](../../catalog/README.md)).
@@ -232,15 +234,57 @@ A GLB is promoted out of staging only if all four checks pass:
 |---|---|---|
 | round trip | kinema's import of the `.dae` against Blender's re-import of the `.glb`: triangles (exact), area, centroid, bounds | lost node transforms, units, axis rotations, dropped primitives |
 | trimesh | the `.glb` read by trimesh, no Blender: triangles, area | an exporter bug that Blender's own importer would mirror |
-| count | the raw `.dae` read by pycollada against kinema's import: triangles, counted as Blender keeps them | geometry the import loses or invents, which every other check inherits |
-| shading | the raw `.dae` read by pycollada against the `.glb` read by trimesh: the spread of angles between each corner normal and its face | normals lost or averaged on the way through |
+| count | the raw `.dae` read by pycollada against kinema's import, before the weld: triangles, counted as Blender keeps them | geometry the import loses or invents, which every other check inherits |
+| weld | kinema's import before the weld against after: triangles (less those the weld dropped as doubled), area, centroid, bounds | a weld that moved or lost geometry |
+| shading | the `.glb`'s corner normals against what smoothing by angle makes of its own triangles, as for an STL (below) | normals averaged across sharp edges, and smoothing lost |
 
-The shading check exists because the geometry checks passed while kinema's importer was
-averaging away every file's normals (see below). Tolerances are flags:
-`--tolerance-position`, `--tolerance-area`, `--tolerance-normals`.
+With `--keep-dae-normals` there is no weld, and the shading check is the one from before
+smoothing: the raw `.dae` read by pycollada against the `.glb` read by trimesh, the spread
+of angles between each corner normal and its face. It exists because the geometry checks
+passed while kinema's importer was averaging away every file's normals (see below).
+
+Every check reads the GLB's own normals: a triangle primitive with no `NORMAL` attribute
+fails the mesh, since trimesh would make up normals for it, and a viewer shades it flat.
+Tolerances are flags: `--tolerance-position`, `--tolerance-area`, `--tolerance-normals`.
 
 **Axes:** glTF is Y-up by specification, so the GLB stores Y-up. Blender's glTF
 importer converts it back, and the GLB lands in kinema exactly where the `.dae` did.
+
+### Smoothing a .dae
+
+A UR5e link's `.dae` has about 95% of its corners on their own face's normal, and kinema's
+importer marks nearly every edge sharp where they differ: a curved housing shows
+every facet. The repair by hand in Blender is Merge by Distance, Set Sharpness by
+Angle, Reset Vectors, Shade Smooth. meshkit does the same, after the import:
+
+1. **One object per mesh.** kinema's importer makes an object of each material's
+   triangles, so a surface that changes colour is two objects, and smoothing does not
+   cross objects: each side's last row of normals would stay flat, a seam. So a `.dae`'s
+   objects are joined into one first, a material slot each (`joined_parts`).
+2. **Welded** exactly, as an STL is (below): vertices at one position are joined, and a
+   face on the same corners as an earlier one is dropped (`doubled_faces`), first in
+   the import kept, with its material. Joined first, so the material seams close: on the
+   UR5e links the parts share 8 to 158 positions each. Parts that merely touch join too,
+   which changes no shape: where they meet at an edge the angle decides as anywhere
+   else, and where two faces lie on one another, which a viewer shows flickering
+   between them, the first is kept. ANYmal B's hip has 460 such triangles, each in two
+   materials at once. A face the weld leaves with
+   two corners at one point has no area and goes (`collapsed_faces`).
+   Not *nearly* the same position: a CAD export's faces already share their vertices,
+   and Merge by Distance's default 0.1 mm would also collapse edges as short as 1 µm,
+   which the UR5e links have, for no visible difference.
+3. **The file's normals cleared** (`dropped_normals`), with the sharp edges the importer
+   marked from them, which is Reset Vectors for every corner. On the UR5e links, Blender's
+   own Reset Vectors with Set Sharpness by Angle leaves the same share of corners flat;
+   the two differ only at edges within rounding of the angle, up to 25 of 61,000.
+4. **Smoothed by angle** at `--smooth-angle`, 30 degrees by default: Set Sharpness by
+   Angle and Shade Smooth in one.
+
+Materials, colours, UVs and placement are unchanged, but for the copies of doubled
+faces; only the normals are new. Every
+`.dae` is smoothed unless the run says `--keep-dae-normals`, which converts it as before,
+its normals the file's: for a mesh whose shading is meant, converted on its own with
+`--file`.
 
 ### STL and OBJ
 
@@ -291,13 +335,14 @@ have is not dropped: the reader refuses the whole mesh, since a file that broken
 not one to trust the rest of. The report names the reader that failed: meshkit's own
 for an OBJ, trimesh for an STL.
 
-The gate is the same except where the source's normals were the reference:
+The gate is the same, except that the file is read again without Blender:
 
 | check | compares | catches |
 |---|---|---|
-| round trip, trimesh | as for `.dae` | as for `.dae` |
+| round trip, trimesh, shading | as for `.dae` | as for `.dae` |
 | import | the raw file, read without Blender (an STL by trimesh, an OBJ object by object by meshkit's own reader) and welded the same way, against Blender's import: triangles (exact), area, centroid, bounds | a rotated or rescaled import, triangles lost in the weld |
-| shading | the `.glb`'s corner normals against what smoothing by angle makes of its own triangles, rebuilt without Blender: the 99.9th percentile must be within `--tolerance-normals` | normals averaged across sharp edges, and smoothing lost |
+
+The shading check holds the 99.9th percentile within `--tolerance-normals`.
 
 Smoothing by angle is a rule, so the shading check runs it again, from the GLB read by
 trimesh. An edge is sharp where its faces meet at more than the angle, or where it is
