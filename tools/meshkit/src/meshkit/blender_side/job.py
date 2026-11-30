@@ -165,6 +165,10 @@ def world_stats(objects: list[bpy.types.Object]) -> dict:
         centroid = (area_each[:, None] * (a + b + c) / 3.0).sum(axis=0) / area
     else:
         centroid = points.mean(axis=0)
+    # The box of the triangles with area: a face the weld collapses has two
+    # corners at exactly one point, so exactly none, and may reach past the
+    # surface; the weld check holds this box when it removed one.
+    surface = tris[area_each > 0].reshape(-1, 3)
     return {
         "objects": len(objects),
         "triangles": int(len(tris)),
@@ -172,6 +176,8 @@ def world_stats(objects: list[bpy.types.Object]) -> dict:
         "centroid": [float(v) for v in centroid],
         "aabb_min": [float(v) for v in points.min(axis=0)],
         "aabb_max": [float(v) for v in points.max(axis=0)],
+        "surface_aabb_min": [float(v) for v in surface.min(axis=0)] if len(surface) else None,
+        "surface_aabb_max": [float(v) for v in surface.max(axis=0)] if len(surface) else None,
         "materials": sorted(materials),
     }
 

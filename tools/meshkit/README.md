@@ -228,14 +228,15 @@ it hadn't finished are reported as failed.
 
 ### The gate
 
-A GLB is promoted out of staging only if all four checks pass:
+A GLB is promoted out of staging only if every check below passes: five for a smoothed
+`.dae`, four for one kept with `--keep-dae-normals`, which is not welded:
 
 | check | compares | catches |
 |---|---|---|
-| round trip | kinema's import of the `.dae` against Blender's re-import of the `.glb`: triangles (exact), area, centroid, bounds | lost node transforms, units, axis rotations, dropped primitives |
+| round trip | kinema's import of the `.dae`, after the weld, against Blender's re-import of the `.glb`: triangles (exact), area, centroid, bounds | lost node transforms, units, axis rotations, dropped primitives |
 | trimesh | the `.glb` read by trimesh, no Blender: triangles, area | an exporter bug that Blender's own importer would mirror |
 | count | the raw `.dae` read by pycollada against kinema's import, before the weld: triangles, counted as Blender keeps them | geometry the import loses or invents, which every other check inherits |
-| weld | kinema's import before the weld against after: triangles (less those the weld dropped as doubled), area, centroid, bounds | a weld that moved or lost geometry |
+| weld | kinema's import before the weld against after: triangles (less those the weld dropped as doubled or collapsed), area, centroid, bounds (of the faces with area, if one collapsed: it can reach past the surface) | a weld that moved or lost geometry |
 | shading | the `.glb`'s corner normals against what smoothing by angle makes of its own triangles, as for an STL (below) | normals averaged across sharp edges, and smoothing lost |
 
 With `--keep-dae-normals` there is no weld, and the shading check is the one from before

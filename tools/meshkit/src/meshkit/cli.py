@@ -454,7 +454,8 @@ def build_parser() -> argparse.ArgumentParser:
                       help="degrees: a smoothed mesh's normals (p99.9) from what smoothing "
                            "by angle makes; a kept .dae's from the file's, per percentile")
     conv.add_argument("--smooth-angle", type=_smooth_angle, default=SMOOTH_ANGLE,
-                      help="degrees: every mesh is smoothed where faces meet at under "
+                      help="degrees: every mesh (but a .dae kept with --keep-dae-normals) "
+                           "is smoothed where faces meet at under "
                            f"this (default {SMOOTH_ANGLE:g})")
     conv.add_argument("--keep-dae-normals", action="store_true",
                       help="keep a .dae's own normals instead of smoothing it, for "

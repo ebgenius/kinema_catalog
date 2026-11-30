@@ -136,27 +136,55 @@ def test_parts_that_touch_are_joined_and_keep_their_sharp_edges(tmp_path, blende
     assert corner_deviation(glb)[:, 1].max() < 0.5      # flat faces, every corner sharp
 
 
-def test_a_face_the_weld_collapses_is_counted(tmp_path, blender):
-    # A triangle on three vertices, two at one position: kinema's import keeps
-    # it, the weld collapses it, and the weld check counts it out.
+def box_with_a_collapsed_face(path: Path, extra, corners: str) -> None:
+    """The flat box .dae, with more vertices and one more triangle on ``corners``.
+
+    ``extra`` makes the new vertices' coordinates from the box's own.
+    """
     import re
 
-    path = tmp_path / "catalog" / "src" / "fork" / "box.dae"
     path.parent.mkdir(parents=True)
     flat_box_dae(path)
     text = path.read_text(encoding="utf-8")
-    # A ninth vertex, a copy of the first, and a triangle on 0, 8 and 1.
     head = '<float_array count="24" id="v-array">'
-    values = re.search(re.escape(head) + r"([^<]*)", text).group(1).split()
-    text = text.replace(head + re.search(re.escape(head) + r"([^<]*)", text).group(1),
-                        '<float_array count="27" id="v-array">' + " ".join(values + values[:3]))
-    text = text.replace('<accessor count="8" source="#v-array"', '<accessor count="9" source="#v-array"')
+    old = re.search(re.escape(head) + r"([^<]*)", text).group(1)
+    values = old.split()
+    values += extra(values)
+    text = text.replace(head + old, f'<float_array count="{len(values)}" id="v-array">'
+                        + " ".join(values))
+    text = text.replace('<accessor count="8" source="#v-array"',
+                        f'<accessor count="{len(values) // 3}" source="#v-array"')
     text = text.replace('<triangles count="12"', '<triangles count="13"')
-    text = re.sub(r"(<p>[^<]*)</p>", lambda m: m.group(1) + " 0 0 8 0 1 0</p>", text, count=1)
+    text = re.sub(r"(<p>[^<]*)</p>", lambda m: m.group(1) + f" {corners}</p>", text, count=1)
     path.write_text(text, encoding="utf-8")
+
+
+def test_a_face_the_weld_collapses_is_counted(tmp_path, blender):
+    # A triangle on three vertices, two at one position: kinema's import keeps
+    # it, the weld collapses it, and the weld check counts it out.
+    path = tmp_path / "catalog" / "src" / "fork" / "box.dae"
+    # A ninth vertex, a copy of the first, and a triangle on 0, 8 and 1.
+    box_with_a_collapsed_face(path, lambda box: box[:3], "0 0 8 0 1 0")
 
     item, _ = convert_one(tmp_path, path, blender)
 
     assert item["status"] == "converted", item["problems"]
     assert item["collapsed_faces"] == 1
     assert item["source_stats"]["triangles"] == 12
+
+
+def test_a_collapsed_face_past_the_surface_does_not_fail_the_weld(tmp_path, blender):
+    # Two vertices at one point 1 m off the box, and a triangle on them and
+    # a corner of the box: no area, but it reaches past the surface, so the
+    # box of every triangle shrinks when the weld removes it. The box of the
+    # faces with area is what the weld must leave as it was.
+    path = tmp_path / "catalog" / "src" / "fork" / "box.dae"
+    box_with_a_collapsed_face(path, lambda box: ["100"] * 6, "0 0 8 0 9 0")   # cm
+
+    item, _ = convert_one(tmp_path, path, blender)
+
+    assert item["status"] == "converted", item["problems"]
+    assert item["collapsed_faces"] == 1
+    before, after = item["imported_stats"], item["source_stats"]
+    assert before["aabb_max"] != after["aabb_max"]
+    assert before["surface_aabb_max"] == after["surface_aabb_max"] == after["aabb_max"]

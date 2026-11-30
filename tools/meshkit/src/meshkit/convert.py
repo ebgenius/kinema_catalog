@@ -9,15 +9,18 @@ For an .stl or .obj, check 3 reads the file without pycollada
 must leave the import's geometry as it was (``_weld_changes``).
 
 Every GLB is produced in a staging directory and only moved next to its source
-once it has passed all four checks:
+once it has passed every check -- five for a smoothed .dae, four for one that
+keeps its normals and so is not welded:
 
-1. the round trip inside Blender (``gate.compare``),
+1. the round trip inside Blender, from the welded mesh (``gate.compare``),
 2. the independent trimesh reading of the GLB (``external.glb_stats``),
 3. the triangle count of the raw .dae against the import's -- the one count
-   that does not start from the import (``external.dae_stats``), and
+   that does not start from the import (``external.dae_stats``),
 4. the shading: by the rule for a smoothed mesh, or for a .dae that keeps its
    normals, raw .dae against GLB with no Blender in between
-   (``gate.compare_normals``).
+   (``gate.compare_normals``), and
+5. for a smoothed .dae, the weld: the import before it against after
+   (``_weld_changes``).
 
 A file that fails any of them stays out of the tree, and the report says why. So
 do two sources that would write the same GLB (``part.dae`` beside ``part.stl``):
@@ -203,17 +206,24 @@ def _weld_changes(result: dict, tolerance: Tolerance) -> list[str]:
     triangles go down by those it dropped as doubled or collapsed, and by no
     more. A collapsed face has no area, so with none doubled the area and
     centroid stay too. A doubled face's copy takes its area with it, so then
-    those two are not held. (An STL's or OBJ's weld is checked against the
-    file itself, ``plain_stats``, which welds the same way.)
+    those two are not held. A collapsed face can reach past the surface,
+    though -- two corners at one point, the third anywhere -- so with one
+    collapsed, the bounds held are those of the triangles with area, before
+    and after. (An STL's or OBJ's weld is checked against the file itself,
+    ``plain_stats``, which welds the same way.)
     """
     before, after = result.get("imported_stats"), result["source_stats"]
     if not before:
         return ["the import was not measured before the weld"]
     doubled = result.get("doubled_faces") or 0
-    expected = dict(before, triangles=before.get("triangles", 0) - doubled
-                    - (result.get("collapsed_faces") or 0))
+    collapsed = result.get("collapsed_faces") or 0
+    expected = dict(before, triangles=before.get("triangles", 0) - doubled - collapsed)
     if doubled:
         expected.update(area=after.get("area"), centroid=after.get("centroid"))
+    if collapsed:
+        surface = ("surface_aabb_min", "surface_aabb_max")
+        expected.update(aabb_min=before.get(surface[0]), aabb_max=before.get(surface[1]))
+        after = dict(after, aabb_min=after.get(surface[0]), aabb_max=after.get(surface[1]))
     return compare(expected, after, tolerance)
 
 
