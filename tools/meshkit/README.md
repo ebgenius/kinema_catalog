@@ -286,8 +286,10 @@ lying on another loop's edge splits that edge. meshkit's reader does not reprodu
 that, so the mesh fails and the report says why, rather than being checked against a
 guess. Loops that share two corners or more are refused with them. A face left with no
 loop (`f 1 2 1 3`), or with loops that all lie along a line, is dropped, as Blender
-drops it, and the rest of the mesh converts. So does a face naming a vertex the file does not have. The report names the
-reader that failed: meshkit's own for an OBJ, trimesh for an STL.
+drops it, and the rest of the mesh converts. A face naming a vertex the file does not
+have is not dropped: the reader refuses the whole mesh, since a file that broken is
+not one to trust the rest of. The report names the reader that failed: meshkit's own
+for an OBJ, trimesh for an STL.
 
 The gate is the same except where the source's normals were the reference:
 

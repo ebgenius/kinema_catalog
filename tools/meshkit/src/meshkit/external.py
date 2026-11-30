@@ -355,12 +355,17 @@ def primitives_without_normals(path: Path) -> tuple[int, int]:
     a smooth surface they can match what smoothing should have made -- so
     both normal checks would pass a GLB that a viewer shades flat.
     """
-    data = path.read_bytes()
-    magic, _version, _length = struct.unpack_from("<4sII", data, 0)
-    chunk_length, chunk_type = struct.unpack_from("<I4s", data, 12)
-    if magic != b"glTF" or chunk_type != b"JSON":
-        raise ValueError(f"{path.name} is not a binary glTF with its JSON first")
-    document = json.loads(data[20:20 + chunk_length])
+    # The header and the JSON chunk only: the binary chunk after them can be
+    # most of a large file, and nothing here needs it.
+    with path.open("rb") as handle:
+        header = handle.read(20)
+        if len(header) < 20:
+            raise ValueError(f"{path.name} is too short to be a binary glTF")
+        magic, _version, _length = struct.unpack_from("<4sII", header, 0)
+        chunk_length, chunk_type = struct.unpack_from("<I4s", header, 12)
+        if magic != b"glTF" or chunk_type != b"JSON":
+            raise ValueError(f"{path.name} is not a binary glTF with its JSON first")
+        document = json.loads(handle.read(chunk_length))
     primitives = [primitive for mesh in document.get("meshes", [])
                   for primitive in mesh.get("primitives", [])
                   if primitive.get("mode", 4) in TRIANGLE_MODES]
