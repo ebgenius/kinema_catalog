@@ -93,7 +93,7 @@ class Item:
     welded_vertices: int | None = None
     joined_parts: int | None = None         # a .dae's material parts made one object
     doubled_faces: int | None = None        # triangles, dropped as repeats of earlier ones
-    collapsed_faces: int | None = None      # left with two corners at one point by the weld
+    collapsed_triangles: int | None = None  # removed by the weld: collapsed, or split off a polygon
     dropped_normals: bool | None = None     # the file's own, replaced by the smoothing
     neutral_material: bool | None = None
     importer_warnings: list[str] = field(default_factory=list)
@@ -216,7 +216,7 @@ def _weld_changes(result: dict, tolerance: Tolerance) -> list[str]:
     if not before:
         return ["the import was not measured before the weld"]
     doubled = result.get("doubled_faces") or 0
-    collapsed = result.get("collapsed_faces") or 0
+    collapsed = result.get("collapsed_triangles") or 0
     expected = dict(before, triangles=before.get("triangles", 0) - doubled - collapsed)
     if doubled:
         expected.update(area=after.get("area"), centroid=after.get("centroid"))
@@ -362,7 +362,7 @@ def convert(
                 item.welded_vertices = result.get("welded_vertices")
                 item.joined_parts = result.get("joined_parts")
                 item.doubled_faces = result.get("doubled_faces")
-                item.collapsed_faces = result.get("collapsed_faces")
+                item.collapsed_triangles = result.get("collapsed_triangles")
                 item.dropped_normals = result.get("dropped_normals")
                 item.neutral_material = result.get("neutral_material")
                 item.importer_warnings = result.get("importer_warnings", [])

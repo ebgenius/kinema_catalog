@@ -363,12 +363,24 @@ def drop_coincident_faces(bm) -> int:
     return dropped
 
 
+def _triangles_in(bm) -> int:
+    """The triangles a bmesh's faces make: ``n - 2`` for a face of ``n`` corners."""
+    return sum(len(face.verts) - 2 for face in bm.faces)
+
+
 def weld(objects: list[bpy.types.Object]) -> tuple[int, int, int]:
     """Join vertices at the same position, so faces share edges; drop doubled faces.
 
     Returns how many vertices were joined, how many triangles dropped as
-    doubled, and how many faces collapsed: left with two corners at one
-    point, which the weld removes (zero area, so the surface is the same).
+    doubled, and how many triangles the weld itself removed. That is a
+    triangle left with two corners at one point (zero area, so the surface
+    is the same), or, in a polygon that comes back to a position it already
+    passed, the triangles across that point: ``remove_doubles`` splits the
+    polygon there, so ``0 1 2 0'`` becomes one triangle where it was two,
+    with no face fewer (probed). Counted in triangles, ``n - 2`` for each
+    face of ``n`` corners, so a split counts as what it loses and never
+    below zero. kinema's importer makes triangles only, so for a .dae
+    it is always a collapse.
 
     Polygons (an OBJ's quads) are split into triangles here too, before
     anything is smoothed, so the smoothing works on the faces the GLB holds
@@ -402,12 +414,12 @@ def weld(objects: list[bpy.types.Object]) -> tuple[int, int, int]:
             # keeps the twin -- the later face, when the earlier one's
             # corners are the copies.
             dropped += drop_coincident_faces(bm)
-            before, faces = len(bm.verts), len(bm.faces)
+            before, triangles = len(bm.verts), _triangles_in(bm)
             bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=WELD)
             joined += before - len(bm.verts)
-            # Every doubled face went above, so a face the weld removes is
-            # one it collapsed.
-            collapsed += faces - len(bm.faces)
+            # Every doubled face went above, so a triangle the weld removes
+            # is one it collapsed or split off.
+            collapsed += triangles - _triangles_in(bm)
             # Triangles before smoothing: the GLB holds triangles, and the
             # gate rebuilds the smoothing from those. A warped quad smoothed
             # whole has one normal the two triangles it is exported as do not.
@@ -491,8 +503,10 @@ def join_parts(objects: list[bpy.types.Object]) -> list[bpy.types.Object]:
     Joined, the weld then shares those vertices, as it shares any two at one
     position in an STL, and the GLB's mesh holds one surface.
 
-    Left apart if they do not share one placement (the importer bakes every
-    node's transform into the vertices, so they do) or share a mesh.
+    Left apart if they do not share one placement or share a mesh. The
+    importer bakes every node's transform into the vertices, so they share
+    one -- except the parts its re-read recovers after a material failed to
+    bind, which it places by their node's transform.
     """
     if len(objects) < 2:
         return objects
@@ -527,7 +541,7 @@ def smooth(objects: list[bpy.types.Object], degrees: float, result: dict, *,
         result["joined_parts"] = before if len(objects) < before else 0
     meshes = list({obj.data.name: obj for obj in objects}.values())
     (result["welded_vertices"], result["doubled_faces"],
-     result["collapsed_faces"]) = weld(meshes)
+     result["collapsed_triangles"]) = weld(meshes)
     result["dropped_normals"] = drop_authored_normals(meshes)
     smooth_by_angle(objects, degrees)
     result["smooth_angle"] = degrees

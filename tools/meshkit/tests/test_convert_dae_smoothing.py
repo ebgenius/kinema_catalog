@@ -169,7 +169,7 @@ def test_a_face_the_weld_collapses_is_counted(tmp_path, blender):
     item, _ = convert_one(tmp_path, path, blender)
 
     assert item["status"] == "converted", item["problems"]
-    assert item["collapsed_faces"] == 1
+    assert item["collapsed_triangles"] == 1
     assert item["source_stats"]["triangles"] == 12
 
 
@@ -184,7 +184,7 @@ def test_a_collapsed_face_past_the_surface_does_not_fail_the_weld(tmp_path, blen
     item, _ = convert_one(tmp_path, path, blender)
 
     assert item["status"] == "converted", item["problems"]
-    assert item["collapsed_faces"] == 1
+    assert item["collapsed_triangles"] == 1
     before, after = item["imported_stats"], item["source_stats"]
     assert before["aabb_max"] != after["aabb_max"]
     assert before["surface_aabb_max"] == after["surface_aabb_max"] == after["aabb_max"]

@@ -236,7 +236,7 @@ A GLB is promoted out of staging only if every check below passes: five for a sm
 | round trip | kinema's import of the `.dae`, after the weld, against Blender's re-import of the `.glb`: triangles (exact), area, centroid, bounds | lost node transforms, units, axis rotations, dropped primitives |
 | trimesh | the `.glb` read by trimesh, no Blender: triangles, area | an exporter bug that Blender's own importer would mirror |
 | count | the raw `.dae` read by pycollada against kinema's import, before the weld: triangles, counted as Blender keeps them | geometry the import loses or invents, which every other check inherits |
-| weld | kinema's import before the weld against after: triangles (less those the weld dropped as doubled or collapsed), area, centroid, bounds (of the faces with area, if one collapsed: it can reach past the surface) | a weld that moved or lost geometry |
+| weld | kinema's import before the weld against after: triangles (less those the weld dropped as doubled or collapsed), bounds (of the faces with area, if one collapsed: it can reach past the surface), and area and centroid unless a doubled face was dropped, whose copy takes its area with it | a weld that moved or lost geometry |
 | shading | the `.glb`'s corner normals against what smoothing by angle makes of its own triangles, as for an STL (below) | normals averaged across sharp edges, and smoothing lost |
 
 With `--keep-dae-normals` there is no weld, and the shading check is the one from before
@@ -261,7 +261,12 @@ Angle, Reset Vectors, Shade Smooth. meshkit does the same, after the import:
 1. **One object per mesh.** kinema's importer makes an object of each material's
    triangles, so a surface that changes colour is two objects, and smoothing does not
    cross objects: each side's last row of normals would stay flat, a seam. So a `.dae`'s
-   objects are joined into one first, a material slot each (`joined_parts`).
+   objects are joined into one first, a material slot each (`joined_parts`), when they
+   share one placement and no mesh. The importer bakes each node's transform into the
+   vertices, so its objects normally do. Not when a material failed to bind: the
+   importer then reads the file again for what it lost, and places those parts by their
+   node's transform. Such a `.dae` stays in parts (`joined_parts` 0), and where its
+   parts meet on a curved surface a seam can remain.
 2. **Welded** exactly, as an STL is (below): vertices at one position are joined, and a
    face on the same corners as an earlier one is dropped (`doubled_faces`), first in
    the import kept, with its material. Joined first, so the material seams close: on the
@@ -270,7 +275,8 @@ Angle, Reset Vectors, Shade Smooth. meshkit does the same, after the import:
    else, and where two faces lie on one another, which a viewer shows flickering
    between them, the first is kept. ANYmal B's hip has 460 such triangles, each in two
    materials at once. A face the weld leaves with
-   two corners at one point has no area and goes (`collapsed_faces`).
+   two corners at one point has no area and goes (`collapsed_triangles`, counted in
+   triangles, as is what the weld splits off a polygon at a repeated position).
    Not *nearly* the same position: a CAD export's faces already share their vertices,
    and Merge by Distance's default 0.1 mm would also collapse edges as short as 1 µm,
    which the UR5e links have, for no visible difference.
