@@ -155,6 +155,12 @@ def _judge(result: dict, tolerance: Tolerance) -> tuple[list[str], dict | None]:
     except Exception as exc:  # noqa: BLE001 - an unreadable GLB is a failure, not a crash
         problems.append(f"trimesh could not read the GLB: {type(exc).__name__}: {exc}")
         return problems, external
+    # Both normal checks read trimesh's normals, which it makes up where the
+    # GLB stores none: they would pass a GLB a viewer shades flat.
+    if external.get("primitives_without_normals"):
+        problems.append(f"normals: {external['primitives_without_normals']} of "
+                        f"{external['primitives']} triangle primitives store no NORMAL; "
+                        f"a viewer shades them flat")
     if Path(result["source"]).suffix.lower() != ".dae":
         return problems + _judge_plain(result, external, tolerance), external
     try:

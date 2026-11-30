@@ -243,3 +243,13 @@ def test_a_measurement_that_is_not_a_number_leaves_the_report_readable(tmp_path,
     (written,) = saved["items"]
     assert written["external_stats"]["smoothing"] == {"p99_9": None, "max": None}
     assert "not a number" in written["problems"][0]
+
+
+def test_a_glb_that_stores_no_normals_fails(tmp_path, monkeypatch):
+    glb_reading(monkeypatch, CUBE, [0.0, 0.0, 0.0])
+    monkeypatch.setattr(convert_module, "glb_stats", lambda path: dict(
+        CUBE, normal_deviation=[0.0, 0.0, 0.0], normal_deviation_max=0.0,
+        primitives=2, primitives_without_normals=1))
+    problems, _ = convert_module._judge(plain_result(tmp_path, CUBE), convert_module.DEFAULT)
+    assert problems == ["normals: 1 of 2 triangle primitives store no NORMAL; "
+                        "a viewer shades them flat"]

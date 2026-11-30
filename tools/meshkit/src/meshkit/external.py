@@ -23,6 +23,8 @@ from __future__ import annotations
 
 import copy
 import io
+import json
+import struct
 from pathlib import Path
 
 import numpy as np
@@ -341,6 +343,31 @@ def _obj_objects(path: Path) -> list[tuple[np.ndarray, list[list[int]]]]:
     return result
 
 
+# glTF primitive modes that draw triangles: TRIANGLES, TRIANGLE_STRIP, TRIANGLE_FAN.
+TRIANGLE_MODES = (4, 5, 6)
+
+
+def primitives_without_normals(path: Path) -> tuple[int, int]:
+    """(triangle primitives without a NORMAL attribute, triangle primitives) in a GLB.
+
+    Read from the file's own JSON, since trimesh cannot tell: for a primitive
+    with no NORMAL its ``vertex_normals`` are made up, angle-weighted, and on
+    a smooth surface they can match what smoothing should have made -- so
+    both normal checks would pass a GLB that a viewer shades flat.
+    """
+    data = path.read_bytes()
+    magic, _version, _length = struct.unpack_from("<4sII", data, 0)
+    chunk_length, chunk_type = struct.unpack_from("<I4s", data, 12)
+    if magic != b"glTF" or chunk_type != b"JSON":
+        raise ValueError(f"{path.name} is not a binary glTF with its JSON first")
+    document = json.loads(data[20:20 + chunk_length])
+    primitives = [primitive for mesh in document.get("meshes", [])
+                  for primitive in mesh.get("primitives", [])
+                  if primitive.get("mode", 4) in TRIANGLE_MODES]
+    missing = sum("NORMAL" not in primitive.get("attributes", {}) for primitive in primitives)
+    return missing, len(primitives)
+
+
 def glb_stats(path: Path) -> dict:
     """Triangle count, surface area and normal deviation of a GLB, transforms applied."""
     # process=False: no vertex merging or cleanup, so the numbers describe the
@@ -367,8 +394,11 @@ def glb_stats(path: Path) -> dict:
     area = float(0.5 * np.linalg.norm(
         np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1).sum())
     corner_normals = np.concatenate(normals)
+    missing, primitives = primitives_without_normals(path)
     return {
         "triangles": int(len(tri)),
+        "primitives": primitives,
+        "primitives_without_normals": missing,
         "area": area,
         "normal_deviation": normal_deviation(tri, corner_normals),
         "normal_deviation_max": normal_deviation(tri, corner_normals, (100,))[0],

@@ -536,3 +536,25 @@ def test_an_obj_face_naming_no_vertex_says_which(tmp_path, face, message):
     path.write_text(f"v 0 0 0\nv 1 0 0\nv 1 1 0\nf 1 2 3\nf {face}\n", encoding="utf-8")
     with pytest.raises(ValueError, match=message):
         plain_stats(path)
+
+
+def test_a_glb_that_stores_no_normals_is_told_apart(tmp_path):
+    # An open cylinder on shared vertices, written without NORMAL. trimesh
+    # makes normals up for it that match smoothing at 30 deg, so the shading
+    # check alone passes it; the file's own JSON says the normals are gone.
+    import trimesh
+
+    from meshkit.external import glb_stats, primitives_without_normals
+
+    sides = trimesh.creation.cylinder(radius=0.05, height=0.2, sections=32)
+    sides.update_faces(np.abs(sides.face_normals[:, 2]) < 0.99)
+    sides.remove_unreferenced_vertices()
+    bare = tmp_path / "bare.glb"
+    bare.write_bytes(trimesh.exchange.gltf.export_glb(trimesh.Scene(sides), include_normals=False))
+    assert smoothing_error(bare, 30.0)["p99_9"] < 2          # the hole this closes
+    assert primitives_without_normals(bare) == (1, 1)
+    assert glb_stats(bare)["primitives_without_normals"] == 1
+
+    mesh, tri, normals = cylinder_corners()
+    stored = corner_glb(tri, normals, tmp_path / "stored.glb")
+    assert primitives_without_normals(stored) == (0, 1)
