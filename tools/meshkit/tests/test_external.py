@@ -558,3 +558,46 @@ def test_a_glb_that_stores_no_normals_is_told_apart(tmp_path):
     mesh, tri, normals = cylinder_corners()
     stored = corner_glb(tri, normals, tmp_path / "stored.glb")
     assert primitives_without_normals(stored) == (0, 1)
+
+
+def hinge(dihedral: float, *, at: float = 0.0, side: float = 1.0):
+    """Two right triangles on one edge, folded ``dihedral`` degrees, ``at`` metres along x.
+
+    Returns the (2, 3, 3) triangles and corner normals smoothed across the
+    edge: what Blender writes if it took the edge as under the angle.
+    """
+    t = np.radians(dihedral)
+    a, b = np.array([at, 0, 0]), np.array([at + side, 0, 0])
+    flat = np.array([at, -side, 0])
+    up = np.array([at, side * np.cos(t), side * np.sin(t)])
+    tri = np.array([[a, flat, b], [a, b, up]])
+    face = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    face /= np.linalg.norm(face, axis=1)[:, None]
+    mean = face.sum(axis=0) / np.linalg.norm(face.sum(axis=0))
+    normals = np.repeat(face[:, None, :], 3, axis=1)
+    normals[0, [0, 2]] = mean
+    normals[1, [0, 1]] = mean
+    return tri, normals
+
+
+def test_an_edge_within_float32_of_the_angle_may_go_either_way(tmp_path):
+    # 30.05 deg is past the fixed 0.01 deg band. On 1 mm triangles at the
+    # origin float32 settles it, so smoothing across it is wrong; 4 m out,
+    # where a FANUC wrist's triangles are, each face's normal is uncertain by
+    # a tenth of a degree, and Blender may have taken it either way.
+    tri, normals = hinge(30.05, side=0.001)
+    assert smoothing_error(corner_glb(tri, normals, tmp_path / "near.glb"), 30.0)["p99_9"] > 10
+    tri, normals = hinge(30.05, at=4.0, side=0.001)
+    far = smoothing_error(corner_glb(tri, normals, tmp_path / "far.glb"), 30.0)
+    assert far["p99_9"] < 0.1 and far["ambiguous_edges"] == 1
+
+
+def test_a_corner_whose_fan_spans_no_angle_is_not_checked(tmp_path):
+    # A needle: its tip's corner spans 1e-5 rad, and no other face joins it.
+    # Its normal has no direction to check -- Blender writes a default -- so
+    # it is left out; the needle's two other corners are checked as ever.
+    tri = np.array([[[0, 0, 0], [1, 0, 0], [1, 1e-5, 0]]], dtype=float)
+    normals = np.array([[[0, 1, 0], [0, 0, 1], [0, 0, 1]]], dtype=float)
+    measured = smoothing_error(corner_glb(tri, normals, tmp_path / "needle.glb"), 30.0)
+    assert measured["unchecked"] == 1
+    assert measured["corners"] == 2 and measured["max"] < 0.01

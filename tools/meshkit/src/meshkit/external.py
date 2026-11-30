@@ -415,8 +415,12 @@ def glb_stats(path: Path) -> dict:
 # (``_fan_error``) says nothing reliable about the normals next to it.
 UNCERTAIN_FACE = 5.0
 # Degrees either side of the smoothing angle: an edge this close to it could
-# go either way, so both are allowed.
+# go either way, so both are allowed. Each edge's band is wider by how far
+# float32 rounding can turn its two faces' normals (``_fan_error``).
 ANGLE_BAND = 0.01
+# Radians: a fan whose corners' angles, weighting its face normals, sum to
+# less than this has no direction to check (``_fan_error``).
+TINY_FAN = 1e-3
 # Degrees. A corner whose fan depends on such edges is checked against all of
 # them smooth and all of them sharp; it counts as matching one within this.
 # One that matches neither may be a mix of the two, which is not rebuilt, so
@@ -443,8 +447,10 @@ def smoothing_error(path: Path, angle: float) -> dict:
     Corners at a vertex of a face whose float32 normal is uncertain by more
     than ``UNCERTAIN_FACE`` degrees are left out (``unchecked``): Blender's
     sharp-edge choices next to such slivers are rounding noise. So is a corner
-    whose fan turns on edges within ``ANGLE_BAND`` of the angle and which
-    matches neither all of them smooth nor all of them sharp. On G1 and the
+    whose fan turns on edges within ``ANGLE_BAND`` of the angle -- more, by
+    as far as float32 can turn the edge's two faces -- and which matches
+    neither all of them smooth nor all of them sharp; and a corner whose fan
+    spans under ``TINY_FAN`` radians, which has no direction to check. On G1 and the
     KR 16 that is 2% of corners, most of them on the KR 16's sub-micrometre
     triangles.
     """
@@ -524,7 +530,11 @@ def _fan_error(tri: np.ndarray, normals: np.ndarray, angle: float
     f1, f2 = e1 // 3, e2 // 3
     dihedral = np.degrees(np.arccos(np.clip((face[f1] * face[f2]).sum(axis=1), -1.0, 1.0)))
     dihedral = np.where(valid[f1] & valid[f2], dihedral, 180.0)
-    unsure_edges = int((np.abs(dihedral - angle) <= ANGLE_BAND).sum())
+    # Either way within rounding: the fixed band, and as far as float32 can
+    # turn each of the two faces -- on thin triangles a metre from the origin,
+    # a FANUC wrist's, a tenth of a degree or more.
+    band = ANGLE_BAND + np.nan_to_num(doubt[f1] + doubt[f2], nan=0.0, posinf=0.0)
+    unsure_edges = int((np.abs(dihedral - angle) <= band).sum())
 
     def following(e: np.ndarray) -> np.ndarray:
         return e - e % 3 + (e % 3 + 1) % 3
@@ -537,14 +547,17 @@ def _fan_error(tri: np.ndarray, normals: np.ndarray, angle: float
         return np.degrees(np.arccos(np.clip((x * y).sum(axis=1), -1.0, 1.0)))
 
     expected = []
-    for smooth in (dihedral < angle - ANGLE_BAND, dihedral <= angle + ANGLE_BAND):
+    spread = np.full(corners, np.inf)
+    for smooth in (dihedral < angle - band, dihedral <= angle + band):
         a, b = e1[smooth], e2[smooth]
         # Across a smooth edge, the corners at each end join one fan.
         fan = _components(corners, np.r_[a, following(a)], np.r_[following(b), b])
         total = np.zeros((corners, 3))
         np.add.at(total, fan, pull)
         normal = total[fan]
-        expected.append(normal / np.maximum(np.linalg.norm(normal, axis=1), 1e-300)[:, None])
+        length = np.linalg.norm(normal, axis=1)
+        spread = np.minimum(spread, length)
+        expected.append(normal / np.maximum(length, 1e-300)[:, None])
     sharp, smooth = (angle_between(e, stored) for e in expected)
     error = np.minimum(sharp, smooth)
     # Where edges near the angle change a corner's fan, Blender may have taken
@@ -552,7 +565,10 @@ def _fan_error(tri: np.ndarray, normals: np.ndarray, angle: float
     mixed = (angle_between(*expected) > ANGLE_BAND) & (error > BAND_MATCH)
     doubtful = np.zeros(int(vertex.max()) + 1, dtype=bool)
     doubtful[vertex[unsure_face].ravel()] = True
-    checked = ~doubtful[vertex].ravel() & ~mixed
+    # A fan whose corners together span next to no angle -- needles folded
+    # on one another, a B2 thigh's, a hundredth of a square millimetre --
+    # has no direction float32 can settle: Blender falls back to a default.
+    checked = ~doubtful[vertex].ravel() & ~mixed & (spread >= TINY_FAN)
     return error[checked], int((~checked).sum()), unsure_edges
 
 

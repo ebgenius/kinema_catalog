@@ -355,14 +355,23 @@ same, so there is nothing to lose there and nothing to see. A cone's tip
 passes: its normal points up the axis, 84 degrees from every face, which is what the
 rule gives it.
 
-Two allowances, both for float32. An edge within 0.01 degrees of the angle may go
-either way: a corner whose fan turns on such edges must match them all smooth or all
-sharp, and one that matches neither, perhaps a mix, is not checked. And corners beside a face whose normal float32 rounding leaves uncertain by
-more than 5 degrees are not checked: next to such slivers, Blender's own choice of
-sharp edges is noise, down to marking sharp an edge between coplanar faces. The report
-counts them (`smoothing.unchecked`). It is 1.9% of corners across G1's 49 links and the
-KR 16's 7, mostly the KR 16's sub-micrometre triangles; under half checked fails the
-mesh. On those 56 meshes the 99.9th percentile is at most 0.33 degrees.
+Three allowances, all for float32. An edge within 0.01 degrees of the angle may go
+either way, and further by as much as float32 rounding can turn its two faces' normals:
+on thin triangles a metre from the origin, a FANUC wrist's or an LBR iisy link's, a
+tenth of a degree or more. A corner whose fan turns on such edges must match them all
+smooth or all sharp; one that matches neither, perhaps a mix, is not checked. Corners
+beside a face whose normal float32 rounding leaves uncertain by more than 5 degrees are
+not checked: next to such slivers, Blender's own choice of sharp edges is noise, down to
+marking sharp an edge between coplanar faces. And a corner whose fan spans under a
+thousandth of a radian has no direction to check: needles folded on one another, on a
+Unitree B2 thigh a hundredth of a square millimetre, where Blender writes a default. The
+report counts the corners left out (`smoothing.unchecked`); under half checked fails the
+mesh. Across G1's 49 links and the KR 16's 7 it is 1.9% of corners, and the 99.9th
+percentile is at most 0.33 degrees. Across the catalog's 1,596 visual `.dae` files that
+convert smoothed, it is at most 0.83 degrees, with at least 56% of corners checked.
+KUKA's KR 20 R1820-2 `link_3` is the exception: half its faces are finer than float32
+resolves where they sit, so under half its corners can be checked, and it converts with
+`--keep-dae-normals`.
 
 ## The vendored importer
 
