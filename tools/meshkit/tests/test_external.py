@@ -592,12 +592,46 @@ def test_an_edge_within_float32_of_the_angle_may_go_either_way(tmp_path):
     assert far["p99_9"] < 0.1 and far["ambiguous_edges"] == 1
 
 
-def test_a_corner_whose_fan_spans_no_angle_is_not_checked(tmp_path):
-    # A needle: its tip's corner spans 1e-5 rad, and no other face joins it.
-    # Its normal has no direction to check -- Blender writes a default -- so
-    # it is left out; the needle's two other corners are checked as ever.
-    tri = np.array([[[0, 0, 0], [1, 0, 0], [1, 1e-5, 0]]], dtype=float)
-    normals = np.array([[[0, 1, 0], [0, 0, 1], [0, 0, 1]]], dtype=float)
+def needle(tip: float, tip_normal) -> tuple[np.ndarray, np.ndarray]:
+    """A lone needle whose tip spans ``tip`` rad, its tip's normal stored as given."""
+    tri = np.array([[[0, 0, 0], [1, 0, 0], [1, tip, 0]]], dtype=float)
+    normals = np.array([[tip_normal, [0, 0, 1], [0, 0, 1]]], dtype=float)
+    return tri, normals
+
+
+def test_a_corner_whose_angle_float32_may_take_as_zero_is_not_checked(tmp_path):
+    # Its tip spans 1e-5 rad, which Blender's float32 arccos makes 0: it
+    # writes a zero normal there (probed), so the tip is left out; the
+    # needle's two other corners are checked as ever.
+    tri, normals = needle(1e-5, [0, 1, 0])
     measured = smoothing_error(corner_glb(tri, normals, tmp_path / "needle.glb"), 30.0)
     assert measured["unchecked"] == 1
     assert measured["corners"] == 2 and measured["max"] < 0.01
+
+
+def test_a_small_corner_float32_settles_is_checked(tmp_path):
+    # 8e-4 rad is over the 7e-4 float32 can lose, and a lone face has one
+    # direction however small its weight: the tip's normal is the face's,
+    # and a wrong one fails. (A fan's total weight under 1e-3, which used
+    # to leave it out, says nothing about that.)
+    tri, normals = needle(8e-4, [0, 1, 0])
+    measured = smoothing_error(corner_glb(tri, normals, tmp_path / "needle.glb"), 30.0)
+    assert measured["unchecked"] == 0
+    assert measured["corners"] == 3 and measured["max"] > 89
+
+
+def test_a_fan_whose_weights_float32_cannot_settle_is_not_checked(tmp_path):
+    # Two needles 25 deg apart at one tip, 3e-4 and 9e-4 rad there. The rule
+    # puts the tip's normal 6.25 deg from the second face's; Blender takes the
+    # first angle as 0 and writes the second face's (probed, below). The tip's
+    # two corners are left out; the four others are checked and match.
+    tilt = np.radians(25)
+    v = np.array([[0, 0, 0], [1, 0, 0], [1, 3e-4, 0],
+                  [1, -9e-4 * np.cos(tilt), 9e-4 * np.sin(tilt)]])
+    tri = v[[[0, 1, 2], [1, 0, 3]]]
+    # Blender 5.2's corner normals, smoothed by angle at 30 deg.
+    second, half = [0, 0.422618, 0.906308], [0, 0.21644, 0.976296]
+    normals = np.array([[second, half, [0, 0, 1]], [half, second, second]])
+    measured = smoothing_error(corner_glb(tri, normals, tmp_path / "hinge.glb"), 30.0)
+    assert measured["unchecked"] == 2
+    assert measured["corners"] == 4 and measured["max"] < 0.01

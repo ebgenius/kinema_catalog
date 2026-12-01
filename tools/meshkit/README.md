@@ -370,9 +370,15 @@ tenth of a degree or more. A corner whose fan turns on such edges must match the
 smooth or all sharp; one that matches neither, perhaps a mix, is not checked. Corners
 beside a face whose normal float32 rounding leaves uncertain by more than 5 degrees are
 not checked: next to such slivers, Blender's own choice of sharp edges is noise, down to
-marking sharp an edge between coplanar faces. And a corner whose fan spans under a
-thousandth of a radian has no direction to check: needles folded on one another, on a
-Unitree B2 thigh a hundredth of a square millimetre, where Blender writes a default. The
+marking sharp an edge between coplanar faces. And a corner whose normal float32 leaves
+to chance is not checked. Blender weights each face of a fan by its angle at the
+corner, taken as the arccos of a float32 dot product: under 7e-4 radians that angle
+may come out 0. A lone corner of 1e-5 radians gets a zero normal, and of two faces
+at 2e-4 and 6e-4 radians, only the second counts, which turns the normal 18 degrees.
+So a fan whose angles may all be 0 is not checked, nor one whose uncertain angles, on
+faces turned away from the rest, could turn its normal more than a degree: needles
+folded on one another, on a Unitree B2 thigh a hundredth of a square millimetre. A fan
+of faces that face one way is checked however small its angles. The
 report counts the corners left out (`smoothing.unchecked`); under half checked fails the
 mesh. Across G1's 49 links and the KR 16's 7 it is 1.9% of corners, and the 99.9th
 percentile is at most 0.33 degrees. Across the catalog's 1,596 visual `.dae` files that

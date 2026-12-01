@@ -418,9 +418,11 @@ UNCERTAIN_FACE = 5.0
 # go either way, so both are allowed. Each edge's band is wider by how far
 # float32 rounding can turn its two faces' normals (``_fan_error``).
 ANGLE_BAND = 0.01
-# Radians: a fan whose corners' angles, weighting its face normals, sum to
-# less than this has no direction to check (``_fan_error``).
-TINY_FAN = 1e-3
+# float32 epsilons: how far off a dot product near 1 can be when Blender takes
+# a corner's angle as its arccos, which leaves the angle -- the weight of the
+# corner's face in its fan -- uncertain by this many epsilons over itself
+# (``_fan_error``).
+WEIGHT_ULPS = 4
 # Degrees. A corner whose fan depends on such edges is checked against all of
 # them smooth and all of them sharp; it counts as matching one within this.
 # One that matches neither may be a mix of the two, which is not rebuilt, so
@@ -449,10 +451,13 @@ def smoothing_error(path: Path, angle: float) -> dict:
     sharp-edge choices next to such slivers are rounding noise. So is a corner
     whose fan turns on edges within ``ANGLE_BAND`` of the angle -- more, by
     as far as float32 can turn the edge's two faces -- and which matches
-    neither all of them smooth nor all of them sharp; and a corner whose fan
-    spans under ``TINY_FAN`` radians, which has no direction to check. On G1 and the
-    KR 16 that is 2% of corners, most of them on the KR 16's sub-micrometre
-    triangles.
+    neither all of them smooth nor all of them sharp; and a corner whose fan's
+    normal float32 cannot settle, because its weights -- angles under 7e-4
+    rad, which Blender may take as 0 -- are all that small, or are uncertain
+    on faces turned far enough from the rest to move the normal more than
+    ``BAND_MATCH`` (``WEIGHT_ULPS``). A fan of faces facing one way is checked
+    however small its angles, once one is surely above 0. On G1 and the KR 16 that is 2% of corners, most
+    of them on the KR 16's sub-micrometre triangles.
     """
     scene = trimesh.load(str(path), force="scene", process=False)
     parents = scene.graph.transforms.parents
@@ -546,18 +551,37 @@ def _fan_error(tri: np.ndarray, normals: np.ndarray, angle: float
     def angle_between(x: np.ndarray, y: np.ndarray) -> np.ndarray:
         return np.degrees(np.arccos(np.clip((x * y).sum(axis=1), -1.0, 1.0)))
 
+    # The weights as Blender has them: each corner's angle, which it takes
+    # as the arccos of a float32 dot product. Near 1 that dot moves in steps
+    # of 6e-8, so the angle is uncertain by up to WEIGHT_ULPS float32 epsilons
+    # over itself -- all of it below 7e-4 rad, where it may come out 0 (probed:
+    # a lone 1e-5 rad corner gets a zero normal, and of two at 2e-4 and 6e-4
+    # rad, only the second counts).
+    w = weight.ravel()
+    slack = np.minimum(w, WEIGHT_ULPS * eps / np.maximum(w, 1e-300))
+    corner_face = np.repeat(face, 3, axis=0)
+    unsettled = np.zeros(corners, dtype=bool)
     expected = []
-    spread = np.full(corners, np.inf)
     for smooth in (dihedral < angle - band, dihedral <= angle + band):
         a, b = e1[smooth], e2[smooth]
         # Across a smooth edge, the corners at each end join one fan.
         fan = _components(corners, np.r_[a, following(a)], np.r_[following(b), b])
         total = np.zeros((corners, 3))
         np.add.at(total, fan, pull)
-        normal = total[fan]
-        length = np.linalg.norm(normal, axis=1)
-        spread = np.minimum(spread, length)
-        expected.append(normal / np.maximum(length, 1e-300)[:, None])
+        length = np.linalg.norm(total[fan], axis=1)
+        unit = total[fan] / np.maximum(length, 1e-300)[:, None]
+        # A fan whose every weight may be 0 has no normal Blender settles;
+        # and where the weights' slack, on faces facing away from the fan's
+        # normal, can turn it more than BAND_MATCH, the normal is float32's
+        # choice. A fan of faces facing one way is settled however small its
+        # angles, once one of them is surely above 0.
+        sure = np.zeros(corners)
+        np.add.at(sure, fan, w - slack)
+        sway = np.zeros(corners)
+        np.add.at(sway, fan, slack * np.linalg.norm(corner_face - unit, axis=1))
+        unsettled |= (sure[fan] <= 0) | (
+            np.degrees(sway[fan] / np.maximum(length, 1e-300)) > BAND_MATCH)
+        expected.append(unit)
     sharp, smooth = (angle_between(e, stored) for e in expected)
     error = np.minimum(sharp, smooth)
     # Where edges near the angle change a corner's fan, Blender may have taken
@@ -565,10 +589,7 @@ def _fan_error(tri: np.ndarray, normals: np.ndarray, angle: float
     mixed = (angle_between(*expected) > ANGLE_BAND) & (error > BAND_MATCH)
     doubtful = np.zeros(int(vertex.max()) + 1, dtype=bool)
     doubtful[vertex[unsure_face].ravel()] = True
-    # A fan whose corners together span next to no angle -- needles folded
-    # on one another, a B2 thigh's, a hundredth of a square millimetre --
-    # has no direction float32 can settle: Blender falls back to a default.
-    checked = ~doubtful[vertex].ravel() & ~mixed & (spread >= TINY_FAN)
+    checked = ~doubtful[vertex].ravel() & ~mixed & ~unsettled
     return error[checked], int((~checked).sum()), unsure_edges
 
 
