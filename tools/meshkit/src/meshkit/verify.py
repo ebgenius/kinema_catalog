@@ -1,0 +1,206 @@
+"""``meshkit verify`` and ``meshkit edit``: a GLB you coloured, held to the one meshkit wrote.
+
+Colouring changes materials and nothing else. So an edited GLB must hold the
+triangles meshkit wrote, exactly -- the lock's geometry digest, which a
+colouring pass in Blender leaves as it is (``external.glb_geometry``) -- and
+normals still those the conversion made: smoothed by the same rule, within the
+gate's tolerance, since Blender stores normals compressed and a round trip
+turns them by a few hundredths of a degree. Materials, UVs and names are not
+checked. A GLB that passes is recorded as yours (``materials: user``), and
+``convert`` leaves it alone from then on.
+
+No Blender is needed to verify: trimesh reads the GLB, as the gate's second
+opinion does. ``edit`` needs one, to colour in.
+"""
+
+from __future__ import annotations
+
+import subprocess
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+
+from meshkit import lock as locks
+from meshkit.blender import Blender, run_script
+from meshkit.convert import _publish, sha256
+from meshkit.external import glb_geometry, glb_stats, primitives_without_normals, smoothing_error
+from meshkit.gate import DEFAULT, Tolerance, check_smoothed, compare, compare_normals
+
+EDIT_SCRIPT = Path(__file__).parent / "blender_side" / "edit.py"
+
+
+@dataclass
+class Checked:
+    glb: str
+    # unchanged (as recorded) | verified (changed, and passes) | failed
+    status: str
+    problems: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
+    materials: str | None = None    # the lock's, after this
+    lock: str | None = None
+
+
+def check(glb: Path, entry: dict, tolerance: Tolerance = DEFAULT) -> list[str]:
+    """Reasons ``glb`` is not the geometry and shading its lock ``entry`` records."""
+    try:
+        geometry = glb_geometry(glb)
+        stats = glb_stats(glb)
+        missing, primitives = primitives_without_normals(glb)
+    except Exception as exc:  # noqa: BLE001 - an unreadable GLB fails, it does not crash
+        return [f"trimesh could not read the GLB: {type(exc).__name__}: {exc}"]
+    problems = []
+    expected = entry.get("geometry") or {}
+    if geometry["digest"] != expected.get("digest"):
+        differences = compare(expected, geometry, tolerance)
+        problems.append("geometry: not the triangles meshkit wrote -- " + (
+            "; ".join(differences) if differences else
+            "a corner moved, or a face was flipped or swapped for another, by less than "
+            "the count, area and bounds can show"))
+    if missing:
+        problems.append(f"normals: {missing} of {primitives} triangle primitives store no "
+                        f"NORMAL; a viewer shades them flat")
+    problems += [f"shading: {p}" for p in compare_normals(
+        entry.get("normal_deviation"), stats["normal_deviation"], tolerance,
+        reference="the conversion's")]
+    if entry.get("normals") == "smoothed":
+        angle = entry.get("smooth_angle")
+        try:
+            smoothing = smoothing_error(glb, angle)
+        except Exception as exc:  # noqa: BLE001
+            problems.append(f"shading: could not measure the smoothing: "
+                            f"{type(exc).__name__}: {exc}")
+        else:
+            problems += [f"shading: {p}" for p in check_smoothed(smoothing, angle, tolerance)]
+    return problems
+
+
+def _source_notes(lock: locks.Lock, entry: dict) -> list[str]:
+    source = lock.source_of(entry)
+    if not source.is_file():
+        return [f"its source {entry.get('source')} is not there: checked against the "
+                f"conversion the lock records"]
+    if sha256(source) != entry.get("source_sha256"):
+        return [f"its source {entry.get('source')} has changed since it was converted: "
+                f"the GLB holds the old mesh"]
+    return []
+
+
+def _find(glb: Path) -> tuple[locks.Lock, dict] | str:
+    try:
+        found = locks.find(glb)
+    except locks.LockError as exc:
+        return str(exc)
+    if found is None:
+        return f"no {locks.LOCK_NAME} above it records it: convert it first"
+    return found
+
+
+def _adopt(lock: locks.Lock, glb: Path, entry: dict) -> None:
+    """Record ``glb`` as it now is, and as yours. The conversion's measurements stay."""
+    entry["sha256"] = sha256(glb)
+    entry["materials"] = locks.USER
+    lock.put(glb, entry)
+    lock.save()
+
+
+def verify(glbs: list[Path], *, record: bool = True,
+           tolerance: Tolerance = DEFAULT) -> list[Checked]:
+    """Check each GLB against its lock; with ``record``, keep the ones that pass as yours."""
+    results = []
+    for glb in glbs:
+        glb = glb.resolve()
+        found = _find(glb)
+        if isinstance(found, str):
+            results.append(Checked(str(glb), "failed", [found]))
+            continue
+        lock, entry = found
+        result = Checked(str(glb), "failed", notes=_source_notes(lock, entry),
+                         lock=str(lock.path))
+        if not glb.is_file():
+            result.problems.append("the GLB is not there")
+        elif sha256(glb) == entry.get("sha256"):
+            # Byte for byte what passed the gate, or a check like this one.
+            result.status = "unchanged"
+        else:
+            result.problems = check(glb, entry, tolerance)
+            if not result.problems:
+                result.status = "verified"
+                if record:
+                    _adopt(lock, glb, entry)
+                else:
+                    result.notes.append("not recorded (--no-record): convert still treats it "
+                                        "as a change to keep, unrecorded")
+        result.materials = entry.get("materials")
+        results.append(result)
+    return results
+
+
+def fork_glbs(root: Path, fork: str) -> list[Path]:
+    """Every GLB a fork's lock records."""
+    lock = locks.Lock.load(root / "src" / fork)
+    return [lock.dir / key for key in sorted(lock.entries)]
+
+
+class EditError(RuntimeError):
+    pass
+
+
+def edit(glb: Path, blender: Blender, *, workdir: Path, script: Path | None = None,
+         tolerance: Tolerance = DEFAULT, progress=print) -> Checked:
+    """Open ``glb`` in Blender to colour, then put it back only if it passes ``check``.
+
+    Blender opens a .blend made from the GLB; save it and close Blender, and
+    meshkit exports it with the conversion's own glTF options -- same axes,
+    normals and names -- checks it, and only then replaces the GLB and records
+    it as yours. With ``script``, the script runs on the .blend headless
+    instead of a person in the window: a recolouring done by code.
+
+    The work stays in ``workdir``, the .blend included, whatever happens.
+    """
+    glb = glb.resolve()
+    found = _find(glb)
+    if isinstance(found, str):
+        raise EditError(found)
+    lock, entry = found
+    workdir.mkdir(parents=True, exist_ok=True)
+    blend, staged = workdir / f"{glb.stem}.blend", workdir / f"{glb.stem}.glb"
+
+    code = run_script(blender, EDIT_SCRIPT, ["--glb", str(glb), "--save", str(blend)],
+                      log_path=workdir / "open.log")
+    if code or not blend.is_file():
+        raise EditError(f"Blender could not open the GLB (exit {code}); see "
+                        f"{workdir / 'open.log'}")
+
+    export = ["--blend", str(blend), "--export", str(staged)]
+    if script is None:
+        saved = blend.stat().st_mtime_ns
+        progress(f"opening {blend.name} in Blender: colour it, save it, and close Blender")
+        # The window is yours: your preferences and add-ons, not a factory startup.
+        subprocess.run([str(blender.path), str(blend)], check=False)
+        if blend.stat().st_mtime_ns == saved:
+            return Checked(str(glb), "unchanged", notes=["the .blend was not saved: "
+                                                         "nothing to put back"],
+                           materials=entry.get("materials"), lock=str(lock.path))
+    else:
+        export += ["--run", str(script.resolve())]
+    code = run_script(blender, EDIT_SCRIPT, export, log_path=workdir / "export.log")
+    if code or not staged.is_file():
+        raise EditError(f"Blender could not export the .blend (exit {code}); see "
+                        f"{workdir / 'export.log'}. Your work is in {blend}")
+
+    result = Checked(str(glb), "failed", problems=check(staged, entry, tolerance),
+                     notes=_source_notes(lock, entry), lock=str(lock.path))
+    if result.problems:
+        result.notes.append(f"the GLB is as it was; your work is in {blend}, and the export "
+                            f"that failed is {staged}")
+    else:
+        _publish(staged, glb)
+        _adopt(lock, glb, entry)
+        result.status = "verified"
+    result.materials = entry.get("materials")
+    return result
+
+
+def default_workdir(root: Path, glb: Path) -> Path:
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    return root / "out" / "meshkit" / f"edit-{glb.stem}-{stamp}"

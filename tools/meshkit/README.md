@@ -22,6 +22,8 @@ uv run meshkit scan                            # which .dae files are visual mes
 uv run meshkit upstream                        # how far each fork is behind upstream
 uv run meshkit audit                           # measure and score every robot, ours and candidates
 uv run meshkit convert --fork franka_description
+uv run meshkit edit path/to/link.glb             # colour a GLB; put back only if it verifies
+uv run meshkit verify --fork franka_description  # GLBs coloured by hand, against meshkit's
 ```
 
 Run these from `tools/meshkit`. `uv` looks for the project in the current directory
@@ -104,6 +106,7 @@ records, the fork's branch, and upstream's branch. From those it suggests:
 | sync | the fork's branch is behind and has no commits of its own: `gh repo sync` |
 | bump | the pin is behind: update the submodule in a pull request, then `--check` |
 | reconvert | upstream changed meshes |
+| recolour | upstream changed the source of a GLB you coloured, which `convert` keeps as it is (see *Colouring a GLB*) |
 | review | the fork has its own commits and is behind, so it needs a merge; the pin has commits the fork's branch no longer has, which a bump would drop; upstream added robot files (`.urdf`, `.urdf.xacro`); or upstream was archived, renamed or moved, or changed its licence, or names a licence the catalog's entries do not; or either side lacks the branch, or the two share no history |
 | fork | a repository new in one of the lists below: a candidate for the next audit |
 
@@ -219,7 +222,9 @@ uv run meshkit convert --file path/to/link.stl --smooth-angle 20
 
 Each `.glb` is written next to its source mesh in the fork, or with `--out`, at the same
 place under that mirror. The source is never modified or
-deleted, and existing `.glb` files are skipped unless you pass `--force`. Pointing the
+deleted, and existing `.glb` files are skipped unless you pass `--force` -- but never one
+you coloured, `--force` or not (see *Colouring a GLB*). Every GLB written is recorded in
+its fork's `meshkit.lock.json`. Pointing the
 descriptions at the new files is a separate step, reviewed as its own PR in each fork.
 A JSON report (default `out/meshkit/convert-<time>.json`) records the Blender version,
 the importer, every measurement and every problem. Blender's log for each batch sits
@@ -389,6 +394,54 @@ convert smoothed, it is at most 0.83 degrees, with at least 56% of corners check
 KUKA's KR 20 R1820-2 `link_3` is the exception: half its faces are finer than float32
 resolves where they sit, so under half its corners can be checked, and it converts with
 `--keep-dae-normals`.
+
+## Colouring a GLB
+
+meshkit gives a GLB the materials its source has: KUKA's colours, or one neutral
+material for an STL. More is done by hand, in Blender, and kept from then on.
+
+```
+uv run meshkit edit ../../src/kuka_robot_descriptions/.../link_1.glb
+uv run meshkit edit link_1.glb --script recolour.py   # the same, by code, headless
+uv run meshkit verify link_1.glb                       # coloured some other way
+uv run meshkit verify --fork kuka_robot_descriptions   # every GLB the fork's lock records
+```
+
+`edit` opens the GLB in Blender as a `.blend`. Colour it, save, and close Blender.
+meshkit then exports it with the conversion's own glTF options -- the same axes,
+normals and names -- checks it, and only then puts it in place of the GLB and records it
+as yours. If the check fails, the GLB is as it was, and your `.blend` and the export
+that failed are in the work directory (`out/meshkit/edit-*`).
+
+**The lock.** `meshkit.lock.json`, at the root of each fork, records every GLB
+`convert` wrote: its source and that file's hash, the GLB's own hash, whose materials
+it has (`meshkit`, or `user` once you coloured it), and what an edit is held to. `convert`
+never replaces a GLB whose materials are `user`, nor one whose hash is no longer the
+recorded one: a change not yet recorded may be yours too. `verify` records it.
+
+**What verify checks** is geometry and shading, not colour:
+
+- **The triangles, exactly.** The lock holds a digest of the GLB's triangles as a set,
+  each one its three float32 corners in world space. Assigning materials splits a
+  mesh into one primitive per material and re-orders and re-splits its vertices, and
+  leaves the digest as it is: measured on a UR5e, a KUKA and a G1 link, repainted in
+  Blender and exported again. Moving any corner by any amount changes it, and so does
+  adding, dropping or flipping a face. When it differs, the count, area and bounds
+  say by how much, where they can.
+- **The normals,** by the gate's rules: smoothing at the conversion's angle (p99.9
+  within 2 degrees) for a smoothed mesh, and the spread of normals from their faces
+  against the conversion's, for every mesh. Blender stores normals compressed, so a
+  round trip turns them by up to 0.03 degrees. Shading a mesh flat fails.
+- **Every primitive stores normals.** A GLB with none is shaded flat by any viewer.
+
+Materials, UVs and names are not checked. No Blender is needed: trimesh reads the GLB.
+
+**When upstream changes the mesh** under a GLB you coloured, the upstream report says
+so (*recolour*) and `verify` notes it. The GLB holds the old mesh until you delete it,
+convert again and colour the new one.
+
+**Material names:** give the same finish the same name across a robot -- `KUKA orange`,
+`black plastic` -- so Kinema can merge them at import.
 
 ## The vendored importer
 

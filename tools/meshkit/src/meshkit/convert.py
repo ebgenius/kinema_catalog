@@ -27,6 +27,10 @@ do two sources that would write the same GLB (``part.dae`` beside ``part.stl``):
 neither is converted, rather than one silently replacing the other. Nothing
 is ever deleted: the .dae stays where it is, because rewriting references to
 the new file is a separate, reviewable step.
+
+Every GLB written is recorded in its fork's ``meshkit.lock.json`` (``lock``),
+and a GLB the lock says you coloured -- or one changed since meshkit wrote it --
+is kept as it is, ``--force`` or not.
 """
 
 from __future__ import annotations
@@ -47,7 +51,9 @@ import collada
 from meshkit import __version__
 from meshkit._vendor import VENDORED_FILE, importer_provenance
 from meshkit.blender import TIMED_OUT, Blender, run_script
-from meshkit.external import dae_stats, glb_stats, plain_loader, plain_stats, smoothing_error
+from meshkit import lock as locks
+from meshkit.external import (dae_stats, glb_geometry, glb_stats, plain_loader, plain_stats,
+                              smoothing_error)
 from meshkit.gate import (DEFAULT, SMOOTH_ANGLE, Tolerance, check_smoothed, compare,
                           compare_normals)
 
@@ -72,6 +78,7 @@ class Target:
     id: str
     source: Path
     output: Path
+    lock_dir: Path | None = None    # whose meshkit.lock.json records the GLB; None: no lock
 
 
 @dataclass
@@ -79,11 +86,12 @@ class Item:
     id: str
     source: str
     output: str
-    status: str                     # converted | failed | skipped
+    status: str                     # converted | failed | skipped | kept (yours, see lock)
     reason: str | None = None
     problems: list[str] = field(default_factory=list)
     source_sha256: str | None = None
     output_sha256: str | None = None
+    lock: str | None = None         # the meshkit.lock.json that records the GLB
     up_axis: str | None = None
     unit_meter: float | None = None
     # "smoothed" (welded, its normals replaced by smoothing at smooth_angle) or
@@ -108,15 +116,38 @@ class Item:
 
 
 def plan(sources: list[Path], root: Path, out_dir: Path | None) -> list[Target]:
-    """Where each GLB goes: next to its source, or mirrored under ``out_dir``."""
+    """Where each GLB goes -- next to its source, or mirrored under ``out_dir`` --
+    and which lock records it (``lock.lock_dir``)."""
     targets = []
     for index, source in enumerate(sorted(set(sources))):
         if out_dir is None:
             output = source.with_suffix(".glb")
         else:
             output = (out_dir / source.relative_to(root)).with_suffix(".glb")
-        targets.append(Target(f"{index:05d}", source, output))
+        targets.append(Target(f"{index:05d}", source, output,
+                              locks.lock_dir(root, source, output, out_dir)))
     return targets
+
+
+def _yours(target: Target, recorded: dict | None) -> str | None:
+    """Why the GLB at ``target.output`` is yours to keep, or None if meshkit may replace it.
+
+    Yours when the lock says so, and when it has changed since meshkit wrote
+    it: a change not yet recorded is as likely to be colouring as anything.
+    A GLB the lock does not know is meshkit's, as before there was a lock.
+    """
+    if recorded is None or not target.output.is_file():
+        return None
+    if recorded.get("materials") == locks.USER:
+        reason = f"coloured by hand ({locks.LOCK_NAME}); convert never replaces it"
+        if recorded.get("source_sha256") != sha256(target.source):
+            reason += ("; its source has changed since it was converted -- check it with "
+                       "meshkit verify, and colour a new conversion if it fails")
+        return reason
+    if recorded.get("sha256") != sha256(target.output):
+        return (f"changed since meshkit wrote it, and not recorded in {locks.LOCK_NAME}: "
+                "meshkit verify it to keep it as yours, or delete it to convert again")
+    return None
 
 
 def _publish(staged: Path, output: Path) -> None:
@@ -168,6 +199,11 @@ def _judge(result: dict, tolerance: Tolerance) -> tuple[list[str], dict | None]:
     except Exception as exc:  # noqa: BLE001 - an unreadable GLB is a failure, not a crash
         problems.append(f"trimesh could not read the GLB: {type(exc).__name__}: {exc}")
         return problems, external
+    try:
+        # What the lock records, and meshkit verify holds an edit to.
+        external["geometry"] = glb_geometry(Path(result["staged"]))
+    except Exception as exc:  # noqa: BLE001
+        problems.append(f"trimesh could not fingerprint the GLB: {type(exc).__name__}: {exc}")
     # Both normal checks read trimesh's normals, which it makes up where the
     # GLB stores none: they would pass a GLB a viewer shades flat.
     if external.get("primitives_without_normals"):
@@ -297,14 +333,39 @@ def convert(
     for target in targets:
         claims.setdefault(_same_file(target.output), []).append(target)
 
+    # Read before anything is written, and written back after each batch.
+    lock_files: dict[Path, locks.Lock | locks.LockError] = {}
+
+    def lock_of(target: Target) -> locks.Lock | locks.LockError | None:
+        if target.lock_dir is None:
+            return None
+        if target.lock_dir not in lock_files:
+            try:
+                lock_files[target.lock_dir] = locks.Lock.load(target.lock_dir)
+            except locks.LockError as exc:
+                lock_files[target.lock_dir] = exc
+        return lock_files[target.lock_dir]
+
     pending: list[Target] = []
     for target in targets:
         rivals = [t for t in claims[_same_file(target.output)] if t is not target]
+        lock = lock_of(target)
+        if isinstance(lock, locks.LockError):
+            # Unread, it cannot say which GLBs are yours: none is touched.
+            items.append(Item(target.id, str(target.source), str(target.output), "failed",
+                              reason=f"the lock cannot be read, so nothing it may record is "
+                                     f"replaced: {lock}"))
+            continue
+        yours = _yours(target, lock.get(target.output) if lock else None)
         if rivals:
             items.append(Item(target.id, str(target.source), str(target.output), "failed",
                               reason="the same GLB is the output of "
                                      + ", ".join(str(t.source) for t in rivals)
                                      + "; neither is converted"))
+        elif yours:
+            items.append(Item(target.id, str(target.source), str(target.output), "kept",
+                              reason=yours, lock=str(lock.path)))
+            progress(f"  kept {target.output.name} -- {yours}")
         elif target.output.exists() and not force:
             items.append(Item(target.id, str(target.source), str(target.output),
                               "skipped", reason="output exists (use --force to redo)"))
@@ -393,14 +454,35 @@ def convert(
                     else:
                         item.status = "converted"
                         item.output_sha256 = sha256(target.output)
+                        _record(lock_of(target), target, item, result, external)
                 items.append(item)
                 mark = "ok  " if item.status == "converted" else "FAIL"
                 detail = problems[0] if problems else item.reason
                 progress(f"  {mark} {target.source.name}"
                          + (f" -- {detail}" if item.status != "converted" else ""))
+            # After each batch, so the GLBs already in place are recorded even
+            # if a later batch dies.
+            for lock in lock_files.values():
+                if isinstance(lock, locks.Lock) and lock.dirty:
+                    lock.save()
+                    lock.dirty = False
 
     report["items"] = [asdict(i) for i in sorted(items, key=lambda i: i.id)]
     return _finish(report, report_path)
+
+
+def _record(lock: locks.Lock | None, target: Target, item: Item, result: dict,
+            external: dict) -> None:
+    """Note a GLB just written in its lock, as meshkit's."""
+    if lock is None:
+        return
+    lock.put(target.output, locks.entry(
+        source=target.source, lock=lock, source_sha256=item.source_sha256,
+        sha256=item.output_sha256, normals=result.get("normals"),
+        smooth_angle=result.get("smooth_angle"), geometry=external["geometry"],
+        normal_deviation=external.get("normal_deviation"), meshkit=__version__))
+    lock.dirty = True
+    item.lock = str(lock.path)
 
 
 def _finish(report: dict, report_path: Path) -> dict:

@@ -102,6 +102,34 @@ def test_changed_files_are_sorted_into_what_matters():
     assert report.actions == ["sync", "bump", "reconvert"]
 
 
+def test_a_changed_mesh_under_a_glb_you_coloured_is_a_recolour(tmp_path):
+    from meshkit import lock as locks
+
+    fork_root = tmp_path / "src" / FORK.name
+    lock = locks.Lock(fork_root / locks.LOCK_NAME)
+    for name, materials in (("link1", locks.USER), ("link2", locks.MESHKIT),
+                            ("link3", locks.USER)):
+        lock.put(fork_root / f"arm_description/meshes/visual/{name}.glb",
+                 {"source": f"arm_description/meshes/visual/{name}.dae",
+                  "materials": materials})
+    lock.save()
+    files = [{"filename": f"arm_description/meshes/visual/{name}.dae", "status": "modified"}
+             for name in ("link1", "link2")]
+
+    report = upstream.check_fork(FORK, github(files=files), licences=["BSD-3-Clause"],
+                                 root=tmp_path)
+    # link2 is meshkit's, and reconverts; link3 is yours, but upstream left it alone.
+    assert report.coloured == ["arm_description/meshes/visual/link1.glb"]
+    assert report.actions == ["sync", "bump", "reconvert", "recolour"]
+    text = upstream.render_markdown(upstream.Report("now", [report], [], {}))
+    assert "1 under GLB(s) you coloured" in text
+    assert "`arm_description/meshes/visual/link1.glb`" in text
+
+    report = upstream.check_fork(FORK, github(files=files[1:]), licences=["BSD-3-Clause"],
+                                 root=tmp_path)
+    assert report.coloured == [] and "recolour" not in report.actions
+
+
 def test_an_added_robot_file_is_a_new_robot_and_a_review():
     report = check(github(files=[
         {"filename": "arm_description/urdf/arm2.urdf.xacro", "status": "added"},

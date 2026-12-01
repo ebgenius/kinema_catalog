@@ -56,7 +56,7 @@ ROBOT_SUFFIXES = (".urdf", ".urdf.xacro")
 # The licences GitHub reports when it cannot name one.
 UNNAMED_LICENCES = {None, "", "NOASSERTION", "OTHER"}
 
-ACTIONS = ("sync", "bump", "reconvert", "review", "fork")
+ACTIONS = ("sync", "bump", "reconvert", "recolour", "review", "fork")
 
 
 class GitHubError(RuntimeError):
@@ -224,6 +224,9 @@ class ForkReport:
     other_changed: int = 0
     truncated: bool = False
     new_robots: list[str] = field(default_factory=list)
+    # GLBs the fork's meshkit.lock.json records as coloured by hand, whose
+    # source mesh upstream changed: convert keeps them, so a person decides.
+    coloured: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     actions: list[str] = field(default_factory=list)
 
@@ -244,15 +247,39 @@ class ForkReport:
 
 
 def check_fork(fork: Fork, github: GitHub, *, licences: list[str],
-               previous: dict | None = None) -> ForkReport:
-    """One fork against its upstream. ``licences`` are its catalog entries' licences."""
+               previous: dict | None = None, root: Path | None = None) -> ForkReport:
+    """One fork against its upstream. ``licences`` are its catalog entries' licences;
+    ``root``, the checkout whose ``meshkit.lock.json`` says which GLBs are coloured."""
     report = ForkReport(fork.name, fork.repo, fork.branch, fork.pin)
     try:
         _check_fork(report, fork, github, licences, previous or {})
     except GitHubError as exc:
         report.notes.append(f"could not be checked: {exc}")
+    if root is not None:
+        _coloured(report, root / "src" / fork.name)
     report.actions = _actions(report)
     return report
+
+
+def _coloured(report: ForkReport, fork_root: Path) -> None:
+    """The coloured GLBs whose source upstream changed, from the fork's lock.
+
+    The lock in the checkout, at the pin: it records sources relative to the
+    fork's root, as GitHub names the files a comparison changed.
+    """
+    from meshkit import lock as locks
+
+    meshes = set(report.changed.get("meshes", []))
+    if not meshes:
+        return
+    try:
+        lock = locks.Lock.load(fork_root)
+    except locks.LockError as exc:
+        report.notes.append(f"cannot tell which GLBs are coloured: {exc}")
+        return
+    report.coloured = sorted(key for key, entry in lock.entries.items()
+                             if entry.get("materials") == locks.USER
+                             and entry.get("source") in meshes)
 
 
 def _check_fork(report: ForkReport, fork: Fork, github: GitHub, licences: list[str],
@@ -368,6 +395,8 @@ def _actions(report: ForkReport) -> list[str]:
         actions.append("bump")
     if report.behind and report.changed.get("meshes"):
         actions.append("reconvert")
+    if report.coloured:
+        actions.append("recolour")
     # Commits of the fork's own are expected (step 7 adds them on purpose), so
     # they alone ask for nothing. Two cases do: a fork that has its own commits
     # and is behind needs a merge (above), and a pin holding commits the fork's
@@ -500,8 +529,8 @@ def run(root: Path, github: GitHub, *, only: list[str] | None = None,
     old_forks = previous.get("forks", {})
     with ThreadPoolExecutor(max_workers=workers) as pool:
         reports = list(pool.map(lambda f: check_fork(
-            f, github, licences=licences.get(f.name, []), previous=old_forks.get(f.name)),
-            forks))
+            f, github, licences=licences.get(f.name, []), previous=old_forks.get(f.name),
+            root=root), forks))
 
     state_forks = dict(old_forks)
     for report in reports:
@@ -685,6 +714,8 @@ def render_markdown(report: Report, *, detail: int = 2, json_url: str | None = N
             changes += f" ({COMPARE_FILE_LIMIT} files listed, GitHub's most: maybe more)"
         if f.new_robots:
             changes += f"; **{len(f.new_robots)} new robot file(s)**"
+        if f.coloured:
+            changes += f"; **{len(f.coloured)} under GLB(s) you coloured**"
         upstream = f"[{f.upstream}](https://github.com/{f.upstream})" if f.upstream else "?"
         lines.append(f"| {f.name} | {upstream} | {f.branch} | {behind} | {_count(f.own)} | "
                      f"{changes or '-'} | {', '.join(f.actions) or '-'} |")
@@ -707,6 +738,9 @@ def render_markdown(report: Report, *, detail: int = 2, json_url: str | None = N
             if f.new_robots:
                 lines += ["New robot files, not in the index:", ""]
                 lines += [f"- {_code(name)}" for name in f.new_robots] + [""]
+            if f.coloured:
+                lines += ["GLBs you coloured, over meshes upstream changed:", ""]
+                lines += [f"- {_code(name)}" for name in f.coloured] + [""]
             for category, files in sorted(f.changed.items()):
                 lines += [f"{category.capitalize()} ({len(files)}):", ""]
                 lines += [f"- {_code(name)}" for name in files[:LISTED_FILES]]
@@ -752,6 +786,9 @@ def render_markdown(report: Report, *, detail: int = 2, json_url: str | None = N
         "- **bump:** the pin is behind; after syncing, update the submodule in a pull "
         "request and run `./kinema_catalog.sh --check`.",
         "- **reconvert:** upstream changed meshes; convert them again after the bump.",
+        "- **recolour:** upstream changed meshes under GLBs you coloured, which convert "
+        "keeps as they are, the old mesh in them. To take the new mesh, after the bump: "
+        "delete the GLB, convert it, and colour it again.",
         "- **review:** something a person has to decide: a fork with its own commits that "
         "is behind, a pin a bump would lose commits from, new robots, or the notes above.",
         "- **fork:** a candidate for the next audit.",

@@ -241,6 +241,66 @@ def cmd_convert(args) -> int:
     return 1 if report["summary"].get("failed") else 0
 
 
+# ---------------------------------------------------------------- verify, edit
+
+def _verify_tolerance(args) -> Tolerance:
+    return Tolerance(position=args.tolerance_position, area=args.tolerance_area,
+                     normals=args.tolerance_normals)
+
+
+def _print_checked(result) -> None:
+    mark = {"unchanged": "same", "verified": "ok  "}.get(result.status, "FAIL")
+    print(f"{mark} {result.glb}" + (f"  [{result.materials}]" if result.materials else ""))
+    for line in result.problems:
+        print(f"       {line}")
+    for line in result.notes:
+        print(f"       note: {line}")
+
+
+def cmd_verify(args) -> int:
+    from meshkit.lock import LockError
+    from meshkit.verify import fork_glbs, verify
+
+    glbs = list(args.glb)
+    if args.fork:
+        root = _root(args)
+        try:
+            for fork in args.fork:
+                found = fork_glbs(root, fork)
+                if not found:
+                    raise SystemExit(f"meshkit: src/{fork} has no meshkit.lock.json, or it "
+                                     "records no GLB")
+                glbs += found
+        except LockError as exc:
+            raise SystemExit(f"meshkit: {exc}") from None
+    results = verify(glbs, record=not args.no_record, tolerance=_verify_tolerance(args))
+    for result in results:
+        _print_checked(result)
+    counts = Counter(r.status for r in results)
+    print(", ".join(f"{n} {status}" for status, n in sorted(counts.items())))
+    return 1 if counts.get("failed") else 0
+
+
+def cmd_edit(args) -> int:
+    from meshkit.verify import EditError, default_workdir, edit
+
+    glb = args.glb.resolve()
+    if not glb.is_file():
+        raise SystemExit(f"meshkit: no such file: {glb}")
+    if args.script and not args.script.is_file():
+        raise SystemExit(f"meshkit: no such script: {args.script}")
+    try:
+        blender = find_blender()
+    except BlenderNotFound as exc:
+        raise SystemExit(f"meshkit: {exc}")
+    workdir = (args.workdir or default_workdir(_root(args), glb)).resolve()
+    try:
+        result = edit(glb, blender, workdir=workdir, script=args.script)
+    except EditError as exc:
+        raise SystemExit(f"meshkit: {exc}") from None
+    _print_checked(result)
+    return 1 if result.status == "failed" else 0
+
 
 # --------------------------------------------------------------------- upstream
 
@@ -446,7 +506,9 @@ def build_parser() -> argparse.ArgumentParser:
     conv.add_argument("--out", type=Path, help="write under this directory instead of in place")
     conv.add_argument("--report", type=Path, help="report path (default: out/meshkit/)")
     conv.add_argument("--batch-size", type=_batch_size, default=25)
-    conv.add_argument("--force", action="store_true", help="redo meshes whose .glb exists")
+    conv.add_argument("--force", action="store_true",
+                      help="redo meshes whose .glb exists -- but never one meshkit.lock.json "
+                           "records as yours, or one changed since meshkit wrote it")
     conv.add_argument("--dry-run", action="store_true")
     conv.add_argument("--tolerance-position", type=float, default=Tolerance().position)
     conv.add_argument("--tolerance-area", type=float, default=Tolerance().area)
@@ -462,6 +524,29 @@ def build_parser() -> argparse.ArgumentParser:
                            "shading it means; checked against the file's")
     conv.add_argument("--allow-importer-drift", action="store_true")
     conv.set_defaults(func=cmd_convert)
+
+    ver = sub.add_parser("verify", help="check GLBs you coloured against what meshkit wrote, "
+                         "and record those that pass as yours")
+    ver_which = ver.add_mutually_exclusive_group(required=True)
+    ver_which.add_argument("glb", nargs="*", type=Path, default=[])
+    ver_which.add_argument("--fork", action="append",
+                           help="every GLB a submodule's meshkit.lock.json records")
+    ver.add_argument("--no-record", action="store_true",
+                     help="check only; leave the lock as it is")
+    ver.add_argument("--tolerance-position", type=float, default=Tolerance().position)
+    ver.add_argument("--tolerance-area", type=float, default=Tolerance().area)
+    ver.add_argument("--tolerance-normals", type=float, default=Tolerance().normals)
+    ver.set_defaults(func=cmd_verify)
+
+    ed = sub.add_parser("edit", help="colour a GLB in Blender; it is put back only if it "
+                        "passes verify")
+    ed.add_argument("glb", type=Path)
+    ed.add_argument("--script", type=Path,
+                    help="run this Python script on it in a headless Blender, instead of "
+                         "opening a window")
+    ed.add_argument("--workdir", type=Path,
+                    help="where the .blend and the logs go (default: out/meshkit/edit-*)")
+    ed.set_defaults(func=cmd_edit)
     return parser
 
 
