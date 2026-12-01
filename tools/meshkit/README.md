@@ -378,7 +378,9 @@ at 2e-4 and 6e-4 radians, only the second counts, which turns the normal 18 degr
 So a fan whose angles may all be 0 is not checked, nor one whose uncertain angles, on
 faces turned away from the rest, could turn its normal more than a degree: needles
 folded on one another, on a Unitree B2 thigh a hundredth of a square millimetre. A fan
-of faces that face one way is checked however small its angles. The
+of faces that face one way is checked however small its angles, once one of them is
+surely above 0. Angles near 180 degrees are as uncertain, since arccos is as steep
+there, and count the same way. The
 report counts the corners left out (`smoothing.unchecked`); under half checked fails the
 mesh. Across G1's 49 links and the KR 16's 7 it is 1.9% of corners, and the 99.9th
 percentile is at most 0.33 degrees. Across the catalog's 1,596 visual `.dae` files that

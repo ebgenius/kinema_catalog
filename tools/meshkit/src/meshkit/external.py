@@ -418,9 +418,9 @@ UNCERTAIN_FACE = 5.0
 # go either way, so both are allowed. Each edge's band is wider by how far
 # float32 rounding can turn its two faces' normals (``_fan_error``).
 ANGLE_BAND = 0.01
-# float32 epsilons: how far off a dot product near 1 can be when Blender takes
-# a corner's angle as its arccos, which leaves the angle -- the weight of the
-# corner's face in its fan -- uncertain by this many epsilons over itself
+# float32 epsilons: how far off the dot product can be when Blender takes a
+# corner's angle as its arccos, which leaves the angle -- the weight of the
+# corner's face in its fan -- uncertain by this many epsilons over its sine
 # (``_fan_error``).
 WEIGHT_ULPS = 4
 # Degrees. A corner whose fan depends on such edges is checked against all of
@@ -552,13 +552,15 @@ def _fan_error(tri: np.ndarray, normals: np.ndarray, angle: float
         return np.degrees(np.arccos(np.clip((x * y).sum(axis=1), -1.0, 1.0)))
 
     # The weights as Blender has them: each corner's angle, which it takes
-    # as the arccos of a float32 dot product. Near 1 that dot moves in steps
-    # of 6e-8, so the angle is uncertain by up to WEIGHT_ULPS float32 epsilons
-    # over itself -- all of it below 7e-4 rad, where it may come out 0 (probed:
-    # a lone 1e-5 rad corner gets a zero normal, and of two at 2e-4 and 6e-4
-    # rad, only the second counts).
+    # as the arccos of a float32 dot product. That dot is off by up to
+    # WEIGHT_ULPS float32 epsilons, and arccos turns that into the angle over
+    # its sine: large near 0 and near pi alike, where it is capped by the way
+    # to the nearer end, 0 or pi, which the angle may come out as. Under
+    # 7e-4 rad, all of it may go (probed: a lone 1e-5 rad corner gets a zero
+    # normal, and of two at 2e-4 and 6e-4 rad, only the second counts).
     w = weight.ravel()
-    slack = np.minimum(w, WEIGHT_ULPS * eps / np.maximum(w, 1e-300))
+    slack = np.minimum(np.minimum(w, np.pi - w),
+                       WEIGHT_ULPS * eps / np.maximum(np.sin(w), 1e-300))
     corner_face = np.repeat(face, 3, axis=0)
     unsettled = np.zeros(corners, dtype=bool)
     expected = []
