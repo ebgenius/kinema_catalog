@@ -417,8 +417,11 @@ def weld(objects: list[bpy.types.Object]) -> tuple[int, int, int]:
             before, triangles = len(bm.verts), _triangles_in(bm)
             bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=WELD)
             joined += before - len(bm.verts)
-            # Every doubled face went above, so a triangle the weld removes
-            # is one it collapsed or split off.
+            # Doubled faces went above, so a triangle the weld removes is one
+            # it collapsed or split off -- or, from a face that repeats a
+            # position (which the drop above leaves to the weld), the twin
+            # its split makes of another such face. All count here. WELD is
+            # 0, so the weld joins no corners the drop above did not see.
             collapsed += triangles - _triangles_in(bm)
             # Triangles before smoothing: the GLB holds triangles, and the
             # gate rebuilds the smoothing from those. A warped quad smoothed

@@ -262,8 +262,9 @@ Angle, Reset Vectors, Shade Smooth. meshkit does the same, after the import:
    triangles, so a surface that changes colour is two objects, and smoothing does not
    cross objects: each side's last row of normals would stay flat, a seam. So a `.dae`'s
    objects are joined into one first, a material slot each (`joined_parts`), when they
-   share one placement and no mesh. The importer bakes each node's transform into the
-   vertices, so its objects normally do. Not when a material failed to bind: the
+   share one placement and no two of them share a mesh. The importer bakes each node's
+   transform into the vertices, so its objects normally do. Not when a material failed
+   to bind: the
    importer then reads the file again for what it lost, and places those parts by their
    node's transform. Such a `.dae` stays in parts (`joined_parts` 0), and where its
    parts meet on a curved surface a seam can remain.
