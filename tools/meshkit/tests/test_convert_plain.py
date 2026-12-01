@@ -334,17 +334,26 @@ def test_the_first_face_in_the_file_keeps_its_material(tmp_path, blender, first,
     assert {g.visual.material.name: len(g.faces) for g in scene.geometry.values()} == kept
 
 
-def test_a_polygon_that_repeats_a_corner_counts_alike_on_both_sides(tmp_path, blender):
+@pytest.mark.parametrize("face, kept, split_off", [
+    ("1 2 3 4 5 6", 2, 2),  # a bowtie: four triangles as a hexagon, two once split
+    ("1 2 3 4", 1, 1),      # back to its start: two triangles as a quad, one once split
+])
+def test_a_polygon_that_repeats_a_corner_counts_alike_on_both_sides(tmp_path, blender,
+                                                                     face, kept, split_off):
+    # Vertices 1 and 4 at one position: the weld splits the polygon there
+    # with no face fewer (one face becomes one, or two), so what it removed
+    # is counted in triangles.
     obj = tmp_path / "catalog" / "src" / "fork" / "bowtie.obj"
     obj.parent.mkdir(parents=True)
     obj.write_text("v 0 0 0\nv 0.1 0 0\nv 0.1 0.1 0\nv 0 0 0\nv -0.1 0 0\nv -0.1 -0.1 0\n"
-                   "f 1 2 3 4 5 6\n", encoding="utf-8")
+                   f"f {face}\n", encoding="utf-8")
 
     item, _ = convert_one(tmp_path, obj, blender)
 
     assert item["status"] == "converted", item["problems"]
-    assert item["source_stats"]["triangles"] == 2
-    assert item["external_stats"]["source_triangles"] == 2
+    assert item["source_stats"]["triangles"] == kept
+    assert item["external_stats"]["source_triangles"] == kept
+    assert item["imported_stats"]["triangles"] - kept == item["collapsed_triangles"] == split_off
 
 
 def test_the_first_of_two_coincident_faces_stays_through_the_weld(tmp_path, blender):

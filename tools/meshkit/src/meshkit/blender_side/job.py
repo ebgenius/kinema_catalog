@@ -7,9 +7,10 @@
 For every job it:
 
 1. starts from an empty scene,
-2. imports the .dae with kinema's own COLLADA importer -- or an .stl or .obj
-   with Blender's own, raw, then welds it, smooths it by the job's angle and
-   gives a bare STL the neutral material --
+2. imports the .dae with kinema's own COLLADA importer, or an .stl or .obj
+   with Blender's own, raw; then welds it, replaces its normals by smoothing
+   at the job's angle (a .dae keeps its own if the job says so), and gives a
+   bare STL the neutral material --
 3. measures the imported geometry in world space,
 4. exports those objects to a glTF binary at the job's *staging* path,
 5. starts from an empty scene again and re-imports that GLB with Blender's glTF
@@ -164,6 +165,10 @@ def world_stats(objects: list[bpy.types.Object]) -> dict:
         centroid = (area_each[:, None] * (a + b + c) / 3.0).sum(axis=0) / area
     else:
         centroid = points.mean(axis=0)
+    # The box of the triangles with area: a face the weld collapses has two
+    # corners at exactly one point, so exactly none, and may reach past the
+    # surface; the weld check holds this box when it removed one.
+    surface = tris[area_each > 0].reshape(-1, 3)
     return {
         "objects": len(objects),
         "triangles": int(len(tris)),
@@ -171,6 +176,8 @@ def world_stats(objects: list[bpy.types.Object]) -> dict:
         "centroid": [float(v) for v in centroid],
         "aabb_min": [float(v) for v in points.min(axis=0)],
         "aabb_max": [float(v) for v in points.max(axis=0)],
+        "surface_aabb_min": [float(v) for v in surface.min(axis=0)] if len(surface) else None,
+        "surface_aabb_max": [float(v) for v in surface.max(axis=0)] if len(surface) else None,
         "materials": sorted(materials),
     }
 
@@ -356,10 +363,24 @@ def drop_coincident_faces(bm) -> int:
     return dropped
 
 
-def weld(objects: list[bpy.types.Object]) -> tuple[int, int]:
+def _triangles_in(bm) -> int:
+    """The triangles a bmesh's faces make: ``n - 2`` for a face of ``n`` corners."""
+    return sum(len(face.verts) - 2 for face in bm.faces)
+
+
+def weld(objects: list[bpy.types.Object]) -> tuple[int, int, int]:
     """Join vertices at the same position, so faces share edges; drop doubled faces.
 
-    Returns how many vertices were joined and how many triangles dropped.
+    Returns how many vertices were joined, how many triangles dropped as
+    doubled, and how many triangles the weld itself removed. That is a
+    triangle left with two corners at one point (zero area, so the surface
+    is the same), or, in a polygon that comes back to a position it already
+    passed, the triangles across that point: ``remove_doubles`` splits the
+    polygon there, so ``0 1 2 0'`` becomes one triangle where it was two,
+    with no face fewer (probed). Counted in triangles, ``n - 2`` for each
+    face of ``n`` corners, so a split counts as what it loses and never
+    below zero. kinema's importer makes triangles only, so for a .dae
+    it is always a collapse.
 
     Polygons (an OBJ's quads) are split into triangles here too, before
     anything is smoothed, so the smoothing works on the faces the GLB holds
@@ -384,7 +405,7 @@ def weld(objects: list[bpy.types.Object]) -> tuple[int, int]:
     """
     import bmesh
 
-    joined = dropped = 0
+    joined = dropped = collapsed = 0
     for obj in objects:
         bm = bmesh.new()
         try:
@@ -393,9 +414,15 @@ def weld(objects: list[bpy.types.Object]) -> tuple[int, int]:
             # keeps the twin -- the later face, when the earlier one's
             # corners are the copies.
             dropped += drop_coincident_faces(bm)
-            before = len(bm.verts)
+            before, triangles = len(bm.verts), _triangles_in(bm)
             bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=WELD)
             joined += before - len(bm.verts)
+            # Doubled faces went above, so a triangle the weld removes is one
+            # it collapsed or split off -- or, from a face that repeats a
+            # position (which the drop above leaves to the weld), the twin
+            # its split makes of another such face. All count here. WELD is
+            # 0, so the weld joins no corners the drop above did not see.
+            collapsed += triangles - _triangles_in(bm)
             # Triangles before smoothing: the GLB holds triangles, and the
             # gate rebuilds the smoothing from those. A warped quad smoothed
             # whole has one normal the two triangles it is exported as do not.
@@ -404,15 +431,16 @@ def weld(objects: list[bpy.types.Object]) -> tuple[int, int]:
         finally:
             bm.free()
         obj.data.update()
-    return joined, dropped
+    return joined, dropped, collapsed
 
 
 def drop_authored_normals(objects: list[bpy.types.Object]) -> bool:
-    """Clear the normals an OBJ brought (``vn``); True if any object had them.
+    """Clear the normals a file brought (an OBJ's ``vn``, a .dae's); True if any had them.
 
-    The OBJ importer keeps them as custom normals, which outrank smoothing: the
-    mesh would leave exactly as the file shaded it, faceted or not, and an
-    STL-like OBJ often is. It also marks sharp every edge where they differ.
+    Both importers keep them as custom normals, which outrank smoothing: the
+    mesh would leave exactly as the file shaded it, faceted or not -- and CAD
+    exports mostly are: a UR5e link's .dae has about 95% of its corners on
+    their own face's normal. Both also mark sharp every edge where they differ.
     Smoothing replaces both (``smooth_by_angle``), so the result depends on
     the geometry and the angle alone -- which is what the gate can check.
     """
@@ -434,7 +462,8 @@ def smooth_by_angle(objects: list[bpy.types.Object], degrees: float) -> None:
     writes the resulting corner normals into the GLB.
 
     ``keep_sharp_edges=False``: the angle alone decides. An STL has no sharp
-    marks to keep; an OBJ's come from the normals just dropped.
+    marks to keep; an OBJ's and a .dae's come from the normals just dropped,
+    on a faceted export nearly every edge.
     """
     import math
 
@@ -467,6 +496,64 @@ def give_neutral_material(objects: list[bpy.types.Object]) -> bool:
 
 # ------------------------------------------------------------------- the job
 
+def join_parts(objects: list[bpy.types.Object]) -> list[bpy.types.Object]:
+    """A .dae's objects as one, a material slot each, so the weld can join them.
+
+    kinema's importer makes an object of each triangle set, which is one
+    material's part of a surface: a UR5e link's housing comes as up to eight.
+    Smoothing does not cross objects, so where one material meets another on
+    a curved surface, each side's last row of normals stays flat -- a seam.
+    Joined, the weld then shares those vertices, as it shares any two at one
+    position in an STL, and the GLB's mesh holds one surface.
+
+    Left apart if they do not share one placement or share a mesh. The
+    importer bakes every node's transform into the vertices, so they share
+    one, the parts its re-read recovers after a material failed to bind
+    included -- except in its last resort, for a file where no instance can
+    be read, which places each library geometry by its node's transform: those
+    join only where the transforms are one.
+    """
+    if len(objects) < 2:
+        return objects
+    placements = {tuple(round(x, 9) for row in obj.matrix_world for x in row) for obj in objects}
+    if len(placements) > 1 or len({obj.data.name for obj in objects}) < len(objects):
+        return objects
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.object.join()
+    return [bpy.context.view_layer.objects.active]
+
+
+def smooth(objects: list[bpy.types.Object], degrees: float, result: dict, *,
+           join: bool = False) -> list[bpy.types.Object]:
+    """Weld, drop the normals the file brought, and smooth by angle: every format alike.
+
+    The steps of the repair by hand in Blender -- Merge by Distance, Reset
+    Vectors, Set Sharpness by Angle, Shade Smooth -- the last two in one
+    operator (``smooth_by_angle``). The weld is exact, by position: a CAD
+    export's faces already share their vertices where they should, and a
+    distance would also collapse its micrometre edges. ``join`` first makes
+    one object of a .dae's material parts (``join_parts``).
+
+    Returns the objects, joined or not. A mesh several objects share is
+    welded once.
+    """
+    if join:
+        before = len(objects)
+        objects = join_parts(objects)
+        result["joined_parts"] = before if len(objects) < before else 0
+    meshes = list({obj.data.name: obj for obj in objects}.values())
+    (result["welded_vertices"], result["doubled_faces"],
+     result["collapsed_triangles"]) = weld(meshes)
+    result["dropped_normals"] = drop_authored_normals(meshes)
+    smooth_by_angle(objects, degrees)
+    result["smooth_angle"] = degrees
+    result["normals"] = "smoothed"
+    return objects
+
+
 def run_one(importer, job: dict) -> dict:
     source = Path(job["source"])
     staged = Path(job["staged"])
@@ -482,20 +569,22 @@ def run_one(importer, job: dict) -> dict:
             objects = list(imported.objects)
             if not objects:
                 raise RuntimeError("the importer produced no geometry")
-            result["source_stats"] = world_stats(objects)
+            result["imported_stats"] = world_stats(objects)   # what kinema shows
+            if job.get("keep_dae_normals"):
+                # Shading the file meant: the GLB carries it as imported.
+                result["normals"] = "kept"
+            else:
+                objects = smooth(objects, job["smooth_angle"], result, join=True)
         else:
             objects = import_plain(source)
             if not objects:
                 raise RuntimeError("the importer produced no geometry")
             result["imported_stats"] = world_stats(objects)   # the file, as read
-            result["welded_vertices"], result["doubled_faces"] = weld(objects)
-            result["dropped_normals"] = drop_authored_normals(objects)
-            smooth_by_angle(objects, job["smooth_angle"])
-            result["smooth_angle"] = job["smooth_angle"]
+            objects = smooth(objects, job["smooth_angle"], result)
             result["neutral_material"] = give_neutral_material(objects)
-            # What the GLB must hold: the welded mesh, which only lost the
-            # degenerate and doubled faces (``weld``).
-            result["source_stats"] = world_stats(objects)
+        # What the GLB must hold: the welded mesh, which only lost the
+        # degenerate and doubled faces (``weld``).
+        result["source_stats"] = world_stats(objects)
 
         result["dropped_export_options"] = export_glb(objects, staged)
         if not staged.is_file():

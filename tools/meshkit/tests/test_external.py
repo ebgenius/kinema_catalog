@@ -558,3 +558,80 @@ def test_a_glb_that_stores_no_normals_is_told_apart(tmp_path):
     mesh, tri, normals = cylinder_corners()
     stored = corner_glb(tri, normals, tmp_path / "stored.glb")
     assert primitives_without_normals(stored) == (0, 1)
+
+
+def hinge(dihedral: float, *, at: float = 0.0, side: float = 1.0):
+    """Two right triangles on one edge, folded ``dihedral`` degrees, ``at`` metres along x.
+
+    Returns the (2, 3, 3) triangles and corner normals smoothed across the
+    edge: what Blender writes if it took the edge as under the angle.
+    """
+    t = np.radians(dihedral)
+    a, b = np.array([at, 0, 0]), np.array([at + side, 0, 0])
+    flat = np.array([at, -side, 0])
+    up = np.array([at, side * np.cos(t), side * np.sin(t)])
+    tri = np.array([[a, flat, b], [a, b, up]])
+    face = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    face /= np.linalg.norm(face, axis=1)[:, None]
+    mean = face.sum(axis=0) / np.linalg.norm(face.sum(axis=0))
+    normals = np.repeat(face[:, None, :], 3, axis=1)
+    normals[0, [0, 2]] = mean
+    normals[1, [0, 1]] = mean
+    return tri, normals
+
+
+def test_an_edge_within_float32_of_the_angle_may_go_either_way(tmp_path):
+    # 30.05 deg is past the fixed 0.01 deg band. On 1 mm triangles at the
+    # origin float32 settles it, so smoothing across it is wrong; 4 m out,
+    # where a FANUC wrist's triangles are, each face's normal is uncertain by
+    # a tenth of a degree, and Blender may have taken it either way.
+    tri, normals = hinge(30.05, side=0.001)
+    assert smoothing_error(corner_glb(tri, normals, tmp_path / "near.glb"), 30.0)["p99_9"] > 10
+    tri, normals = hinge(30.05, at=4.0, side=0.001)
+    far = smoothing_error(corner_glb(tri, normals, tmp_path / "far.glb"), 30.0)
+    assert far["p99_9"] < 0.1 and far["ambiguous_edges"] == 1
+
+
+def needle(tip: float, tip_normal) -> tuple[np.ndarray, np.ndarray]:
+    """A lone needle whose tip spans ``tip`` rad, its tip's normal stored as given."""
+    tri = np.array([[[0, 0, 0], [1, 0, 0], [1, tip, 0]]], dtype=float)
+    normals = np.array([[tip_normal, [0, 0, 1], [0, 0, 1]]], dtype=float)
+    return tri, normals
+
+
+def test_a_corner_whose_angle_float32_may_take_as_zero_is_not_checked(tmp_path):
+    # Its tip spans 1e-5 rad, which Blender's float32 arccos makes 0: it
+    # writes a zero normal there (probed), so the tip is left out; the
+    # needle's two other corners are checked as ever.
+    tri, normals = needle(1e-5, [0, 1, 0])
+    measured = smoothing_error(corner_glb(tri, normals, tmp_path / "needle.glb"), 30.0)
+    assert measured["unchecked"] == 1
+    assert measured["corners"] == 2 and measured["max"] < 0.01
+
+
+def test_a_small_corner_float32_settles_is_checked(tmp_path):
+    # 8e-4 rad is over the 7e-4 float32 can lose, and a lone face has one
+    # direction however small its weight: the tip's normal is the face's,
+    # and a wrong one fails. (A fan's total weight under 1e-3, which used
+    # to leave it out, says nothing about that.)
+    tri, normals = needle(8e-4, [0, 1, 0])
+    measured = smoothing_error(corner_glb(tri, normals, tmp_path / "needle.glb"), 30.0)
+    assert measured["unchecked"] == 0
+    assert measured["corners"] == 3 and measured["max"] > 89
+
+
+def test_a_fan_whose_weights_float32_cannot_settle_is_not_checked(tmp_path):
+    # Two needles 25 deg apart at one tip, 3e-4 and 9e-4 rad there. The rule
+    # puts the tip's normal 6.25 deg from the second face's; Blender takes the
+    # first angle as 0 and writes the second face's (probed, below). The tip's
+    # two corners are left out; the four others are checked and match.
+    tilt = np.radians(25)
+    v = np.array([[0, 0, 0], [1, 0, 0], [1, 3e-4, 0],
+                  [1, -9e-4 * np.cos(tilt), 9e-4 * np.sin(tilt)]])
+    tri = v[[[0, 1, 2], [1, 0, 3]]]
+    # Blender 5.2's corner normals, smoothed by angle at 30 deg.
+    second, half = [0, 0.422618, 0.906308], [0, 0.21644, 0.976296]
+    normals = np.array([[second, half, [0, 0, 1]], [half, second, second]])
+    measured = smoothing_error(corner_glb(tri, normals, tmp_path / "hinge.glb"), 30.0)
+    assert measured["unchecked"] == 2
+    assert measured["corners"] == 4 and measured["max"] < 0.01

@@ -234,6 +234,7 @@ def cmd_convert(args) -> int:
         tolerance=Tolerance(position=args.tolerance_position, area=args.tolerance_area,
                             normals=args.tolerance_normals),
         smooth_angle=args.smooth_angle,
+        keep_dae_normals=args.keep_dae_normals,
     )
     summary = ", ".join(f"{count} {status}" for status, count in sorted(report["summary"].items()))
     print(f"{summary}\nreport: {report_path}")
@@ -450,11 +451,15 @@ def build_parser() -> argparse.ArgumentParser:
     conv.add_argument("--tolerance-position", type=float, default=Tolerance().position)
     conv.add_argument("--tolerance-area", type=float, default=Tolerance().area)
     conv.add_argument("--tolerance-normals", type=float, default=Tolerance().normals,
-                      help="degrees: a .dae's normals from the file's, per percentile; an "
-                           "STL's or OBJ's (p99.9) from what smoothing by angle makes")
+                      help="degrees: a smoothed mesh's normals (p99.9) from what smoothing "
+                           "by angle makes; a kept .dae's from the file's, per percentile")
     conv.add_argument("--smooth-angle", type=_smooth_angle, default=SMOOTH_ANGLE,
-                      help="degrees: an STL or OBJ is smoothed where faces meet at under "
+                      help="degrees: every mesh (but a .dae kept with --keep-dae-normals) "
+                           "is smoothed where faces meet at under "
                            f"this (default {SMOOTH_ANGLE:g})")
+    conv.add_argument("--keep-dae-normals", action="store_true",
+                      help="keep a .dae's own normals instead of smoothing it, for "
+                           "shading it means; checked against the file's")
     conv.add_argument("--allow-importer-drift", action="store_true")
     conv.set_defaults(func=cmd_convert)
     return parser

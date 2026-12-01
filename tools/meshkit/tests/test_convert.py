@@ -253,3 +253,56 @@ def test_a_glb_that_stores_no_normals_fails(tmp_path, monkeypatch):
     problems, _ = convert_module._judge(plain_result(tmp_path, CUBE), convert_module.DEFAULT)
     assert problems == ["normals: 1 of 2 triangle primitives store no NORMAL; "
                         "a viewer shades them flat"]
+
+
+def smoothed_dae_result(tmp_path, monkeypatch, *, welded=None, p99_9=0.0, deviation=(40.0, 50.0, 54.7)):
+    """A Blender result for a box .dae that was welded and smoothed at 30 deg.
+
+    The GLB's normals are far from the file's flat ones (``deviation``): the
+    kept-normals check would fail them, and the smoothing check is the one
+    that applies.
+    """
+    sys.path.insert(0, str(Path(__file__).parent))
+    from test_convert_blender import flat_box_dae
+
+    dae = tmp_path / "src" / "fork" / "box.dae"
+    dae.parent.mkdir(parents=True)
+    flat_box_dae(dae)                                    # 12 triangles in the file
+    box = dict(STATS, triangles=12)
+    monkeypatch.setattr(convert_module, "glb_stats", lambda path: dict(
+        box, normal_deviation=list(deviation), primitives=1, primitives_without_normals=0))
+    monkeypatch.setattr(convert_module, "smoothing_error", lambda path, angle: {
+        "corners": 36, "unchecked": 0, "ambiguous_edges": 0, "p99_9": p99_9, "max": p99_9})
+    return {"ok": True, "source": str(dae), "staged": str(tmp_path / "x.glb"),
+            "normals": "smoothed", "smooth_angle": 30.0, "doubled_faces": 0,
+            "imported_stats": box, "source_stats": welded or box, "roundtrip_stats": welded or box}
+
+
+def test_a_smoothed_dae_is_held_to_the_rule_not_to_its_old_normals(tmp_path, monkeypatch):
+    problems, external = convert_module._judge(smoothed_dae_result(tmp_path, monkeypatch),
+                                               convert_module.DEFAULT)
+    assert problems == []
+    assert external["smoothing"]["p99_9"] == 0.0
+
+
+def test_a_smoothed_dae_off_the_rule_fails_the_shading(tmp_path, monkeypatch):
+    problems, _ = convert_module._judge(smoothed_dae_result(tmp_path, monkeypatch, p99_9=11.0),
+                                        convert_module.DEFAULT)
+    assert problems == ["shading: normals: p99.9 corner is 11.0 deg from what smoothing "
+                        "at 30 deg makes (limit 2)"]
+
+
+def test_a_weld_that_moved_the_dae_fails(tmp_path, monkeypatch):
+    # The round trip and trimesh agree with the welded mesh; the import
+    # before the weld is what shows it moved.
+    moved = dict(STATS, triangles=12, centroid=[0.0, 0.0, 0.3])
+    problems, _ = convert_module._judge(smoothed_dae_result(tmp_path, monkeypatch, welded=moved),
+                                        convert_module.DEFAULT)
+    assert problems and all(p.startswith("weld: centroid moved") for p in problems)
+
+
+def test_a_dae_that_keeps_its_normals_is_held_to_the_files(tmp_path, monkeypatch):
+    result = smoothed_dae_result(tmp_path, monkeypatch)
+    result.update(normals="kept", smooth_angle=None, doubled_faces=None)
+    problems, _ = convert_module._judge(result, convert_module.DEFAULT)
+    assert problems and all(p.startswith("shading: normals: p") for p in problems)

@@ -1,18 +1,26 @@
 """``meshkit convert``: .dae, .stl and .obj visual meshes to .glb, gated.
 
-For an .stl or .obj, checks 3 and 4 read the file without pycollada
-(``external.plain_stats``), and the shading check holds the new normals to what
-smoothing by angle makes instead of to the file's (``_judge_plain``).
+Every mesh is welded and its normals replaced by smoothing at one angle, so
+the shading check holds them to what smoothing by angle makes of the GLB's own
+triangles (``_judge_smoothing``), not to the file's. A .dae converted with
+``keep_dae_normals`` keeps its own, and check 4 below holds them to the file's.
+For an .stl or .obj, check 3 reads the file without pycollada
+(``external.plain_stats``, ``_judge_plain``); for a smoothed .dae, the weld
+must leave the import's geometry as it was (``_weld_changes``).
 
 Every GLB is produced in a staging directory and only moved next to its source
-once it has passed all four checks:
+once it has passed every check -- five for a smoothed .dae, four for one that
+keeps its normals and so is not welded:
 
-1. the round trip inside Blender (``gate.compare``),
+1. the round trip inside Blender, from the welded mesh (``gate.compare``),
 2. the independent trimesh reading of the GLB (``external.glb_stats``),
 3. the triangle count of the raw .dae against the import's -- the one count
-   that does not start from the import (``external.dae_stats``), and
-4. the shading, raw .dae against GLB with no Blender in between
-   (``gate.compare_normals``).
+   that does not start from the import (``external.dae_stats``),
+4. the shading: by the rule for a smoothed mesh, or for a .dae that keeps its
+   normals, raw .dae against GLB with no Blender in between
+   (``gate.compare_normals``), and
+5. for a smoothed .dae, the weld: the import before it against after
+   (``_weld_changes``).
 
 A file that fails any of them stays out of the tree, and the report says why. So
 do two sources that would write the same GLB (``part.dae`` beside ``part.stl``):
@@ -78,17 +86,22 @@ class Item:
     output_sha256: str | None = None
     up_axis: str | None = None
     unit_meter: float | None = None
-    # STL and OBJ only: what was done to the mesh on its way to the GLB.
+    # "smoothed" (welded, its normals replaced by smoothing at smooth_angle) or
+    # "kept" (a .dae's own, with --keep-dae-normals); and what the smoothing did.
+    normals: str | None = None
     smooth_angle: float | None = None
     welded_vertices: int | None = None
+    joined_parts: int | None = None         # a .dae's material parts made one object
     doubled_faces: int | None = None        # triangles, dropped as repeats of earlier ones
-    dropped_normals: bool | None = None     # an OBJ's own, replaced by the smoothing
+    collapsed_triangles: int | None = None  # removed by the weld: collapsed, or split off a polygon
+    dropped_normals: bool | None = None     # the file's own, replaced by the smoothing
     neutral_material: bool | None = None
     importer_warnings: list[str] = field(default_factory=list)
     # glTF export options this Blender does not have, so the export ran without them.
     dropped_export_options: list[str] = field(default_factory=list)
     traceback: str | None = None    # of a Blender job that raised
-    source_stats: dict | None = None
+    imported_stats: dict | None = None      # the import, before the weld
+    source_stats: dict | None = None        # what the GLB must hold
     roundtrip_stats: dict | None = None
     external_stats: dict | None = None
     seconds: float | None = None
@@ -163,20 +176,70 @@ def _judge(result: dict, tolerance: Tolerance) -> tuple[list[str], dict | None]:
                         f"a viewer shades them flat")
     if Path(result["source"]).suffix.lower() != ".dae":
         return problems + _judge_plain(result, external, tolerance), external
+    smoothed = result.get("normals") == "smoothed"
     try:
         source = dae_stats(Path(result["source"]))
         external["source_normal_deviation"] = source["normal_deviation"]
         external["source_triangles"] = source["triangles"]
         # Every other count starts from the import; this one is the file's own.
-        imported = (result.get("source_stats") or {}).get("triangles")
+        # Held against the import as kinema shows it, before any weld.
+        imported = (result.get("imported_stats") or result.get("source_stats") or {}
+                    ).get("triangles")
         if source["triangles"] != imported:
             problems.append(f"import: the .dae holds {source['triangles']} triangles, "
                             f"kinema's import {imported}")
-        problems += [f"shading: {p}" for p in compare_normals(
-            source["normal_deviation"], external["normal_deviation"], tolerance)]
+        if not smoothed:
+            problems += [f"shading: {p}" for p in compare_normals(
+                source["normal_deviation"], external["normal_deviation"], tolerance)]
     except Exception as exc:  # noqa: BLE001
         problems.append(f"pycollada could not read the .dae: {type(exc).__name__}: {exc}")
+    if smoothed:
+        problems += [f"weld: {p}" for p in _weld_changes(result, tolerance)]
+        problems += _judge_smoothing(result, external, tolerance)
     return problems, external
+
+
+def _weld_changes(result: dict, tolerance: Tolerance) -> list[str]:
+    """Reasons the weld changed a .dae's geometry: the import before it against after.
+
+    Joining vertices at one position moves nothing, so bounds stay, and the
+    triangles go down by those it dropped as doubled or collapsed, and by no
+    more. A collapsed face has no area, so with none doubled the area and
+    centroid stay too. A doubled face's copy takes its area with it, so then
+    those two are not held. A collapsed face can reach past the surface,
+    though -- two corners at one point, the third anywhere -- so with one
+    collapsed, the bounds held are those of the triangles with area, before
+    and after. (An STL's or OBJ's weld is checked against the file itself,
+    ``plain_stats``, which welds the same way.)
+    """
+    before, after = result.get("imported_stats"), result["source_stats"]
+    if not before:
+        return ["the import was not measured before the weld"]
+    doubled = result.get("doubled_faces") or 0
+    collapsed = result.get("collapsed_triangles") or 0
+    expected = dict(before, triangles=before.get("triangles", 0) - doubled - collapsed)
+    if doubled:
+        expected.update(area=after.get("area"), centroid=after.get("centroid"))
+    if collapsed:
+        surface = ("surface_aabb_min", "surface_aabb_max")
+        expected.update(aabb_min=before.get(surface[0]), aabb_max=before.get(surface[1]))
+        after = dict(after, aabb_min=after.get(surface[0]), aabb_max=after.get(surface[1]))
+    return compare(expected, after, tolerance)
+
+
+def _judge_smoothing(result: dict, external: dict, tolerance: Tolerance) -> list[str]:
+    """The normals of a smoothed mesh against what smoothing by angle makes of its triangles.
+
+    They are new on purpose, so they cannot be held against the file's.
+    Instead they must be what smoothing by angle makes of the GLB's own
+    triangles (``external.smoothing_error``, ``gate.check_smoothed``).
+    """
+    try:
+        external["smoothing"] = smoothing_error(Path(result["staged"]), result["smooth_angle"])
+    except Exception as exc:  # noqa: BLE001
+        return [f"shading: could not measure the smoothing: {type(exc).__name__}: {exc}"]
+    return [f"shading: {p}" for p in check_smoothed(
+        external["smoothing"], result["smooth_angle"], tolerance)]
 
 
 def _judge_plain(result: dict, external: dict, tolerance: Tolerance) -> list[str]:
@@ -186,10 +249,7 @@ def _judge_plain(result: dict, external: dict, tolerance: Tolerance) -> list[str
       welds it as the job does, and its triangles, area, centroid and bounds must match
       what Blender imported -- positions included, since both read it in the
       link's frame. Geometry unchanged means this.
-    * **the shading:** the normals are new on purpose, so they cannot be held
-      against the file's. Instead they must be what smoothing by angle makes
-      of the GLB's own triangles (``external.smoothing_error``,
-      ``gate.check_smoothed``).
+    * **the shading:** ``_judge_smoothing``, as for a smoothed .dae.
     """
     problems: list[str] = []
     path = Path(result["source"])
@@ -202,14 +262,7 @@ def _judge_plain(result: dict, external: dict, tolerance: Tolerance) -> list[str
     external["source_triangles"] = source["triangles"]
     external["source_file_triangles"] = source["file_triangles"]
     problems += [f"import: {p}" for p in compare(source, result["source_stats"], tolerance)]
-    try:
-        external["smoothing"] = smoothing_error(Path(result["staged"]), result["smooth_angle"])
-    except Exception as exc:  # noqa: BLE001
-        return problems + [f"shading: could not measure the smoothing: "
-                           f"{type(exc).__name__}: {exc}"]
-    problems += [f"shading: {p}" for p in check_smoothed(
-        external["smoothing"], result["smooth_angle"], tolerance)]
-    return problems
+    return problems + _judge_smoothing(result, external, tolerance)
 
 
 def convert(
@@ -222,6 +275,7 @@ def convert(
     dry_run: bool = False,
     tolerance: Tolerance = DEFAULT,
     smooth_angle: float = SMOOTH_ANGLE,
+    keep_dae_normals: bool = False,
     progress=print,
 ) -> dict:
     provenance = importer_provenance()
@@ -271,6 +325,7 @@ def convert(
             batch = pending[start:start + batch_size]
             progress(f"batch {number}: {len(batch)} mesh(es)")
             jobs = [{"id": t.id, "source": str(t.source), "smooth_angle": smooth_angle,
+                     "keep_dae_normals": keep_dae_normals,
                      "staged": str(staging / f"{t.id}.glb")} for t in batch]
             jobs_file = staging / f"jobs-{number}.json"
             results_file = staging / f"results-{number}.json"
@@ -302,14 +357,18 @@ def convert(
                     continue
                 item.up_axis = result.get("up_axis")
                 item.unit_meter = result.get("unit_meter")
+                item.normals = result.get("normals")
                 item.smooth_angle = result.get("smooth_angle")
                 item.welded_vertices = result.get("welded_vertices")
+                item.joined_parts = result.get("joined_parts")
                 item.doubled_faces = result.get("doubled_faces")
+                item.collapsed_triangles = result.get("collapsed_triangles")
                 item.dropped_normals = result.get("dropped_normals")
                 item.neutral_material = result.get("neutral_material")
                 item.importer_warnings = result.get("importer_warnings", [])
                 item.dropped_export_options = result.get("dropped_export_options", [])
                 item.traceback = result.get("traceback")
+                item.imported_stats = result.get("imported_stats")
                 item.source_stats = result.get("source_stats")
                 item.roundtrip_stats = result.get("roundtrip_stats")
                 item.seconds = result.get("seconds")
