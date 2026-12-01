@@ -236,6 +236,9 @@ def test_one_broken_material_loses_no_instance(tmp_path, blender, broken_first, 
     assert stats["triangles"] == 24
     assert stats["centroid"] == pytest.approx([centroid_x, 0.0, 0.192 + 0.10], abs=1e-6)
     assert "mat" in stats["materials"]   # the instance that bound keeps its material
+    # The re-read bakes the lost instance's node into its vertices too, so
+    # both parts share one placement and are joined.
+    assert item["joined_parts"] == 2
     # In one place, the weld then keeps one copy of each face: the first,
     # the instance that bound, with its material.
     assert item["source_stats"]["triangles"] == 24 - item["doubled_faces"]

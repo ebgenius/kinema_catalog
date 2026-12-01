@@ -263,11 +263,11 @@ Angle, Reset Vectors, Shade Smooth. meshkit does the same, after the import:
    cross objects: each side's last row of normals would stay flat, a seam. So a `.dae`'s
    objects are joined into one first, a material slot each (`joined_parts`), when they
    share one placement and no two of them share a mesh. The importer bakes each node's
-   transform into the vertices, so its objects normally do. Not when a material failed
-   to bind: the
-   importer then reads the file again for what it lost, and places those parts by their
-   node's transform. Such a `.dae` stays in parts (`joined_parts` 0), and where its
-   parts meet on a curved surface a seam can remain.
+   transform into the vertices, so its objects do, the parts it recovers after a
+   material fails to bind included: it reads the file again for those, walking the scene
+   the same way. Only its last resort, for a file where no instance can be read at all,
+   places each library geometry by its node's transform. Such a `.dae` stays in parts
+   (`joined_parts` 0), and where its parts meet on a curved surface a seam can remain.
 2. **Welded** exactly, as an STL is (below): vertices at one position are joined, and a
    face on the same corners as an earlier one is dropped (`doubled_faces`), first in
    the import kept, with its material. Joined first, so the material seams close: on the

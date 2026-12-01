@@ -508,8 +508,9 @@ def join_parts(objects: list[bpy.types.Object]) -> list[bpy.types.Object]:
 
     Left apart if they do not share one placement or share a mesh. The
     importer bakes every node's transform into the vertices, so they share
-    one -- except the parts its re-read recovers after a material failed to
-    bind, which it places by their node's transform.
+    one, the parts its re-read recovers after a material failed to bind
+    included -- except in its last resort, for a file where no instance can
+    be read, which places each library geometry by its node's transform.
     """
     if len(objects) < 2:
         return objects
