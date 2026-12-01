@@ -510,7 +510,8 @@ def join_parts(objects: list[bpy.types.Object]) -> list[bpy.types.Object]:
     importer bakes every node's transform into the vertices, so they share
     one, the parts its re-read recovers after a material failed to bind
     included -- except in its last resort, for a file where no instance can
-    be read, which places each library geometry by its node's transform.
+    be read, which places each library geometry by its node's transform: those
+    join only where the transforms are one.
     """
     if len(objects) < 2:
         return objects
