@@ -227,6 +227,9 @@ class ForkReport:
     # GLBs the fork's meshkit.lock.json records as coloured by hand, whose
     # source mesh upstream changed: convert keeps them, so a person decides.
     coloured: list[str] = field(default_factory=list)
+    # A changed file's earlier name, where upstream renamed it: a lock records
+    # the name the GLB was converted from.
+    renamed_from: dict[str, str] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
     actions: list[str] = field(default_factory=list)
 
@@ -269,7 +272,9 @@ def _coloured(report: ForkReport, fork_root: Path) -> None:
     """
     from meshkit import lock as locks
 
-    meshes = set(report.changed.get("meshes", []))
+    changed = report.changed.get("meshes", [])
+    # A renamed mesh is matched by the name it had, which is the one the lock has.
+    meshes = set(changed) | {report.renamed_from[n] for n in changed if n in report.renamed_from}
     if not meshes:
         return
     try:
@@ -368,6 +373,8 @@ def _check_fork(report: ForkReport, fork: Fork, github: GitHub, licences: list[s
                 report.other_changed += 1
                 continue
             report.changed.setdefault(category, []).append(item["filename"])
+            if item.get("previous_filename"):
+                report.renamed_from[item["filename"]] = item["previous_filename"]
             if (item.get("status") in ("added", "renamed")
                     and item["filename"].lower().endswith(ROBOT_SUFFIXES)):
                 report.new_robots.append(item["filename"])

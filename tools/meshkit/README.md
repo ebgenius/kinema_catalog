@@ -23,7 +23,7 @@ uv run meshkit upstream                        # how far each fork is behind ups
 uv run meshkit audit                           # measure and score every robot, ours and candidates
 uv run meshkit convert --fork franka_description
 uv run meshkit edit path/to/link.glb             # colour a GLB; put back only if it verifies
-uv run meshkit verify --fork franka_description  # GLBs coloured by hand, against meshkit's
+uv run meshkit verify --fork franka_description  # GLBs coloured by hand, against what meshkit wrote
 ```
 
 Run these from `tools/meshkit`. `uv` looks for the project in the current directory
@@ -224,7 +224,7 @@ Each `.glb` is written next to its source mesh in the fork, or with `--out`, at 
 place under that mirror. The source is never modified or
 deleted, and existing `.glb` files are skipped unless you pass `--force` -- but never one
 you coloured, `--force` or not (see *Colouring a GLB*). Every GLB written is recorded in
-its fork's `meshkit.lock.json`. Pointing the
+a `meshkit.lock.json`: its fork's, as *Colouring a GLB* says where. Pointing the
 descriptions at the new files is a separate step, reviewed as its own PR in each fork.
 A JSON report (default `out/meshkit/convert-<time>.json`) records the Blender version,
 the importer, every measurement and every problem. Blender's log for each batch sits
@@ -411,18 +411,23 @@ uv run meshkit verify --fork kuka_robot_descriptions   # every GLB the fork's lo
 meshkit then exports it with the conversion's own glTF options -- the same axes,
 normals and names -- checks it, and only then puts it in place of the GLB and records it
 as yours. If the check fails, the GLB is as it was, and your `.blend` and the export
-that failed are in the work directory (`out/meshkit/edit-*`).
+that failed are in the work directory (`out/meshkit/edit-*`, one per edit). So is a GLB
+that something else changed while Blender was open: it is left as it now is.
 
-**The lock.** `meshkit.lock.json`, at the root of each fork, records every GLB
-`convert` wrote: its source and that file's hash, the GLB's own hash, whose materials
-it has (`meshkit`, or `user` once you coloured it), and what an edit is held to. `convert`
+**The lock.** `meshkit.lock.json` records every GLB `convert` wrote. It sits at the root
+of the GLB's fork (`src/<fork>/`); under `--out`, at that root's mirror there
+(`<out>/src/<fork>/`); and for a `--file` outside every fork, beside the GLB. `verify`
+and `edit` take the nearest one above the GLB that records it. For each GLB it holds
+its source and that file's hash, the GLB's own hash, whose materials it has (`meshkit`,
+or `user` once you coloured it), and what an edit is held to. `convert`
 never replaces a GLB whose materials are `user`, nor one whose hash is no longer the
 recorded one: a change not yet recorded may be yours too. `verify` records it.
 
 **What verify checks** is geometry and shading, not colour:
 
 - **The triangles, exactly.** The lock holds a digest of the GLB's triangles as a set,
-  each one its three float32 corners in world space. Assigning materials splits a
+  each one its three corners in world space: the file's float32 positions through its
+  node transforms, in float64, not rounded back. Assigning materials splits a
   mesh into one primitive per material and re-orders and re-splits its vertices, and
   leaves the digest as it is: measured on a UR5e, a KUKA and a G1 link, repainted in
   Blender and exported again. Moving any corner by any amount changes it, and so does
@@ -432,7 +437,7 @@ recorded one: a change not yet recorded may be yours too. `verify` records it.
   within 2 degrees) for a smoothed mesh, and the spread of normals from their faces
   against the conversion's, for every mesh. Blender stores normals compressed, so a
   round trip turns them by up to 0.03 degrees. Shading a mesh flat fails.
-- **Every primitive stores normals.** A GLB with none is shaded flat by any viewer.
+- **Every triangle primitive stores normals.** One with none is shaded flat by any viewer.
 
 Materials, UVs and names are not checked. No Blender is needed: trimesh reads the GLB.
 

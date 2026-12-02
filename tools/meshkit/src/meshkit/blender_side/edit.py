@@ -47,8 +47,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--run", type=Path)
     parser.add_argument("--export", type=Path)
     args = parser.parse_args(argv)
-    if not ((args.glb and args.save) or (args.blend and args.export)):
-        parser.error("either --glb and --save, or --blend and --export")
+    opening = [args.glb, args.save]
+    exporting = [args.blend, args.export, args.run]
+    # One mode, whole: half of the other would be quietly ignored.
+    if not ((all(opening) and not any(exporting))
+            or (args.blend and args.export and not any(opening))):
+        parser.error("either --glb and --save, or --blend and --export (and --run)")
     return args
 
 

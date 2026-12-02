@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 import tempfile
@@ -238,7 +239,9 @@ def cmd_convert(args) -> int:
     )
     summary = ", ".join(f"{count} {status}" for status, count in sorted(report["summary"].items()))
     print(f"{summary}\nreport: {report_path}")
-    return 1 if report["summary"].get("failed") else 0
+    for error in report.get("lock_errors", []):
+        print(f"meshkit: {error}")
+    return 1 if report["summary"].get("failed") or report.get("lock_errors") else 0
 
 
 # ---------------------------------------------------------------- verify, edit
@@ -262,6 +265,10 @@ def cmd_verify(args) -> int:
     from meshkit.verify import fork_glbs, verify
 
     glbs = list(args.glb)
+    if not glbs and not args.fork:
+        # Checked here, not left to the argument group: a positional that takes
+        # any number of arguments counts as given with none, on some Pythons.
+        raise SystemExit("meshkit verify: name at least one GLB, or --fork")
     if args.fork:
         root = _root(args)
         try:
@@ -296,7 +303,7 @@ def cmd_edit(args) -> int:
     workdir = (args.workdir or default_workdir(_root(args), glb)).resolve()
     try:
         result = edit(glb, blender, workdir=workdir, script=args.script)
-    except EditError as exc:
+    except (EditError, OSError) as exc:
         raise SystemExit(f"meshkit: {exc}") from None
     _print_checked(result)
     return 1 if result.status == "failed" else 0
@@ -421,6 +428,18 @@ def _smooth_angle(text: str) -> float:
     return value
 
 
+def _tolerance(text: str) -> float:
+    """A finite number, not below 0. NaN compares false with everything, so it would
+    pass any measurement; a negative one would fail every mesh."""
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {text!r}") from None
+    if not math.isfinite(value) or value < 0:
+        raise argparse.ArgumentTypeError(f"must be a finite number, 0 or more, not {text}")
+    return value
+
+
 def _batch_size(text: str) -> int:
     """At least 1: a zero step crashes the batching, and a negative one converts
     nothing and reports success."""
@@ -510,9 +529,9 @@ def build_parser() -> argparse.ArgumentParser:
                       help="redo meshes whose .glb exists -- but never one meshkit.lock.json "
                            "records as yours, or one changed since meshkit wrote it")
     conv.add_argument("--dry-run", action="store_true")
-    conv.add_argument("--tolerance-position", type=float, default=Tolerance().position)
-    conv.add_argument("--tolerance-area", type=float, default=Tolerance().area)
-    conv.add_argument("--tolerance-normals", type=float, default=Tolerance().normals,
+    conv.add_argument("--tolerance-position", type=_tolerance, default=Tolerance().position)
+    conv.add_argument("--tolerance-area", type=_tolerance, default=Tolerance().area)
+    conv.add_argument("--tolerance-normals", type=_tolerance, default=Tolerance().normals,
                       help="degrees: a smoothed mesh's normals (p99.9) from what smoothing "
                            "by angle makes; a kept .dae's from the file's, per percentile")
     conv.add_argument("--smooth-angle", type=_smooth_angle, default=SMOOTH_ANGLE,
@@ -533,9 +552,9 @@ def build_parser() -> argparse.ArgumentParser:
                            help="every GLB a submodule's meshkit.lock.json records")
     ver.add_argument("--no-record", action="store_true",
                      help="check only; leave the lock as it is")
-    ver.add_argument("--tolerance-position", type=float, default=Tolerance().position)
-    ver.add_argument("--tolerance-area", type=float, default=Tolerance().area)
-    ver.add_argument("--tolerance-normals", type=float, default=Tolerance().normals)
+    ver.add_argument("--tolerance-position", type=_tolerance, default=Tolerance().position)
+    ver.add_argument("--tolerance-area", type=_tolerance, default=Tolerance().area)
+    ver.add_argument("--tolerance-normals", type=_tolerance, default=Tolerance().normals)
     ver.set_defaults(func=cmd_verify)
 
     ed = sub.add_parser("edit", help="colour a GLB in Blender; it is put back only if it "

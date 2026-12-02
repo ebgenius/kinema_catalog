@@ -58,13 +58,39 @@ def _relative(path: Path, base: Path) -> str:
         return path.resolve().as_posix()
 
 
+# What every entry must hold, and of what type: a caller reads these unguarded,
+# and an entry it cannot read must not pass for one that lets it replace a GLB.
+REQUIRED = {"source": str, "source_sha256": str, "sha256": str, "materials": str,
+            "geometry": dict}
+
+
+def _entry_problem(key, entry) -> str | None:
+    if not isinstance(key, str) or not key:
+        return f"a mesh key {key!r} is not a path"
+    if not isinstance(entry, dict):
+        return f"{key}: not a table"
+    for name, kind in REQUIRED.items():
+        if not isinstance(entry.get(name), kind):
+            return f"{key}: {name} is {entry.get(name)!r}, not a {kind.__name__}"
+    if entry["materials"] not in (MESHKIT, USER):
+        return f"{key}: materials is {entry['materials']!r}, not {MESHKIT!r} or {USER!r}"
+    if not isinstance(entry["geometry"].get("digest"), str):
+        return f"{key}: geometry has no digest"
+    return None
+
+
 class Lock:
-    """One lock file, read whole and written whole."""
+    """One lock file, read whole; on saving, the entries put here go over the file's."""
 
     def __init__(self, path: Path, entries: dict[str, dict] | None = None):
         self.path = path
         self.entries: dict[str, dict] = entries or {}
-        self.dirty = False      # changed since read: for a caller that saves in batches
+        self._put: set[str] = set()     # keys this object changed, which save() writes
+
+    @property
+    def dirty(self) -> bool:
+        """Changed since read or saved: for a caller that saves in batches."""
+        return bool(self._put)
 
     @property
     def dir(self) -> Path:
@@ -73,8 +99,12 @@ class Lock:
     @classmethod
     def load(cls, directory: Path) -> Lock:
         path = directory / LOCK_NAME
-        if not path.is_file():
+        if not os.path.lexists(path):
             return cls(path)
+        # Anything else at that name -- a directory, a broken link -- is not
+        # "no lock": read as one, every GLB it may record could be replaced.
+        if not path.is_file():
+            raise LockError(f"{path}: not a regular file")
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
@@ -85,6 +115,10 @@ class Lock:
         meshes = data.get("meshes")
         if not isinstance(meshes, dict):
             raise LockError(f"{path}: no 'meshes' table")
+        for key, entry in meshes.items():
+            problem = _entry_problem(key, entry)
+            if problem:
+                raise LockError(f"{path}: {problem}")
         return cls(path, meshes)
 
     def key(self, glb: Path) -> str:
@@ -94,13 +128,24 @@ class Lock:
         return self.entries.get(self.key(glb))
 
     def put(self, glb: Path, entry: dict) -> None:
-        self.entries[self.key(glb)] = entry
+        key = self.key(glb)
+        self.entries[key] = entry
+        self._put.add(key)
 
     def source_of(self, entry: dict) -> Path:
         return self.dir / entry["source"]
 
     def save(self) -> None:
-        """Written whole beside itself, then renamed over: never half a lock."""
+        """The file as it is now, with this object's entries over it.
+
+        Read again first, so an entry another ``verify`` or ``edit`` recorded
+        since this one was read -- during a long Blender run, say -- is kept,
+        not written back to what it was. Written whole beside itself, then
+        renamed over: never half a lock.
+        """
+        current = Lock.load(self.dir).entries
+        current.update({key: self.entries[key] for key in self._put})
+        self.entries = current
         text = json.dumps({"schema": SCHEMA, "meshes": dict(sorted(self.entries.items()))},
                           indent=2, sort_keys=True, allow_nan=False) + "\n"
         self.dir.mkdir(parents=True, exist_ok=True)
@@ -112,14 +157,15 @@ class Lock:
         except BaseException:
             Path(name).unlink(missing_ok=True)
             raise
+        self._put.clear()
 
 
 def find(glb: Path) -> tuple[Lock, dict] | None:
     """The nearest lock above ``glb`` that records it, and its entry; None if none does."""
     glb = glb.resolve()
     for directory in glb.parents:
-        if (directory / LOCK_NAME).is_file():
-            lock = Lock.load(directory)
+        if os.path.lexists(directory / LOCK_NAME):
+            lock = Lock.load(directory)     # raises for one that is not a readable lock
             entry = lock.get(glb)
             if entry is not None:
                 return lock, entry

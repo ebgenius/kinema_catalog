@@ -406,82 +406,113 @@ def convert(
             report["environment"] = report["environment"] or payload.get("environment")
             by_id = {r["id"]: r for r in payload.get("results", [])}
 
-            for target in batch:
-                result = by_id.get(target.id)
-                item = Item(target.id, str(target.source), str(target.output), "failed",
-                            source_sha256=sha256(target.source))
-                if result is None:
-                    timed_out = " (timed out)" if code == TIMED_OUT else ""
-                    item.reason = (f"no result -- Blender exited {code}{timed_out}; "
-                                   f"see {logs / f'batch-{number}.log'}")
-                    items.append(item)
-                    continue
-                item.up_axis = result.get("up_axis")
-                item.unit_meter = result.get("unit_meter")
-                item.normals = result.get("normals")
-                item.smooth_angle = result.get("smooth_angle")
-                item.welded_vertices = result.get("welded_vertices")
-                item.joined_parts = result.get("joined_parts")
-                item.doubled_faces = result.get("doubled_faces")
-                item.collapsed_triangles = result.get("collapsed_triangles")
-                item.dropped_normals = result.get("dropped_normals")
-                item.neutral_material = result.get("neutral_material")
-                item.importer_warnings = result.get("importer_warnings", [])
-                item.dropped_export_options = result.get("dropped_export_options", [])
-                item.traceback = result.get("traceback")
-                item.imported_stats = result.get("imported_stats")
-                item.source_stats = result.get("source_stats")
-                item.roundtrip_stats = result.get("roundtrip_stats")
-                item.seconds = result.get("seconds")
+            try:
+                for target in batch:
+                    result = by_id.get(target.id)
+                    item = Item(target.id, str(target.source), str(target.output), "failed",
+                                source_sha256=sha256(target.source))
+                    if result is None:
+                        timed_out = " (timed out)" if code == TIMED_OUT else ""
+                        item.reason = (f"no result -- Blender exited {code}{timed_out}; "
+                                       f"see {logs / f'batch-{number}.log'}")
+                        items.append(item)
+                        continue
+                    item.up_axis = result.get("up_axis")
+                    item.unit_meter = result.get("unit_meter")
+                    item.normals = result.get("normals")
+                    item.smooth_angle = result.get("smooth_angle")
+                    item.welded_vertices = result.get("welded_vertices")
+                    item.joined_parts = result.get("joined_parts")
+                    item.doubled_faces = result.get("doubled_faces")
+                    item.collapsed_triangles = result.get("collapsed_triangles")
+                    item.dropped_normals = result.get("dropped_normals")
+                    item.neutral_material = result.get("neutral_material")
+                    item.importer_warnings = result.get("importer_warnings", [])
+                    item.dropped_export_options = result.get("dropped_export_options", [])
+                    item.traceback = result.get("traceback")
+                    item.imported_stats = result.get("imported_stats")
+                    item.source_stats = result.get("source_stats")
+                    item.roundtrip_stats = result.get("roundtrip_stats")
+                    item.seconds = result.get("seconds")
 
-                problems, external = _judge(result, tolerance)
-                item.external_stats = external
-                item.problems = problems
-                if problems:
-                    item.reason = "failed verification"
-                    if item.dropped_export_options:
-                        # A renamed option (export_yup, say) fails every mesh the
-                        # same way; this is the line that says why.
-                        item.reason += ("; this Blender has no glTF export option(s) "
-                                        + ", ".join(item.dropped_export_options))
-                else:
-                    try:
-                        _publish(Path(result["staged"]), target.output)
-                    except OSError as exc:
-                        # One unwritable destination must not end the run: the
-                        # GLBs already in place need their report.
-                        item.reason = f"passed verification, but could not be written: {exc}"
+                    problems, external = _judge(result, tolerance)
+                    item.external_stats = external
+                    item.problems = problems
+                    if problems:
+                        item.reason = "failed verification"
+                        if item.dropped_export_options:
+                            # A renamed option (export_yup, say) fails every mesh the
+                            # same way; this is the line that says why.
+                            item.reason += ("; this Blender has no glTF export option(s) "
+                                            + ", ".join(item.dropped_export_options))
                     else:
-                        item.status = "converted"
-                        item.output_sha256 = sha256(target.output)
-                        _record(lock_of(target), target, item, result, external)
-                items.append(item)
-                mark = "ok  " if item.status == "converted" else "FAIL"
-                detail = problems[0] if problems else item.reason
-                progress(f"  {mark} {target.source.name}"
-                         + (f" -- {detail}" if item.status != "converted" else ""))
-            # After each batch, so the GLBs already in place are recorded even
-            # if a later batch dies.
-            for lock in lock_files.values():
-                if isinstance(lock, locks.Lock) and lock.dirty:
-                    lock.save()
-                    lock.dirty = False
+                        try:
+                            _publish(Path(result["staged"]), target.output)
+                        except OSError as exc:
+                            # One unwritable destination must not end the run: the
+                            # GLBs already in place need their report.
+                            item.reason = f"passed verification, but could not be written: {exc}"
+                        else:
+                            item.status = "converted"
+                            item.output_sha256 = sha256(target.output)
+                            _record(lock_of(target), target, item, result, external)
+                    items.append(item)
+                    mark = "ok  " if item.status == "converted" else "FAIL"
+                    detail = problems[0] if problems else item.reason
+                    progress(f"  {mark} {target.source.name}"
+                             + (f" -- {detail}" if item.status != "converted" else ""))
+            finally:
+                # After each batch, and however it ended -- an exception, a
+                # Ctrl-C -- so every GLB already in place is recorded.
+                _save_locks(lock_files, items, report, progress)
 
     report["items"] = [asdict(i) for i in sorted(items, key=lambda i: i.id)]
     return _finish(report, report_path)
 
 
-def _record(lock: locks.Lock | None, target: Target, item: Item, result: dict,
-            external: dict) -> None:
+def _save_locks(lock_files: dict, items: list[Item], report: dict, progress) -> None:
+    """Write every lock with entries not yet saved; one that fails is reported, not raised.
+
+    Its GLBs are already in place by then, and the run goes on. A lock that
+    could not be written is not tried again: its GLBs, this batch's and
+    later ones', are reported as converted but unrecorded, and ``convert``
+    exits non-zero.
+    """
+    for directory, lock in list(lock_files.items()):
+        if not isinstance(lock, locks.Lock) or not lock.dirty:
+            continue
+        try:
+            lock.save()
+        except (OSError, locks.LockError) as exc:
+            error = locks.LockError(f"{lock.path} could not be written: {exc}")
+            lock_files[directory] = error
+            report.setdefault("lock_errors", []).append(str(error))
+            progress(f"  {error}")
+            for item in items:
+                if item.lock == str(lock.path):
+                    _unrecorded(item, error)
+
+
+def _unrecorded(item: Item, error: Exception) -> None:
+    item.lock = None
+    item.reason = (f"converted, but not recorded in the lock ({error}): the next convert "
+                   "keeps this GLB as a change not yet recorded; fix the lock, then delete "
+                   "the GLB to convert it again")
+
+
+def _record(lock: locks.Lock | locks.LockError | None, target: Target, item: Item,
+            result: dict, external: dict) -> None:
     """Note a GLB just written in its lock, as meshkit's."""
     if lock is None:
+        return
+    if isinstance(lock, locks.LockError):
+        _unrecorded(item, lock)
         return
     lock.put(target.output, locks.entry(
         source=target.source, lock=lock, source_sha256=item.source_sha256,
         sha256=item.output_sha256, normals=result.get("normals"),
         smooth_angle=result.get("smooth_angle"), geometry=external["geometry"],
         normal_deviation=external.get("normal_deviation"), meshkit=__version__))
-    lock.dirty = True
     item.lock = str(lock.path)
 
 

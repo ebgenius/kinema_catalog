@@ -17,7 +17,9 @@ from meshkit import lock as locks
 from meshkit.blender import Blender
 from meshkit.convert import convert, plan, sha256
 from meshkit.external import _triangle_set_digest, glb_geometry
-from meshkit.verify import verify
+from meshkit import verify as verify_module
+from meshkit.cli import main
+from meshkit.verify import EditError, edit, verify
 
 BLENDER = Blender(Path("blender"), (5, 2, 0), "Blender 5.2.0", "test")
 BOX = trimesh.creation.box(extents=(0.2, 0.1, 0.3))
@@ -131,6 +133,48 @@ def test_the_lock_is_read_back_as_written(tmp_path):
     assert text.endswith("}\n") and "\r" not in text
 
 
+@pytest.mark.parametrize("entry, expect", [
+    ("not a table", "not a table"),
+    ({"source": "a.dae", "source_sha256": "s", "sha256": "g", "materials": "user"},
+     "geometry is None"),
+    ({"source": "a.dae", "source_sha256": "s", "sha256": "g", "materials": "theirs",
+      "geometry": {"digest": "d"}}, "materials is 'theirs'"),
+    ({"source": "a.dae", "source_sha256": "s", "sha256": 1, "materials": "user",
+      "geometry": {"digest": "d"}}, "sha256 is 1"),
+])
+def test_a_malformed_entry_is_refused(tmp_path, entry, expect):
+    (tmp_path / locks.LOCK_NAME).write_text(json.dumps(
+        {"schema": locks.SCHEMA, "meshes": {"a.glb": entry}}))
+    with pytest.raises(locks.LockError, match=expect):
+        locks.Lock.load(tmp_path)
+
+
+def test_a_lock_that_is_not_a_file_is_not_no_lock(tmp_path, monkeypatch):
+    source, glb = locked(tmp_path)
+    lock_path = glb.parents[1] / locks.LOCK_NAME
+    lock_path.unlink()
+    lock_path.mkdir()
+    with pytest.raises(locks.LockError, match="not a regular file"):
+        locks.Lock.load(lock_path.parent)
+    no_blender(monkeypatch)
+    item = run(source, tmp_path, force=True)
+    assert item["status"] == "failed" and "lock cannot be read" in item["reason"]
+
+
+def test_saving_keeps_what_another_wrote_meanwhile(tmp_path):
+    _, glb = locked(tmp_path)
+    first, second = locks.Lock.load(glb.parents[1]), locks.Lock.load(glb.parents[1])
+    entry = first.get(glb)
+    first.put(glb, dict(entry, materials=locks.USER))
+    first.save()
+    other = glb.with_name("other.glb")
+    second.put(other, dict(entry, source="meshes/other.dae"))
+    second.save()                    # read before first saved; must not undo it
+    final = locks.Lock.load(glb.parents[1])
+    assert final.get(glb)["materials"] == locks.USER
+    assert final.get(other)["source"] == "meshes/other.dae"
+
+
 def test_a_lock_of_another_schema_is_refused(tmp_path):
     (tmp_path / locks.LOCK_NAME).write_text(json.dumps({"schema": 99, "meshes": {}}))
     with pytest.raises(locks.LockError, match="schema 99"):
@@ -229,16 +273,49 @@ def test_force_keeps_a_change_not_yet_recorded(tmp_path, monkeypatch):
     assert item["status"] == "kept" and "meshkit verify it" in item["reason"]
 
 
+def fake_conversion(monkeypatch, tmp_path: Path, made: Path) -> None:
+    """Stand in for the Blender job and the gate: every job yields ``made``, and passes."""
+    def fake_run(blender, script, args, **kwargs):
+        jobs = json.loads(Path(args[args.index("--jobs") + 1]).read_text(encoding="utf-8"))
+        for job in jobs:
+            Path(job["staged"]).write_bytes(made.read_bytes())
+        results = [dict(job, ok=True, normals="smoothed", smooth_angle=30.0) for job in jobs]
+        Path(args[args.index("--results") + 1]).write_text(
+            json.dumps({"environment": {}, "results": results}), encoding="utf-8")
+        return 0
+    monkeypatch.setattr(convert_module, "run_script", fake_run)
+    monkeypatch.setattr(convert_module, "_judge", lambda result, tolerance: (
+        [], {"geometry": glb_geometry(Path(result["staged"])), "normal_deviation": [0, 0, 0]}))
+
+
 def test_force_replaces_a_glb_as_meshkit_wrote_it(tmp_path, monkeypatch):
     source, glb = locked(tmp_path)
-    ran = []
+    made = write_box(tmp_path / "made" / "new.glb", move=0.01)   # what Blender makes now
+    fake_conversion(monkeypatch, tmp_path, made)
 
-    def fake_run(blender, script, args, **kwargs):
-        ran.append(source)
-        return 1                               # no results: the item fails, untouched
-    monkeypatch.setattr(convert_module, "run_script", fake_run)
     item = run(source, tmp_path, force=True)
-    assert ran and item["status"] == "failed"
+    assert item["status"] == "converted", item["reason"]
+    assert glb.read_bytes() == made.read_bytes()
+    entry = locks.find(glb)[1]
+    assert entry["sha256"] == sha256(glb) and entry["materials"] == locks.MESHKIT
+    assert entry["geometry"]["digest"] == glb_geometry(made)["digest"]
+
+
+def test_a_lock_that_cannot_be_written_is_reported_not_raised(tmp_path, monkeypatch):
+    source, glb = locked(tmp_path)
+    made = write_box(tmp_path / "made" / "new.glb", move=0.01)
+    fake_conversion(monkeypatch, tmp_path, made)
+
+    def refuse(self):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(locks.Lock, "save", refuse)
+    (target,) = plan([source], tmp_path, None)
+    report = convert([target], BLENDER, report_path=tmp_path / "r.json", force=True,
+                     progress=lambda _: None)
+    (item,) = report["items"]
+    assert item["status"] == "converted" and "not recorded in the lock" in item["reason"]
+    assert item["lock"] is None
+    assert "No space left" in report["lock_errors"][0]
 
 
 def test_an_unreadable_lock_keeps_every_glb_it_may_record(tmp_path, monkeypatch):
@@ -247,3 +324,80 @@ def test_an_unreadable_lock_keeps_every_glb_it_may_record(tmp_path, monkeypatch)
     no_blender(monkeypatch)
     item = run(source, tmp_path, force=True)
     assert item["status"] == "failed" and "lock cannot be read" in item["reason"]
+
+
+# ------------------------------------------------------------------------ edit
+
+def fake_blender(monkeypatch, export, *, meanwhile=None):
+    """Stand in for edit's two Blender runs: the export writes what ``export(path)`` does,
+    and ``meanwhile()`` runs as if during the window."""
+    def fake_run(blender, script, args, *, log_path, **kwargs):
+        if "--glb" in args:
+            Path(args[args.index("--save") + 1]).write_bytes(b"blend")
+            return 0
+        export(Path(args[args.index("--export") + 1]))
+        if meanwhile:
+            meanwhile()
+        return 0
+    monkeypatch.setattr(verify_module, "run_script", fake_run)
+
+
+def test_edit_puts_a_recoloured_glb_back_and_records_it(tmp_path, monkeypatch):
+    _, glb = locked(tmp_path)
+    fake_blender(monkeypatch, lambda path: write_box(path, parts=3))
+    result = edit(glb, BLENDER, workdir=tmp_path / "work", script=tmp_path / "paint.py",
+                  progress=lambda _: None)
+    assert result.status == "verified" and result.materials == locks.USER
+    assert glb.read_bytes() == (tmp_path / "work" / "box.edited.glb").read_bytes()
+    assert locks.find(glb)[1]["sha256"] == sha256(glb)
+
+
+def test_edit_in_the_glbs_own_directory_cannot_export_over_it(tmp_path, monkeypatch):
+    _, glb = locked(tmp_path)
+    before = glb.read_bytes()
+    fake_blender(monkeypatch, lambda path: write_box(path, parts=2, move=0.01))
+    result = edit(glb, BLENDER, workdir=glb.parent, script=tmp_path / "x.py",
+                  progress=lambda _: None)
+    assert result.status == "failed"
+    assert glb.read_bytes() == before
+
+
+def test_edit_leaves_a_glb_that_changed_while_blender_was_open(tmp_path, monkeypatch):
+    _, glb = locked(tmp_path)
+    lock_before = (glb.parents[1] / locks.LOCK_NAME).read_bytes()
+    fake_blender(monkeypatch, lambda path: write_box(path, parts=2),
+                 meanwhile=lambda: write_box(glb, parts=3))
+    result = edit(glb, BLENDER, workdir=tmp_path / "work", script=tmp_path / "x.py",
+                  progress=lambda _: None)
+    assert result.status == "failed" and "changed while it was open" in result.problems[0]
+    assert glb.read_bytes() == write_box(tmp_path / "third.glb", parts=3).read_bytes()
+    assert (glb.parents[1] / locks.LOCK_NAME).read_bytes() == lock_before
+
+
+def test_edit_that_cannot_write_the_glb_takes_its_record_back(tmp_path, monkeypatch):
+    _, glb = locked(tmp_path)
+    before = locks.find(glb)[1]
+    fake_blender(monkeypatch, lambda path: write_box(path, parts=2))
+
+    def refuse(staged, output):
+        raise OSError(13, "Permission denied")
+    monkeypatch.setattr(verify_module, "_publish", refuse)
+    with pytest.raises(EditError, match="could not be written"):
+        edit(glb, BLENDER, workdir=tmp_path / "work", script=tmp_path / "x.py",
+             progress=lambda _: None)
+    assert locks.find(glb)[1] == before
+
+
+# ------------------------------------------------------------------------- cli
+
+def test_verify_with_nothing_to_verify_is_an_error():
+    with pytest.raises(SystemExit) as exit_:
+        main(["verify"])
+    assert exit_.value.code != 0
+
+
+@pytest.mark.parametrize("value", ["nan", "inf", "-1"])
+def test_a_tolerance_must_be_a_finite_number_not_below_zero(value):
+    with pytest.raises(SystemExit) as exit_:
+        main(["verify", "--tolerance-normals", value, "x.glb"])
+    assert exit_.value.code == 2

@@ -417,8 +417,10 @@ def glb_geometry(path: Path) -> dict:
 
     Triangle count, area, centroid and bounds, in the GLB's own Y-up frame, and
     ``digest``: a sha256 of its triangles as a set. Each triangle is its three
-    float32 corners in world space, turned (not reordered, so the winding
-    stays) to start at its smallest corner, and the triangles are sorted. So
+    corners in world space -- the file's float32 positions through its node
+    transforms, in float64 and not rounded back, so no change is lost to
+    rounding however far from the origin -- turned (not reordered, so the
+    winding stays) to start at its smallest corner, and the triangles are sorted. So
     the digest does not change when Blender splits a mesh into one primitive
     per material, re-orders the faces or re-splits the vertices -- what a
     colouring pass does -- and does change when any corner moves by any
@@ -433,18 +435,15 @@ def glb_geometry(path: Path) -> dict:
         faces = getattr(geometry, "faces", None)
         if faces is None or len(faces) == 0:
             continue
-        vertices = (np.asarray(geometry.vertices, dtype=np.float64) @ transform[:3, :3].T
-                    + transform[:3, 3]).astype(np.float32)
-        parts.append(vertices[faces])
+        parts.append(_world(np.asarray(geometry.vertices, dtype=np.float64), transform)[faces])
     if not parts:
         return {"triangles": 0, "area": 0.0, "centroid": None, "aabb_min": None,
                 "aabb_max": None, "digest": hashlib.sha256(b"").hexdigest()}
     tri = np.concatenate(parts)
-    wide = tri.astype(np.float64)
-    a, b, c = wide[:, 0], wide[:, 1], wide[:, 2]
+    a, b, c = tri[:, 0], tri[:, 1], tri[:, 2]
     area_each = 0.5 * np.linalg.norm(np.cross(b - a, c - a), axis=1)
     area = float(area_each.sum())
-    points = wide.reshape(-1, 3)
+    points = tri.reshape(-1, 3)
     centroid = ((area_each[:, None] * (a + b + c) / 3.0).sum(axis=0) / area
                 if area > 0 else points.mean(axis=0))
     return {
@@ -457,10 +456,23 @@ def glb_geometry(path: Path) -> dict:
     }
 
 
+def _world(vertices: np.ndarray, transform: np.ndarray) -> np.ndarray:
+    """``vertices`` (n, 3) through ``transform`` (4, 4), one element at a time.
+
+    Not a matrix product: how a BLAS splits one may depend on the array's
+    length and alignment, and a re-ordered file must give the same bits. With
+    the identity, each position comes back exactly as stored.
+    """
+    x, y, z = vertices[:, 0], vertices[:, 1], vertices[:, 2]
+    return np.stack([((x * m[0] + y * m[1]) + z * m[2]) + m[3] for m in transform[:3]],
+                    axis=1)
+
+
 def _triangle_set_digest(tri: np.ndarray) -> str:
-    """sha256 of float32 triangles (n, 3, 3) as a set: see ``glb_geometry``."""
+    """sha256 of triangles (n, 3, 3), float32 or float64, as a set: see ``glb_geometry``."""
     # -0.0 and 0.0 are one position; Blender may write either.
-    bits = np.where(tri == 0, np.float32(0), tri).view(np.uint32)
+    words = np.uint32 if tri.dtype == np.float32 else np.uint64
+    bits = np.where(tri == 0, tri.dtype.type(0), tri).view(words)
     # Each corner's rank among all corners, in the order of its three words.
     _, rank = np.unique(bits.reshape(-1, 3), axis=0, return_inverse=True)
     rank = rank.reshape(-1, 3)
@@ -477,7 +489,8 @@ def _triangle_set_digest(tri: np.ndarray) -> str:
     order = (best[:, None] + np.arange(3)) % 3
     turned = np.take_along_axis(bits, order[:, :, None], axis=1).reshape(-1, 9)
     turned = turned[np.lexsort(turned.T[::-1])]
-    return hashlib.sha256(np.ascontiguousarray(turned, dtype="<u4").tobytes()).hexdigest()
+    little = "<u4" if words is np.uint32 else "<u8"
+    return hashlib.sha256(np.ascontiguousarray(turned, dtype=little).tobytes()).hexdigest()
 
 
 # Degrees. A face whose normal float32 arithmetic can leave this uncertain

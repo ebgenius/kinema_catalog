@@ -108,13 +108,16 @@ def test_a_changed_mesh_under_a_glb_you_coloured_is_a_recolour(tmp_path):
     fork_root = tmp_path / "src" / FORK.name
     lock = locks.Lock(fork_root / locks.LOCK_NAME)
     for name, materials in (("link1", locks.USER), ("link2", locks.MESHKIT),
-                            ("link3", locks.USER)):
+                            ("link3", locks.USER), ("link4", locks.USER)):
         lock.put(fork_root / f"arm_description/meshes/visual/{name}.glb",
                  {"source": f"arm_description/meshes/visual/{name}.dae",
-                  "materials": materials})
+                  "source_sha256": "s", "sha256": "g", "materials": materials,
+                  "geometry": {"digest": "d"}})
     lock.save()
     files = [{"filename": f"arm_description/meshes/visual/{name}.dae", "status": "modified"}
              for name in ("link1", "link2")]
+    renamed = {"filename": "arm_description/meshes/visual/link4_v2.dae", "status": "renamed",
+               "previous_filename": "arm_description/meshes/visual/link4.dae"}
 
     report = upstream.check_fork(FORK, github(files=files), licences=["BSD-3-Clause"],
                                  root=tmp_path)
@@ -128,6 +131,11 @@ def test_a_changed_mesh_under_a_glb_you_coloured_is_a_recolour(tmp_path):
     report = upstream.check_fork(FORK, github(files=files[1:]), licences=["BSD-3-Clause"],
                                  root=tmp_path)
     assert report.coloured == [] and "recolour" not in report.actions
+
+    # Renamed upstream: the lock has the old name.
+    report = upstream.check_fork(FORK, github(files=[renamed]), licences=["BSD-3-Clause"],
+                                 root=tmp_path)
+    assert report.coloured == ["arm_description/meshes/visual/link4.glb"]
 
 
 def test_an_added_robot_file_is_a_new_robot_and_a_review():

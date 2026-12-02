@@ -16,6 +16,7 @@ opinion does. ``edit`` needs one, to colour in.
 from __future__ import annotations
 
 import subprocess
+import tempfile
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -95,11 +96,10 @@ def _find(glb: Path) -> tuple[locks.Lock, dict] | str:
     return found
 
 
-def _adopt(lock: locks.Lock, glb: Path, entry: dict) -> None:
-    """Record ``glb`` as it now is, and as yours. The conversion's measurements stay."""
-    entry["sha256"] = sha256(glb)
-    entry["materials"] = locks.USER
-    lock.put(glb, entry)
+def _adopt(lock: locks.Lock, glb: Path, entry: dict, digest: str) -> None:
+    """Record ``glb`` as the file hashing to ``digest``, and as yours.
+    The conversion's measurements stay."""
+    lock.put(glb, dict(entry, sha256=digest, materials=locks.USER))
     lock.save()
 
 
@@ -118,15 +118,18 @@ def verify(glbs: list[Path], *, record: bool = True,
                          lock=str(lock.path))
         if not glb.is_file():
             result.problems.append("the GLB is not there")
-        elif sha256(glb) == entry.get("sha256"):
+        elif (digest := sha256(glb)) == entry.get("sha256"):
             # Byte for byte what passed the gate, or a check like this one.
             result.status = "unchanged"
         else:
             result.problems = check(glb, entry, tolerance)
+            if not result.problems and sha256(glb) != digest:
+                result.problems.append("the GLB changed while it was being checked")
             if not result.problems:
                 result.status = "verified"
                 if record:
-                    _adopt(lock, glb, entry)
+                    _adopt(lock, glb, entry, digest)
+                    entry = lock.get(glb)
                 else:
                     result.notes.append("not recorded (--no-record): convert still treats it "
                                         "as a change to keep, unrecorded")
@@ -162,8 +165,12 @@ def edit(glb: Path, blender: Blender, *, workdir: Path, script: Path | None = No
     if isinstance(found, str):
         raise EditError(found)
     lock, entry = found
+    original = sha256(glb)
     workdir.mkdir(parents=True, exist_ok=True)
-    blend, staged = workdir / f"{glb.stem}.blend", workdir / f"{glb.stem}.glb"
+    # Named so the export cannot land on the GLB itself, whatever workdir is.
+    blend, staged = workdir / f"{glb.stem}.blend", workdir / f"{glb.stem}.edited.glb"
+    if glb in (blend.resolve(), staged.resolve()):
+        raise EditError(f"{workdir} would put the work over {glb.name}")
 
     code = run_script(blender, EDIT_SCRIPT, ["--glb", str(glb), "--save", str(blend)],
                       log_path=workdir / "open.log")
@@ -190,17 +197,39 @@ def edit(glb: Path, blender: Blender, *, workdir: Path, script: Path | None = No
 
     result = Checked(str(glb), "failed", problems=check(staged, entry, tolerance),
                      notes=_source_notes(lock, entry), lock=str(lock.path))
+    # Blender may have been open for an hour: whatever changed the GLB since
+    # it was read is not written over.
+    if not result.problems and sha256(glb) != original:
+        result.problems.append("the GLB changed while it was open in Blender; it is "
+                               "left as it now is")
     if result.problems:
         result.notes.append(f"the GLB is as it was; your work is in {blend}, and the export "
                             f"that failed is {staged}")
-    else:
+        result.materials = entry.get("materials")
+        return result
+    # The lock first, read again for anything recorded meanwhile; then the GLB.
+    # Should the GLB not go in, the entry goes back: a lock never says yours of
+    # a file that is not.
+    found = _find(glb)
+    if isinstance(found, str):
+        raise EditError(f"{found}; the GLB is as it was, your work is in {blend}")
+    lock, before = found
+    _adopt(lock, glb, before, sha256(staged))
+    try:
         _publish(staged, glb)
-        _adopt(lock, glb, entry)
-        result.status = "verified"
-    result.materials = entry.get("materials")
+    except OSError as exc:
+        lock.put(glb, before)
+        lock.save()
+        raise EditError(f"the GLB could not be written: {exc}; it is as it was, and your "
+                        f"work is in {blend}") from None
+    result.status = "verified"
+    result.materials = locks.USER
     return result
 
 
 def default_workdir(root: Path, glb: Path) -> Path:
+    """A new directory of its own: two edits of one name in one second do not share it."""
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    return root / "out" / "meshkit" / f"edit-{glb.stem}-{stamp}"
+    parent = root / "out" / "meshkit"
+    parent.mkdir(parents=True, exist_ok=True)
+    return Path(tempfile.mkdtemp(prefix=f"edit-{glb.stem}-{stamp}-", dir=parent))
