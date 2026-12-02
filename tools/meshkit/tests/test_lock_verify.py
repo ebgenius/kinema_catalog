@@ -5,6 +5,8 @@ every corner normal is its face's: what smoothing at 30 degrees makes of a box.
 """
 
 import json
+import os
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -146,6 +148,9 @@ def test_the_lock_is_read_back_as_written(tmp_path):
      "normal_deviation is"),
     ({"source": "a.dae", "source_sha256": "s", "sha256": "g", "materials": "user",
       "geometry": {"digest": "d"}, "smooth_angle": True}, "smooth_angle is True"),
+    # Past any float: math.isfinite raises, and that must be this refusal.
+    ({"source": "a.dae", "source_sha256": "s", "sha256": "g", "materials": "user",
+      "geometry": {"digest": "d"}, "smooth_angle": 10 ** 400}, "smooth_angle is 1000"),
 ])
 def test_a_malformed_entry_is_refused(tmp_path, entry, expect):
     (tmp_path / locks.LOCK_NAME).write_text(json.dumps(
@@ -453,6 +458,90 @@ def test_verify_that_cannot_record_fails_that_glb_and_goes_on(tmp_path, monkeypa
     first, second = verify([glb, tmp_path / "missing.glb"])
     assert first.status == "failed" and "could not be recorded" in first.problems[0]
     assert second.status == "failed"
+
+
+def test_verify_that_cannot_read_a_glb_fails_that_glb_and_goes_on(tmp_path, monkeypatch):
+    _, glb = locked(tmp_path)
+    other = write_box(tmp_path / "elsewhere" / "other.glb")
+    real = verify_module.sha256
+
+    def unreadable(path):
+        if Path(path) == glb.resolve():
+            raise PermissionError(13, "Permission denied")
+        return real(path)
+    monkeypatch.setattr(verify_module, "sha256", unreadable)
+    first, second = verify([glb, other])
+    assert first.status == "failed" and "Permission denied" in first.problems[0]
+    assert second.status == "failed" and "convert it first" in second.problems[0]
+
+
+def window(monkeypatch, *, code: int, save: Path | None = None):
+    """Stand in for the Blender window: exits ``code``, having saved ``save`` or not."""
+    def fake(command, **kwargs):
+        if save is not None:
+            save.write_bytes(b"coloured")
+            stat = save.stat()
+            os.utime(save, ns=(stat.st_atime_ns, stat.st_mtime_ns + 10 ** 9))
+        return subprocess.CompletedProcess(command, code)
+    monkeypatch.setattr(verify_module.subprocess, "run", fake)
+
+
+def test_edit_whose_window_failed_says_so(tmp_path, monkeypatch):
+    _, glb = locked(tmp_path)
+    fake_blender(monkeypatch, lambda path: write_box(path, parts=2))
+    window(monkeypatch, code=1)
+    with pytest.raises(EditError, match="exited 1 without saving"):
+        edit(glb, BLENDER, workdir=tmp_path / "work", progress=lambda _: None)
+
+
+def test_edit_whose_window_closed_unsaved_is_unchanged(tmp_path, monkeypatch):
+    _, glb = locked(tmp_path)
+    fake_blender(monkeypatch, lambda path: write_box(path, parts=2))
+    window(monkeypatch, code=0)
+    result = edit(glb, BLENDER, workdir=tmp_path / "work", progress=lambda _: None)
+    assert result.status == "unchanged" and "not saved" in result.notes[0]
+
+
+def test_edit_saved_before_blender_failed_is_checked_and_noted(tmp_path, monkeypatch):
+    _, glb = locked(tmp_path)
+    fake_blender(monkeypatch, lambda path: write_box(path, parts=2))
+    window(monkeypatch, code=139, save=tmp_path / "work" / "box.blend")
+    result = edit(glb, BLENDER, workdir=tmp_path / "work", progress=lambda _: None)
+    assert result.status == "verified"
+    assert "exited 139 after box.blend was saved" in result.notes[0]
+
+
+def test_edit_that_blender_refused_says_why(tmp_path, monkeypatch):
+    _, glb = locked(tmp_path)
+    before = glb.read_bytes()
+
+    def refuse(blender, script, args, *, log_path, **kwargs):
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log_path.write_text("Traceback (most recent call last):\nRuntimeError: meshkit: this "
+                            "Blender's glTF export has no option(s) export_materials\n")
+        return 3
+    monkeypatch.setattr(verify_module, "run_script", refuse)
+    with pytest.raises(EditError, match="has no option\\(s\\) export_materials"):
+        edit(glb, BLENDER, workdir=tmp_path / "work", script=tmp_path / "x.py",
+             progress=lambda _: None)
+    assert glb.read_bytes() == before
+
+
+def test_a_source_changed_while_converting_is_not_published(tmp_path, monkeypatch):
+    source, glb = locked(tmp_path)
+    before, lock_before = glb.read_bytes(), (glb.parents[1] / locks.LOCK_NAME).read_bytes()
+    made = write_box(tmp_path / "made" / "new.glb", move=0.01)
+    fake_conversion(monkeypatch, tmp_path, made)
+    converting = convert_module.run_script
+
+    def edited_meanwhile(*args, **kwargs):
+        source.write_text("<COLLADA>edited</COLLADA>", encoding="utf-8")
+        return converting(*args, **kwargs)
+    monkeypatch.setattr(convert_module, "run_script", edited_meanwhile)
+    item = run(source, tmp_path, force=True)
+    assert item["status"] == "failed" and "source changed" in item["reason"]
+    assert glb.read_bytes() == before
+    assert (glb.parents[1] / locks.LOCK_NAME).read_bytes() == lock_before
 
 
 # ------------------------------------------------------------------------- cli

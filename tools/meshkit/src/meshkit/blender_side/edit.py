@@ -38,6 +38,22 @@ def load_job():
 IMPORT_OPTIONS = {"merge_vertices": False, "import_shading": "NORMALS"}
 
 
+def every_option(job, operator, wanted: dict, what: str) -> dict:
+    """``wanted``, all of it, or the edit stops here.
+
+    convert can let one go, since its gate reads the GLB it made; verify
+    does not read materials, so an export that dropped ``export_materials``
+    would pass with your colours gone. The ``meshkit:`` line is what
+    ``meshkit edit`` reports."""
+    kwargs = job._supported_kwargs(operator, wanted)
+    missing = sorted(set(wanted) - set(kwargs))
+    if missing:
+        raise RuntimeError(f"meshkit: this Blender's glTF {what} has no option(s) "
+                           f"{', '.join(missing)}: an edit made with it could lose what "
+                           f"verify does not check")
+    return kwargs
+
+
 def parse_args() -> argparse.Namespace:
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser(prog="meshkit-blender-edit")
@@ -61,12 +77,15 @@ def main() -> None:
     job = load_job()
     if args.glb:
         bpy.ops.wm.read_factory_settings(use_empty=True)
+        # Before any colouring: not after an hour of it.
+        every_option(job, bpy.ops.export_scene.gltf, job.EXPORT_OPTIONS, "export")
         operator = bpy.ops.import_scene.gltf
-        operator(filepath=str(args.glb), **job._supported_kwargs(operator, IMPORT_OPTIONS))
+        operator(filepath=str(args.glb), **every_option(job, operator, IMPORT_OPTIONS, "import"))
         args.save.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(args.save))
         return
     bpy.ops.wm.open_mainfile(filepath=str(args.blend))
+    every_option(job, bpy.ops.export_scene.gltf, job.EXPORT_OPTIONS, "export")
     if args.run:
         runpy.run_path(str(args.run), run_name="__main__")
         bpy.ops.wm.save_mainfile()
@@ -75,9 +94,7 @@ def main() -> None:
         raise RuntimeError(f"{args.blend.name} holds no mesh object")
     for obj in objects:
         obj.hide_set(False)     # use_selection exports what can be selected
-    dropped = job.export_glb(objects, args.export)
-    if dropped:
-        print(f"meshkit: this Blender has no glTF export option(s) {', '.join(dropped)}")
+    job.export_glb(objects, args.export)     # every option there: checked above
 
 
 if __name__ == "__main__":

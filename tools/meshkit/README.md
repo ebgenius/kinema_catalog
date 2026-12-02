@@ -414,6 +414,12 @@ as yours. If the check fails, the GLB is as it was, and your `.blend` and the ex
 that failed are in the work directory (`out/meshkit/edit-*`, one per edit). So is a GLB
 that something else changed while Blender was open: it is left as it now is.
 
+A Blender missing any of those glTF options -- one renamed in a later release -- is
+refused before you colour anything: the check below does not read materials, so an
+export without `export_materials` would pass with your colours gone. A Blender that
+exits with an error before you saved is reported as such, not as "nothing to put back";
+where no window can open (no display), `--script` colours without one.
+
 **The lock.** `meshkit.lock.json` records every GLB `convert` wrote. It sits at the root
 of the GLB's fork (`src/<fork>/`); under `--out`, at that root's mirror there
 (`<out>/src/<fork>/`); and for a `--file` outside every fork, beside the GLB. `verify`

@@ -73,6 +73,14 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _hash_or_none(path: Path) -> str | None:
+    """``sha256``, or None for a file gone or unreadable: one source must not end the run."""
+    try:
+        return sha256(path)
+    except OSError:
+        return None
+
+
 @dataclass
 class Target:
     id: str
@@ -392,6 +400,9 @@ def convert(
             results_file = staging / f"results-{number}.json"
             jobs_file.write_text(json.dumps(jobs, indent=2), encoding="utf-8")
 
+            # Each source as Blender is about to read it: what the lock records,
+            # and what it must still be when its GLB goes in.
+            read = {t.id: _hash_or_none(t.source) for t in batch}
             began = time.perf_counter()
             code = run_script(
                 blender, JOB_SCRIPT,
@@ -410,7 +421,7 @@ def convert(
                 for target in batch:
                     result = by_id.get(target.id)
                     item = Item(target.id, str(target.source), str(target.output), "failed",
-                                source_sha256=sha256(target.source))
+                                source_sha256=read[target.id])
                     if result is None:
                         timed_out = " (timed out)" if code == TIMED_OUT else ""
                         item.reason = (f"no result -- Blender exited {code}{timed_out}; "
@@ -445,6 +456,11 @@ def convert(
                             # same way; this is the line that says why.
                             item.reason += ("; this Blender has no glTF export option(s) "
                                             + ", ".join(item.dropped_export_options))
+                    elif read[target.id] is None or _hash_or_none(target.source) != read[target.id]:
+                        # A source edited mid-run: the GLB may hold either
+                        # version, and the gate's .dae reads may hold the other.
+                        item.reason = ("the source changed, or could not be read, while it "
+                                       "was being converted; convert it again")
                     else:
                         try:
                             _publish(Path(result["staged"]), target.output)

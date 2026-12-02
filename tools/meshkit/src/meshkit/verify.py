@@ -105,51 +105,60 @@ def _adopt(lock: locks.Lock, glb: Path, entry: dict, digest: str) -> None:
 
 def verify(glbs: list[Path], *, record: bool = True,
            tolerance: Tolerance = DEFAULT) -> list[Checked]:
-    """Check each GLB against its lock; with ``record``, keep the ones that pass as yours."""
+    """Check each GLB against its lock; with ``record``, keep the ones that pass as yours.
+
+    One GLB that cannot be read -- nor its source -- fails alone: the rest
+    are still checked."""
     results = []
     for glb in glbs:
         glb = glb.resolve()
-        found = _find(glb)
-        if isinstance(found, str):
-            results.append(Checked(str(glb), "failed", [found]))
-            continue
-        lock, entry = found
-        result = Checked(str(glb), "failed", notes=_source_notes(lock, entry),
-                         lock=str(lock.path))
-        if not glb.is_file():
-            result.problems.append("the GLB is not there")
-        elif (digest := sha256(glb)) == entry.get("sha256"):
-            # Byte for byte what passed the gate, or a check like this one.
-            result.status = "unchanged"
-        else:
-            result.problems = check(glb, entry, tolerance)
-            if not result.problems:
-                # The hash recorded is the one checked: read again here, so a
-                # GLB replaced during the check is not recorded as the one
-                # that passed. A change after this is one the lock does not
-                # have, which convert keeps and verify checks again.
-                try:
-                    if sha256(glb) != digest:
-                        result.problems.append("the GLB changed while it was being checked")
-                except OSError as exc:
-                    result.problems.append(f"the GLB could not be read again after the "
-                                           f"check: {exc}")
-            if not result.problems:
-                result.status = "verified"
-                if record:
-                    try:
-                        _adopt(lock, glb, entry, digest)
-                    except (OSError, locks.LockError) as exc:
-                        result.status = "failed"
-                        result.problems.append(f"passed, but could not be recorded: {exc}")
-                    else:
-                        entry = lock.get(glb)
-                else:
-                    result.notes.append("not recorded (--no-record): convert still treats it "
-                                        "as a change to keep, unrecorded")
-        result.materials = entry.get("materials")
-        results.append(result)
+        try:
+            results.append(_verify_one(glb, record, tolerance))
+        except OSError as exc:
+            results.append(Checked(str(glb), "failed", [f"could not be read: {exc}"]))
     return results
+
+
+def _verify_one(glb: Path, record: bool, tolerance: Tolerance) -> Checked:
+    found = _find(glb)
+    if isinstance(found, str):
+        return Checked(str(glb), "failed", [found])
+    lock, entry = found
+    result = Checked(str(glb), "failed", notes=_source_notes(lock, entry),
+                     lock=str(lock.path))
+    if not glb.is_file():
+        result.problems.append("the GLB is not there")
+    elif (digest := sha256(glb)) == entry.get("sha256"):
+        # Byte for byte what passed the gate, or a check like this one.
+        result.status = "unchanged"
+    else:
+        result.problems = check(glb, entry, tolerance)
+        if not result.problems:
+            # The hash recorded is the one checked: read again here, so a
+            # GLB replaced during the check is not recorded as the one
+            # that passed. A change after this is one the lock does not
+            # have, which convert keeps and verify checks again.
+            try:
+                if sha256(glb) != digest:
+                    result.problems.append("the GLB changed while it was being checked")
+            except OSError as exc:
+                result.problems.append(f"the GLB could not be read again after the "
+                                       f"check: {exc}")
+        if not result.problems:
+            result.status = "verified"
+            if record:
+                try:
+                    _adopt(lock, glb, entry, digest)
+                except (OSError, locks.LockError) as exc:
+                    result.status = "failed"
+                    result.problems.append(f"passed, but could not be recorded: {exc}")
+                else:
+                    entry = lock.get(glb)
+            else:
+                result.notes.append("not recorded (--no-record): convert still treats it "
+                                    "as a change to keep, unrecorded")
+    result.materials = entry.get("materials")
+    return result
 
 
 def fork_glbs(root: Path, fork: str) -> list[Path]:
@@ -160,6 +169,17 @@ def fork_glbs(root: Path, fork: str) -> list[Path]:
 
 class EditError(RuntimeError):
     pass
+
+
+def _said(log: Path) -> str:
+    """The last ``meshkit:`` line edit.py left in ``log``, as ``: <it>``; else nothing."""
+    try:
+        lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return ""
+    said = [line[line.index("meshkit: ") + len("meshkit: "):] for line in lines
+            if "meshkit: " in line]
+    return f": {said[-1]}" if said else ""
 
 
 def edit(glb: Path, blender: Blender, *, workdir: Path, script: Path | None = None,
@@ -188,28 +208,41 @@ def edit(glb: Path, blender: Blender, *, workdir: Path, script: Path | None = No
     code = run_script(blender, EDIT_SCRIPT, ["--glb", str(glb), "--save", str(blend)],
                       log_path=workdir / "open.log")
     if code or not blend.is_file():
-        raise EditError(f"Blender could not open the GLB (exit {code}); see "
-                        f"{workdir / 'open.log'}")
+        raise EditError(f"Blender could not open the GLB (exit {code}){_said(workdir / 'open.log')}"
+                        f"; see {workdir / 'open.log'}")
 
     export = ["--blend", str(blend), "--export", str(staged)]
+    window_notes = []
     if script is None:
         saved = blend.stat().st_mtime_ns
         progress(f"opening {blend.name} in Blender: colour it, save it, and close Blender")
         # The window is yours: your preferences and add-ons, not a factory startup.
-        subprocess.run([str(blender.path), str(blend)], check=False)
+        code = subprocess.run([str(blender.path), str(blend)], check=False).returncode
         if blend.stat().st_mtime_ns == saved:
+            if code:
+                # Not "you saved nothing": a Blender that could not open a
+                # window -- no display, a broken install -- ends here too.
+                raise EditError(f"Blender exited {code} without saving {blend.name}; if no "
+                                f"window opened, it could not open one here. The GLB is as "
+                                f"it was; --script colours without a window")
             return Checked(str(glb), "unchanged", notes=["the .blend was not saved: "
                                                          "nothing to put back"],
                            materials=entry.get("materials"), lock=str(lock.path))
+        if code:
+            # What was saved is checked like any other: a crash after the save
+            # loses nothing the check would not catch.
+            window_notes.append(f"Blender exited {code} after {blend.name} was saved; "
+                                f"the saved .blend is what was checked")
     else:
         export += ["--run", str(script.resolve())]
     code = run_script(blender, EDIT_SCRIPT, export, log_path=workdir / "export.log")
     if code or not staged.is_file():
-        raise EditError(f"Blender could not export the .blend (exit {code}); see "
-                        f"{workdir / 'export.log'}. Your work is in {blend}")
+        raise EditError(f"Blender could not export the .blend (exit {code})"
+                        f"{_said(workdir / 'export.log')}; see {workdir / 'export.log'}. "
+                        f"Your work is in {blend}")
 
     result = Checked(str(glb), "failed", problems=check(staged, entry, tolerance),
-                     notes=_source_notes(lock, entry), lock=str(lock.path))
+                     notes=window_notes + _source_notes(lock, entry), lock=str(lock.path))
     # Blender may have been open for an hour: whatever changed the GLB since
     # it was read is not written over.
     if not result.problems and sha256(glb) != original:
