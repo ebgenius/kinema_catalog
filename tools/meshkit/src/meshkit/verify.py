@@ -123,13 +123,27 @@ def verify(glbs: list[Path], *, record: bool = True,
             result.status = "unchanged"
         else:
             result.problems = check(glb, entry, tolerance)
-            if not result.problems and sha256(glb) != digest:
-                result.problems.append("the GLB changed while it was being checked")
+            if not result.problems:
+                # The hash recorded is the one checked: read again here, so a
+                # GLB replaced during the check is not recorded as the one
+                # that passed. A change after this is one the lock does not
+                # have, which convert keeps and verify checks again.
+                try:
+                    if sha256(glb) != digest:
+                        result.problems.append("the GLB changed while it was being checked")
+                except OSError as exc:
+                    result.problems.append(f"the GLB could not be read again after the "
+                                           f"check: {exc}")
             if not result.problems:
                 result.status = "verified"
                 if record:
-                    _adopt(lock, glb, entry, digest)
-                    entry = lock.get(glb)
+                    try:
+                        _adopt(lock, glb, entry, digest)
+                    except (OSError, locks.LockError) as exc:
+                        result.status = "failed"
+                        result.problems.append(f"passed, but could not be recorded: {exc}")
+                    else:
+                        entry = lock.get(glb)
                 else:
                     result.notes.append("not recorded (--no-record): convert still treats it "
                                         "as a change to keep, unrecorded")
@@ -167,10 +181,9 @@ def edit(glb: Path, blender: Blender, *, workdir: Path, script: Path | None = No
     lock, entry = found
     original = sha256(glb)
     workdir.mkdir(parents=True, exist_ok=True)
-    # Named so the export cannot land on the GLB itself, whatever workdir is.
+    # Named so that no workdir, the GLB's own directory included, puts the
+    # export over the GLB: neither name can be ``<stem>.glb``.
     blend, staged = workdir / f"{glb.stem}.blend", workdir / f"{glb.stem}.edited.glb"
-    if glb in (blend.resolve(), staged.resolve()):
-        raise EditError(f"{workdir} would put the work over {glb.name}")
 
     code = run_script(blender, EDIT_SCRIPT, ["--glb", str(glb), "--save", str(blend)],
                       log_path=workdir / "open.log")
@@ -214,14 +227,24 @@ def edit(glb: Path, blender: Blender, *, workdir: Path, script: Path | None = No
     if isinstance(found, str):
         raise EditError(f"{found}; the GLB is as it was, your work is in {blend}")
     lock, before = found
-    _adopt(lock, glb, before, sha256(staged))
+    try:
+        _adopt(lock, glb, before, sha256(staged))
+    except (OSError, locks.LockError) as exc:
+        raise EditError(f"the lock could not be written: {exc}; the GLB is as it was, your "
+                        f"work is in {blend}") from None
+    published = False
     try:
         _publish(staged, glb)
+        published = True
     except OSError as exc:
-        lock.put(glb, before)
-        lock.save()
         raise EditError(f"the GLB could not be written: {exc}; it is as it was, and your "
                         f"work is in {blend}") from None
+    finally:
+        # However the publish ended -- an error, a Ctrl-C -- a GLB that did not
+        # go in takes its record back with it.
+        if not published:
+            lock.put(glb, before)
+            lock.save()
     result.status = "verified"
     result.materials = locks.USER
     return result

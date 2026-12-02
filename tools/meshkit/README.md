@@ -417,7 +417,8 @@ that something else changed while Blender was open: it is left as it now is.
 **The lock.** `meshkit.lock.json` records every GLB `convert` wrote. It sits at the root
 of the GLB's fork (`src/<fork>/`); under `--out`, at that root's mirror there
 (`<out>/src/<fork>/`); and for a `--file` outside every fork, beside the GLB. `verify`
-and `edit` take the nearest one above the GLB that records it. For each GLB it holds
+and `edit` take the nearest one above the GLB that records it; one above it that cannot
+be read stops them, rather than being passed over for another. For each GLB it holds
 its source and that file's hash, the GLB's own hash, whose materials it has (`meshkit`,
 or `user` once you coloured it), and what an edit is held to. `convert`
 never replaces a GLB whose materials are `user`, nor one whose hash is no longer the

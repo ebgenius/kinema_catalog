@@ -141,6 +141,11 @@ def test_the_lock_is_read_back_as_written(tmp_path):
       "geometry": {"digest": "d"}}, "materials is 'theirs'"),
     ({"source": "a.dae", "source_sha256": "s", "sha256": 1, "materials": "user",
       "geometry": {"digest": "d"}}, "sha256 is 1"),
+    ({"source": "a.dae", "source_sha256": "s", "sha256": "g", "materials": "user",
+      "geometry": {"digest": "d"}, "normal_deviation": [1.0, "x", 3.0]},
+     "normal_deviation is"),
+    ({"source": "a.dae", "source_sha256": "s", "sha256": "g", "materials": "user",
+      "geometry": {"digest": "d"}, "smooth_angle": True}, "smooth_angle is True"),
 ])
 def test_a_malformed_entry_is_refused(tmp_path, entry, expect):
     (tmp_path / locks.LOCK_NAME).write_text(json.dumps(
@@ -173,6 +178,21 @@ def test_saving_keeps_what_another_wrote_meanwhile(tmp_path):
     final = locks.Lock.load(glb.parents[1])
     assert final.get(glb)["materials"] == locks.USER
     assert final.get(other)["source"] == "meshes/other.dae"
+
+
+def test_a_save_waits_for_another_and_says_so_when_it_does_not_finish(tmp_path, monkeypatch):
+    _, glb = locked(tmp_path)
+    lock = locks.Lock.load(glb.parents[1])
+    marker = lock.path.with_name(locks.LOCK_NAME + ".writing")
+    marker.write_text("")                          # another meshkit, mid-save
+    monkeypatch.setattr(locks, "WAIT", 0.2)
+    lock.put(glb, dict(lock.get(glb), materials=locks.USER))
+    with pytest.raises(locks.LockError, match="delete"):
+        lock.save()
+    marker.unlink()
+    lock.save()
+    assert locks.find(glb)[1]["materials"] == locks.USER
+    assert not marker.exists()
 
 
 def test_a_lock_of_another_schema_is_refused(tmp_path):
@@ -314,8 +334,27 @@ def test_a_lock_that_cannot_be_written_is_reported_not_raised(tmp_path, monkeypa
                      progress=lambda _: None)
     (item,) = report["items"]
     assert item["status"] == "converted" and "not recorded in the lock" in item["reason"]
+    assert "still records the GLB this one replaced" in item["reason"]
     assert item["lock"] is None
     assert "No space left" in report["lock_errors"][0]
+
+
+def test_a_failed_save_relabels_only_its_unsaved_conversions(tmp_path, monkeypatch):
+    coloured_source, coloured = locked(tmp_path, materials=locks.USER)
+    new_source = coloured_source.with_name("new.dae")
+    new_source.write_text("<COLLADA/>", encoding="utf-8")
+    fake_conversion(monkeypatch, tmp_path, write_box(tmp_path / "made" / "new.glb"))
+
+    def refuse(self):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(locks.Lock, "save", refuse)
+    report = convert(plan([coloured_source, new_source], tmp_path, None), BLENDER,
+                     report_path=tmp_path / "r.json", force=True, progress=lambda _: None)
+    by_name = {Path(i["source"]).name: i for i in report["items"]}
+    assert by_name["box.dae"]["status"] == "kept"
+    assert "coloured by hand" in by_name["box.dae"]["reason"]
+    assert by_name["new.dae"]["status"] == "converted"
+    assert "has no entry for it" in by_name["new.dae"]["reason"]
 
 
 def test_an_unreadable_lock_keeps_every_glb_it_may_record(tmp_path, monkeypatch):
@@ -352,7 +391,9 @@ def test_edit_puts_a_recoloured_glb_back_and_records_it(tmp_path, monkeypatch):
     assert locks.find(glb)[1]["sha256"] == sha256(glb)
 
 
-def test_edit_in_the_glbs_own_directory_cannot_export_over_it(tmp_path, monkeypatch):
+def test_edit_in_the_glbs_own_directory_exports_beside_it(tmp_path, monkeypatch):
+    # An export that fails the check: had it been written to the GLB's own
+    # name, the GLB would now be it.
     _, glb = locked(tmp_path)
     before = glb.read_bytes()
     fake_blender(monkeypatch, lambda path: write_box(path, parts=2, move=0.01))
@@ -386,6 +427,32 @@ def test_edit_that_cannot_write_the_glb_takes_its_record_back(tmp_path, monkeypa
         edit(glb, BLENDER, workdir=tmp_path / "work", script=tmp_path / "x.py",
              progress=lambda _: None)
     assert locks.find(glb)[1] == before
+
+
+def test_edit_interrupted_while_writing_the_glb_takes_its_record_back(tmp_path, monkeypatch):
+    _, glb = locked(tmp_path)
+    before = locks.find(glb)[1]
+    fake_blender(monkeypatch, lambda path: write_box(path, parts=2))
+
+    def interrupted(staged, output):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(verify_module, "_publish", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        edit(glb, BLENDER, workdir=tmp_path / "work", script=tmp_path / "x.py",
+             progress=lambda _: None)
+    assert locks.find(glb)[1] == before
+
+
+def test_verify_that_cannot_record_fails_that_glb_and_goes_on(tmp_path, monkeypatch):
+    _, glb = locked(tmp_path)
+    write_box(glb, parts=2)
+
+    def refuse(self):
+        raise locks.LockError("the lock went away")
+    monkeypatch.setattr(locks.Lock, "save", refuse)
+    first, second = verify([glb, tmp_path / "missing.glb"])
+    assert first.status == "failed" and "could not be recorded" in first.problems[0]
+    assert second.status == "failed"
 
 
 # ------------------------------------------------------------------------- cli

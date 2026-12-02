@@ -289,6 +289,7 @@ def cmd_verify(args) -> int:
 
 
 def cmd_edit(args) -> int:
+    from meshkit.lock import LockError
     from meshkit.verify import EditError, default_workdir, edit
 
     glb = args.glb.resolve()
@@ -303,7 +304,7 @@ def cmd_edit(args) -> int:
     workdir = (args.workdir or default_workdir(_root(args), glb)).resolve()
     try:
         result = edit(glb, blender, workdir=workdir, script=args.script)
-    except (EditError, OSError) as exc:
+    except (EditError, OSError, LockError) as exc:
         raise SystemExit(f"meshkit: {exc}") from None
     _print_checked(result)
     return 1 if result.status == "failed" else 0

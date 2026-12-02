@@ -21,8 +21,11 @@ a change not yet recorded, which may be yours -- with or without ``--force``.
 from __future__ import annotations
 
 import json
+import math
 import os
 import tempfile
+import time
+from contextlib import contextmanager
 from pathlib import Path
 
 LOCK_NAME = "meshkit.lock.json"
@@ -76,7 +79,50 @@ def _entry_problem(key, entry) -> str | None:
         return f"{key}: materials is {entry['materials']!r}, not {MESHKIT!r} or {USER!r}"
     if not isinstance(entry["geometry"].get("digest"), str):
         return f"{key}: geometry has no digest"
+    # Read as numbers by verify; None is read as "not measured", and fails there.
+    deviation = entry.get("normal_deviation")
+    if deviation is not None and not (isinstance(deviation, list)
+                                      and all(map(_finite, deviation))):
+        return f"{key}: normal_deviation is {deviation!r}, not a list of numbers"
+    angle = entry.get("smooth_angle")
+    if angle is not None and not _finite(angle):
+        return f"{key}: smooth_angle is {angle!r}, not a number"
     return None
+
+
+def _finite(value) -> bool:
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and math.isfinite(value))
+
+
+# Seconds to wait for another meshkit to finish writing a lock.
+WAIT = 30.0
+
+
+@contextmanager
+def _writing(path: Path, wait: float | None = None):
+    """Hold ``<lock>.writing`` -- made only if absent, by any process -- for one
+    read, merge and replace. Two saves that overlap would otherwise each read
+    the file before the other replaced it, and the second would drop the
+    first's entries."""
+    wait = WAIT if wait is None else wait
+    marker = path.with_name(path.name + ".writing")
+    deadline = time.monotonic() + wait
+    while True:
+        try:
+            handle = os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            break
+        except FileExistsError:
+            if time.monotonic() > deadline:
+                raise LockError(f"{path}: another meshkit has been writing it for {wait:g} s, "
+                                f"or one stopped part-way; if none is running, delete "
+                                f"{marker}") from None
+            time.sleep(0.05)
+    try:
+        os.close(handle)
+        yield
+    finally:
+        os.unlink(marker)
 
 
 class Lock:
@@ -86,11 +132,21 @@ class Lock:
         self.path = path
         self.entries: dict[str, dict] = entries or {}
         self._put: set[str] = set()     # keys this object changed, which save() writes
+        self._on_disk: set[str] = set(self.entries)     # as last read or written
 
     @property
     def dirty(self) -> bool:
         """Changed since read or saved: for a caller that saves in batches."""
         return bool(self._put)
+
+    @property
+    def pending(self) -> frozenset[str]:
+        """The keys put since the last save: what a failed save leaves unrecorded."""
+        return frozenset(self._put)
+
+    def had_entry(self, key: str) -> bool:
+        """Whether the file held ``key`` when last read or written."""
+        return key in self._on_disk
 
     @property
     def dir(self) -> Path:
@@ -140,23 +196,27 @@ class Lock:
 
         Read again first, so an entry another ``verify`` or ``edit`` recorded
         since this one was read -- during a long Blender run, say -- is kept,
-        not written back to what it was. Written whole beside itself, then
-        renamed over: never half a lock.
+        not written back to what it was. The read, merge and replace hold
+        ``_writing``, so a save that overlaps waits for this one. Written whole
+        beside itself, then renamed over: never half a lock.
         """
-        current = Lock.load(self.dir).entries
-        current.update({key: self.entries[key] for key in self._put})
-        self.entries = current
-        text = json.dumps({"schema": SCHEMA, "meshes": dict(sorted(self.entries.items()))},
-                          indent=2, sort_keys=True, allow_nan=False) + "\n"
         self.dir.mkdir(parents=True, exist_ok=True)
-        handle, name = tempfile.mkstemp(prefix=f".{LOCK_NAME}.", suffix=".tmp", dir=self.dir)
-        try:
-            with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
-                stream.write(text)
-            os.replace(name, self.path)
-        except BaseException:
-            Path(name).unlink(missing_ok=True)
-            raise
+        with _writing(self.path):
+            current = Lock.load(self.dir).entries
+            current.update({key: self.entries[key] for key in self._put})
+            text = json.dumps({"schema": SCHEMA, "meshes": dict(sorted(current.items()))},
+                              indent=2, sort_keys=True, allow_nan=False) + "\n"
+            handle, name = tempfile.mkstemp(prefix=f".{LOCK_NAME}.", suffix=".tmp",
+                                            dir=self.dir)
+            try:
+                with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
+                    stream.write(text)
+                os.replace(name, self.path)
+            except BaseException:
+                Path(name).unlink(missing_ok=True)
+                raise
+        self.entries = current
+        self._on_disk = set(current)
         self._put.clear()
 
 

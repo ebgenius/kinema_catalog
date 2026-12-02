@@ -474,30 +474,40 @@ def _save_locks(lock_files: dict, items: list[Item], report: dict, progress) -> 
     """Write every lock with entries not yet saved; one that fails is reported, not raised.
 
     Its GLBs are already in place by then, and the run goes on. A lock that
-    could not be written is not tried again: its GLBs, this batch's and
-    later ones', are reported as converted but unrecorded, and ``convert``
-    exits non-zero.
+    could not be written is not tried again. The GLBs it was to record --
+    the conversions since its last save, and later ones -- are reported as
+    converted but unrecorded, and ``convert`` exits non-zero. Others under it,
+    kept or recorded in an earlier batch, are as reported.
     """
     for directory, lock in list(lock_files.items()):
         if not isinstance(lock, locks.Lock) or not lock.dirty:
             continue
+        pending = lock.pending
         try:
             lock.save()
         except (OSError, locks.LockError) as exc:
             error = locks.LockError(f"{lock.path} could not be written: {exc}")
+            error.lock = lock
             lock_files[directory] = error
             report.setdefault("lock_errors", []).append(str(error))
             progress(f"  {error}")
             for item in items:
-                if item.lock == str(lock.path):
-                    _unrecorded(item, error)
+                if (item.status == "converted" and item.lock == str(lock.path)
+                        and lock.key(Path(item.output)) in pending):
+                    _unrecorded(item, error, lock.had_entry(lock.key(Path(item.output))))
 
 
-def _unrecorded(item: Item, error: Exception) -> None:
+def _unrecorded(item: Item, error: Exception, had_entry: bool) -> None:
+    """Say a GLB went in but its lock entry did not, and what the next convert will do."""
     item.lock = None
-    item.reason = (f"converted, but not recorded in the lock ({error}): the next convert "
-                   "keeps this GLB as a change not yet recorded; fix the lock, then delete "
-                   "the GLB to convert it again")
+    if had_entry:
+        then = ("the lock still records the GLB this one replaced, so the next convert "
+                "keeps this one as a change not yet recorded; once the lock is fixed, "
+                "delete it to convert it again")
+    else:
+        then = ("the lock has no entry for it, so the next convert treats it as any GLB "
+                "it does not know: skipped, and replaced under --force")
+    item.reason = f"converted, but not recorded in the lock ({error}): {then}"
 
 
 def _record(lock: locks.Lock | locks.LockError | None, target: Target, item: Item,
@@ -506,7 +516,10 @@ def _record(lock: locks.Lock | locks.LockError | None, target: Target, item: Ite
     if lock is None:
         return
     if isinstance(lock, locks.LockError):
-        _unrecorded(item, lock)
+        # Only a lock whose save failed gets here: one unreadable at the start
+        # kept its targets from converting at all.
+        failed = lock.lock
+        _unrecorded(item, lock, failed.had_entry(failed.key(target.output)))
         return
     lock.put(target.output, locks.entry(
         source=target.source, lock=lock, source_sha256=item.source_sha256,
