@@ -4,6 +4,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 from meshkit import convert as convert_module
 from meshkit.blender import TIMED_OUT, Blender
 from meshkit.convert import Target, convert, plan
@@ -11,6 +13,13 @@ from meshkit.convert import Target, convert, plan
 BLENDER = Blender(Path("blender"), (5, 2, 0), "Blender 5.2.0", "test")
 STATS = {"triangles": 12, "area": 1.0, "centroid": [0.0, 0.0, 0.0],
          "aabb_min": [-1.0, -1.0, -1.0], "aabb_max": [1.0, 1.0, 1.0]}
+# What the stand-in GLBs fingerprint as: they are a few bytes, not a GLB.
+GEOMETRY = dict(STATS, digest="stand-in")
+
+
+@pytest.fixture(autouse=True)
+def stand_in_fingerprint(monkeypatch):
+    monkeypatch.setattr(convert_module, "glb_geometry", lambda path: dict(GEOMETRY))
 
 
 def source(root: Path, name: str) -> Path:
@@ -79,7 +88,7 @@ def test_dropped_export_options_and_traceback_reach_the_report(tmp_path, monkeyp
 
 def test_unwritable_destination_fails_that_mesh_not_the_run(tmp_path, monkeypatch):
     fake_job(monkeypatch, lambda job: dict(job, ok=True))
-    monkeypatch.setattr(convert_module, "_judge", lambda result, tolerance: ([], None))
+    monkeypatch.setattr(convert_module, "_judge", lambda result, tolerance: ([], {"geometry": GEOMETRY}))
     blocker = tmp_path / "blocker"
     blocker.write_text("a file where a directory should be", encoding="utf-8")
     targets = [Target("00000", source(tmp_path, "a.dae"), blocker / "a.glb"),
@@ -104,7 +113,7 @@ def test_failed_copy_leaves_the_previous_glb_whole(tmp_path, monkeypatch):
     # dies half-way must leave the old .glb as it was -- never a truncated one
     # that the next run would skip as done.
     fake_job(monkeypatch, lambda job: dict(job, ok=True))
-    monkeypatch.setattr(convert_module, "_judge", lambda result, tolerance: ([], None))
+    monkeypatch.setattr(convert_module, "_judge", lambda result, tolerance: ([], {"geometry": GEOMETRY}))
 
     def copy_half(source, destination, **_):
         Path(destination).write_bytes(Path(source).read_bytes()[:1])

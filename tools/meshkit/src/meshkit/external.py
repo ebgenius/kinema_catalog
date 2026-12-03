@@ -22,6 +22,7 @@ same way -- see ``normal_deviation``.
 from __future__ import annotations
 
 import copy
+import hashlib
 import io
 import json
 import struct
@@ -409,6 +410,87 @@ def glb_stats(path: Path) -> dict:
         "normal_deviation_max": normal_deviation(tri, corner_normals, (100,))[0],
         "loader": f"trimesh {trimesh.__version__}",
     }
+
+
+def glb_geometry(path: Path) -> dict:
+    """A GLB's triangles as a fingerprint that colouring leaves as it is.
+
+    Triangle count, area, centroid and bounds, in the GLB's own Y-up frame, and
+    ``digest``: a sha256 of its triangles as a set. Each triangle is its three
+    corners in world space -- the file's float32 positions through its node
+    transforms, in float64 and not rounded back, so no change is lost to
+    rounding however far from the origin -- turned (not reordered, so the
+    winding stays) to start at its smallest corner, and the triangles are sorted. So
+    the digest does not change when Blender splits a mesh into one primitive
+    per material, re-orders the faces or re-splits the vertices -- what a
+    colouring pass does -- and does change when any corner moves by any
+    amount, a face is added, dropped or flipped. Measured on a UR5e, a KUKA
+    and a G1 link, repainted in Blender 5.2 and exported again: the same digest.
+    """
+    scene = trimesh.load(str(path), force="scene", process=False)
+    parts: list[np.ndarray] = []
+    for node_name in scene.graph.nodes_geometry:
+        transform, geometry_name = scene.graph[node_name]
+        geometry = scene.geometry[geometry_name]
+        faces = getattr(geometry, "faces", None)
+        if faces is None or len(faces) == 0:
+            continue
+        parts.append(_world(np.asarray(geometry.vertices, dtype=np.float64), transform)[faces])
+    if not parts:
+        return {"triangles": 0, "area": 0.0, "centroid": None, "aabb_min": None,
+                "aabb_max": None, "digest": hashlib.sha256(b"").hexdigest()}
+    tri = np.concatenate(parts)
+    a, b, c = tri[:, 0], tri[:, 1], tri[:, 2]
+    area_each = 0.5 * np.linalg.norm(np.cross(b - a, c - a), axis=1)
+    area = float(area_each.sum())
+    points = tri.reshape(-1, 3)
+    centroid = ((area_each[:, None] * (a + b + c) / 3.0).sum(axis=0) / area
+                if area > 0 else points.mean(axis=0))
+    return {
+        "triangles": int(len(tri)),
+        "area": area,
+        "centroid": [float(v) for v in centroid],
+        "aabb_min": [float(v) for v in points.min(axis=0)],
+        "aabb_max": [float(v) for v in points.max(axis=0)],
+        "digest": _triangle_set_digest(tri),
+    }
+
+
+def _world(vertices: np.ndarray, transform: np.ndarray) -> np.ndarray:
+    """``vertices`` (n, 3) through ``transform`` (4, 4), one element at a time.
+
+    Not a matrix product: how a BLAS splits one may depend on the array's
+    length and alignment, and a re-ordered file must give the same bits. With
+    the identity, each position comes back exactly as stored.
+    """
+    x, y, z = vertices[:, 0], vertices[:, 1], vertices[:, 2]
+    return np.stack([((x * m[0] + y * m[1]) + z * m[2]) + m[3] for m in transform[:3]],
+                    axis=1)
+
+
+def _triangle_set_digest(tri: np.ndarray) -> str:
+    """sha256 of triangles (n, 3, 3), float32 or float64, as a set: see ``glb_geometry``."""
+    # -0.0 and 0.0 are one position; Blender may write either.
+    words = np.uint32 if tri.dtype == np.float32 else np.uint64
+    bits = np.where(tri == 0, tri.dtype.type(0), tri).view(words)
+    # Each corner's rank among all corners, in the order of its three words.
+    _, rank = np.unique(bits.reshape(-1, 3), axis=0, return_inverse=True)
+    rank = rank.reshape(-1, 3)
+    # The turn of each triangle that reads smallest; a triangle with two
+    # corners alike has two turns starting alike, so all three words decide.
+    turns = np.stack([np.roll(rank, -k, axis=1) for k in range(3)], axis=1)  # (n, 3 turns, 3)
+    best = np.zeros(len(rank), dtype=np.intp)
+    for k in (1, 2):
+        a, b = turns[np.arange(len(rank)), k], turns[np.arange(len(rank)), best]
+        smaller = ((a[:, 0] < b[:, 0])
+                   | ((a[:, 0] == b[:, 0]) & ((a[:, 1] < b[:, 1])
+                                              | ((a[:, 1] == b[:, 1]) & (a[:, 2] < b[:, 2])))))
+        best = np.where(smaller, k, best)
+    order = (best[:, None] + np.arange(3)) % 3
+    turned = np.take_along_axis(bits, order[:, :, None], axis=1).reshape(-1, 9)
+    turned = turned[np.lexsort(turned.T[::-1])]
+    little = "<u4" if words is np.uint32 else "<u8"
+    return hashlib.sha256(np.ascontiguousarray(turned, dtype=little).tobytes()).hexdigest()
 
 
 # Degrees. A face whose normal float32 arithmetic can leave this uncertain

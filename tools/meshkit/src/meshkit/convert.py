@@ -27,6 +27,10 @@ do two sources that would write the same GLB (``part.dae`` beside ``part.stl``):
 neither is converted, rather than one silently replacing the other. Nothing
 is ever deleted: the .dae stays where it is, because rewriting references to
 the new file is a separate, reviewable step.
+
+Every GLB written is recorded in its fork's ``meshkit.lock.json`` (``lock``),
+and a GLB the lock says you coloured -- or one changed since meshkit wrote it --
+is kept as it is, ``--force`` or not.
 """
 
 from __future__ import annotations
@@ -47,7 +51,9 @@ import collada
 from meshkit import __version__
 from meshkit._vendor import VENDORED_FILE, importer_provenance
 from meshkit.blender import TIMED_OUT, Blender, run_script
-from meshkit.external import dae_stats, glb_stats, plain_loader, plain_stats, smoothing_error
+from meshkit import lock as locks
+from meshkit.external import (dae_stats, glb_geometry, glb_stats, plain_loader, plain_stats,
+                              smoothing_error)
 from meshkit.gate import (DEFAULT, SMOOTH_ANGLE, Tolerance, check_smoothed, compare,
                           compare_normals)
 
@@ -67,11 +73,20 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _hash_or_none(path: Path) -> str | None:
+    """``sha256``, or None for a file gone or unreadable: one source must not end the run."""
+    try:
+        return sha256(path)
+    except OSError:
+        return None
+
+
 @dataclass
 class Target:
     id: str
     source: Path
     output: Path
+    lock_dir: Path | None = None    # whose meshkit.lock.json records the GLB; None: no lock
 
 
 @dataclass
@@ -79,11 +94,12 @@ class Item:
     id: str
     source: str
     output: str
-    status: str                     # converted | failed | skipped
+    status: str                     # converted | failed | skipped | kept (yours, see lock)
     reason: str | None = None
     problems: list[str] = field(default_factory=list)
     source_sha256: str | None = None
     output_sha256: str | None = None
+    lock: str | None = None         # the meshkit.lock.json that records the GLB
     up_axis: str | None = None
     unit_meter: float | None = None
     # "smoothed" (welded, its normals replaced by smoothing at smooth_angle) or
@@ -108,15 +124,51 @@ class Item:
 
 
 def plan(sources: list[Path], root: Path, out_dir: Path | None) -> list[Target]:
-    """Where each GLB goes: next to its source, or mirrored under ``out_dir``."""
+    """Where each GLB goes -- next to its source, or mirrored under ``out_dir`` --
+    and which lock records it (``lock.lock_dir``)."""
     targets = []
     for index, source in enumerate(sorted(set(sources))):
         if out_dir is None:
             output = source.with_suffix(".glb")
         else:
             output = (out_dir / source.relative_to(root)).with_suffix(".glb")
-        targets.append(Target(f"{index:05d}", source, output))
+        targets.append(Target(f"{index:05d}", source, output,
+                              locks.lock_dir(root, source, output, out_dir)))
     return targets
+
+
+def _yours(target: Target, recorded: dict | None) -> str | None:
+    """Why the GLB at ``target.output`` is yours to keep, or None if meshkit may replace it.
+
+    Yours when the lock says so, and when it has changed since meshkit wrote
+    it: a change not yet recorded is as likely to be colouring as anything.
+    A GLB the lock does not know is meshkit's, as before there was a lock.
+
+    A file that cannot be read here -- gone since the scan, or held open by
+    another program -- keeps the GLB and says so: one file must not end the
+    run, and a GLB not read cannot be shown to be meshkit's.
+    """
+    if recorded is None or not target.output.is_file():
+        return None
+    if recorded.get("materials") == locks.USER:
+        reason = f"coloured by hand ({locks.LOCK_NAME}); convert never replaces it"
+        try:
+            changed = recorded.get("source_sha256") != sha256(target.source)
+        except OSError as exc:
+            return reason + f"; its source could not be read: {exc}"
+        if changed:
+            reason += ("; its source has changed since it was converted -- check it with "
+                       "meshkit verify, and colour a new conversion if it fails")
+        return reason
+    try:
+        written = sha256(target.output)
+    except OSError as exc:
+        return (f"could not be read to compare with {locks.LOCK_NAME} ({exc}); kept, as it "
+                f"may be a change of yours")
+    if recorded.get("sha256") != written:
+        return (f"changed since meshkit wrote it, and not recorded in {locks.LOCK_NAME}: "
+                "meshkit verify it to keep it as yours, or delete it to convert again")
+    return None
 
 
 def _publish(staged: Path, output: Path) -> None:
@@ -168,6 +220,11 @@ def _judge(result: dict, tolerance: Tolerance) -> tuple[list[str], dict | None]:
     except Exception as exc:  # noqa: BLE001 - an unreadable GLB is a failure, not a crash
         problems.append(f"trimesh could not read the GLB: {type(exc).__name__}: {exc}")
         return problems, external
+    try:
+        # What the lock records, and meshkit verify holds an edit to.
+        external["geometry"] = glb_geometry(Path(result["staged"]))
+    except Exception as exc:  # noqa: BLE001
+        problems.append(f"trimesh could not fingerprint the GLB: {type(exc).__name__}: {exc}")
     # Both normal checks read trimesh's normals, which it makes up where the
     # GLB stores none: they would pass a GLB a viewer shades flat.
     if external.get("primitives_without_normals"):
@@ -297,14 +354,39 @@ def convert(
     for target in targets:
         claims.setdefault(_same_file(target.output), []).append(target)
 
+    # Read before anything is written, and written back after each batch.
+    lock_files: dict[Path, locks.Lock | locks.LockError] = {}
+
+    def lock_of(target: Target) -> locks.Lock | locks.LockError | None:
+        if target.lock_dir is None:
+            return None
+        if target.lock_dir not in lock_files:
+            try:
+                lock_files[target.lock_dir] = locks.Lock.load(target.lock_dir)
+            except locks.LockError as exc:
+                lock_files[target.lock_dir] = exc
+        return lock_files[target.lock_dir]
+
     pending: list[Target] = []
     for target in targets:
         rivals = [t for t in claims[_same_file(target.output)] if t is not target]
+        lock = lock_of(target)
+        if isinstance(lock, locks.LockError):
+            # Unread, it cannot say which GLBs are yours: none is touched.
+            items.append(Item(target.id, str(target.source), str(target.output), "failed",
+                              reason=f"the lock cannot be read, so nothing it may record is "
+                                     f"replaced: {lock}"))
+            continue
+        yours = _yours(target, lock.get(target.output) if lock else None)
         if rivals:
             items.append(Item(target.id, str(target.source), str(target.output), "failed",
                               reason="the same GLB is the output of "
                                      + ", ".join(str(t.source) for t in rivals)
                                      + "; neither is converted"))
+        elif yours:
+            items.append(Item(target.id, str(target.source), str(target.output), "kept",
+                              reason=yours, lock=str(lock.path)))
+            progress(f"  kept {target.output.name} -- {yours}")
         elif target.output.exists() and not force:
             items.append(Item(target.id, str(target.source), str(target.output),
                               "skipped", reason="output exists (use --force to redo)"))
@@ -331,6 +413,9 @@ def convert(
             results_file = staging / f"results-{number}.json"
             jobs_file.write_text(json.dumps(jobs, indent=2), encoding="utf-8")
 
+            # Each source as Blender is about to read it: what the lock records,
+            # and what it must still be when its GLB goes in.
+            read = {t.id: _hash_or_none(t.source) for t in batch}
             began = time.perf_counter()
             code = run_script(
                 blender, JOB_SCRIPT,
@@ -345,62 +430,135 @@ def convert(
             report["environment"] = report["environment"] or payload.get("environment")
             by_id = {r["id"]: r for r in payload.get("results", [])}
 
-            for target in batch:
-                result = by_id.get(target.id)
-                item = Item(target.id, str(target.source), str(target.output), "failed",
-                            source_sha256=sha256(target.source))
-                if result is None:
-                    timed_out = " (timed out)" if code == TIMED_OUT else ""
-                    item.reason = (f"no result -- Blender exited {code}{timed_out}; "
-                                   f"see {logs / f'batch-{number}.log'}")
-                    items.append(item)
-                    continue
-                item.up_axis = result.get("up_axis")
-                item.unit_meter = result.get("unit_meter")
-                item.normals = result.get("normals")
-                item.smooth_angle = result.get("smooth_angle")
-                item.welded_vertices = result.get("welded_vertices")
-                item.joined_parts = result.get("joined_parts")
-                item.doubled_faces = result.get("doubled_faces")
-                item.collapsed_triangles = result.get("collapsed_triangles")
-                item.dropped_normals = result.get("dropped_normals")
-                item.neutral_material = result.get("neutral_material")
-                item.importer_warnings = result.get("importer_warnings", [])
-                item.dropped_export_options = result.get("dropped_export_options", [])
-                item.traceback = result.get("traceback")
-                item.imported_stats = result.get("imported_stats")
-                item.source_stats = result.get("source_stats")
-                item.roundtrip_stats = result.get("roundtrip_stats")
-                item.seconds = result.get("seconds")
+            try:
+                for target in batch:
+                    result = by_id.get(target.id)
+                    item = Item(target.id, str(target.source), str(target.output), "failed",
+                                source_sha256=read[target.id])
+                    if result is None:
+                        timed_out = " (timed out)" if code == TIMED_OUT else ""
+                        item.reason = (f"no result -- Blender exited {code}{timed_out}; "
+                                       f"see {logs / f'batch-{number}.log'}")
+                        items.append(item)
+                        continue
+                    item.up_axis = result.get("up_axis")
+                    item.unit_meter = result.get("unit_meter")
+                    item.normals = result.get("normals")
+                    item.smooth_angle = result.get("smooth_angle")
+                    item.welded_vertices = result.get("welded_vertices")
+                    item.joined_parts = result.get("joined_parts")
+                    item.doubled_faces = result.get("doubled_faces")
+                    item.collapsed_triangles = result.get("collapsed_triangles")
+                    item.dropped_normals = result.get("dropped_normals")
+                    item.neutral_material = result.get("neutral_material")
+                    item.importer_warnings = result.get("importer_warnings", [])
+                    item.dropped_export_options = result.get("dropped_export_options", [])
+                    item.traceback = result.get("traceback")
+                    item.imported_stats = result.get("imported_stats")
+                    item.source_stats = result.get("source_stats")
+                    item.roundtrip_stats = result.get("roundtrip_stats")
+                    item.seconds = result.get("seconds")
 
-                problems, external = _judge(result, tolerance)
-                item.external_stats = external
-                item.problems = problems
-                if problems:
-                    item.reason = "failed verification"
-                    if item.dropped_export_options:
-                        # A renamed option (export_yup, say) fails every mesh the
-                        # same way; this is the line that says why.
-                        item.reason += ("; this Blender has no glTF export option(s) "
-                                        + ", ".join(item.dropped_export_options))
-                else:
-                    try:
-                        _publish(Path(result["staged"]), target.output)
-                    except OSError as exc:
-                        # One unwritable destination must not end the run: the
-                        # GLBs already in place need their report.
-                        item.reason = f"passed verification, but could not be written: {exc}"
+                    problems, external = _judge(result, tolerance)
+                    item.external_stats = external
+                    item.problems = problems
+                    if problems:
+                        item.reason = "failed verification"
+                        if item.dropped_export_options:
+                            # A renamed option (export_yup, say) fails every mesh the
+                            # same way; this is the line that says why.
+                            item.reason += ("; this Blender has no glTF export option(s) "
+                                            + ", ".join(item.dropped_export_options))
+                    elif read[target.id] is None or _hash_or_none(target.source) != read[target.id]:
+                        # A source edited mid-run: the GLB may hold either
+                        # version, and the gate's .dae reads may hold the other.
+                        item.reason = ("the source changed, or could not be read, while it "
+                                       "was being converted; convert it again")
                     else:
-                        item.status = "converted"
-                        item.output_sha256 = sha256(target.output)
-                items.append(item)
-                mark = "ok  " if item.status == "converted" else "FAIL"
-                detail = problems[0] if problems else item.reason
-                progress(f"  {mark} {target.source.name}"
-                         + (f" -- {detail}" if item.status != "converted" else ""))
+                        try:
+                            # Hashed in staging, meshkit's own: the same bytes as
+                            # the GLB, which another program may already hold.
+                            staged_sha256 = sha256(Path(result["staged"]))
+                            _publish(Path(result["staged"]), target.output)
+                        except OSError as exc:
+                            # One unwritable destination must not end the run: the
+                            # GLBs already in place need their report.
+                            item.reason = f"passed verification, but could not be written: {exc}"
+                        else:
+                            item.status = "converted"
+                            item.output_sha256 = staged_sha256
+                            _record(lock_of(target), target, item, result, external)
+                    items.append(item)
+                    mark = "ok  " if item.status == "converted" else "FAIL"
+                    detail = problems[0] if problems else item.reason
+                    progress(f"  {mark} {target.source.name}"
+                             + (f" -- {detail}" if item.status != "converted" else ""))
+            finally:
+                # After each batch, and however it ended -- an exception, a
+                # Ctrl-C -- so every GLB already in place is recorded.
+                _save_locks(lock_files, items, report, progress)
 
     report["items"] = [asdict(i) for i in sorted(items, key=lambda i: i.id)]
     return _finish(report, report_path)
+
+
+def _save_locks(lock_files: dict, items: list[Item], report: dict, progress) -> None:
+    """Write every lock with entries not yet saved; one that fails is reported, not raised.
+
+    Its GLBs are already in place by then, and the run goes on. A lock that
+    could not be written is not tried again. The GLBs it was to record --
+    the conversions since its last save, and later ones -- are reported as
+    converted but unrecorded, and ``convert`` exits non-zero. Others under it,
+    kept or recorded in an earlier batch, are as reported.
+    """
+    for directory, lock in list(lock_files.items()):
+        if not isinstance(lock, locks.Lock) or not lock.dirty:
+            continue
+        pending = lock.pending
+        try:
+            lock.save()
+        except (OSError, locks.LockError) as exc:
+            error = locks.LockError(f"{lock.path} could not be written: {exc}")
+            error.lock = lock
+            lock_files[directory] = error
+            report.setdefault("lock_errors", []).append(str(error))
+            progress(f"  {error}")
+            for item in items:
+                if (item.status == "converted" and item.lock == str(lock.path)
+                        and lock.key(Path(item.output)) in pending):
+                    _unrecorded(item, error, lock.had_entry(lock.key(Path(item.output))))
+
+
+def _unrecorded(item: Item, error: Exception, had_entry: bool) -> None:
+    """Say a GLB went in but its lock entry did not, and what the next convert will do."""
+    item.lock = None
+    if had_entry:
+        then = ("the lock still records the GLB this one replaced, so the next convert "
+                "keeps this one as a change not yet recorded; once the lock is fixed, "
+                "delete it to convert it again")
+    else:
+        then = ("the lock has no entry for it, so the next convert treats it as any GLB "
+                "it does not know: skipped, and replaced under --force")
+    item.reason = f"converted, but not recorded in the lock ({error}): {then}"
+
+
+def _record(lock: locks.Lock | locks.LockError | None, target: Target, item: Item,
+            result: dict, external: dict) -> None:
+    """Note a GLB just written in its lock, as meshkit's."""
+    if lock is None:
+        return
+    if isinstance(lock, locks.LockError):
+        # Only a lock whose save failed gets here: one unreadable at the start
+        # kept its targets from converting at all.
+        failed = lock.lock
+        _unrecorded(item, lock, failed.had_entry(failed.key(target.output)))
+        return
+    lock.put(target.output, locks.entry(
+        source=target.source, lock=lock, source_sha256=item.source_sha256,
+        sha256=item.output_sha256, normals=result.get("normals"),
+        smooth_angle=result.get("smooth_angle"), geometry=external["geometry"],
+        normal_deviation=external.get("normal_deviation"), meshkit=__version__))
+    item.lock = str(lock.path)
 
 
 def _finish(report: dict, report_path: Path) -> dict:

@@ -89,8 +89,9 @@ def check_smoothed(smoothing: dict | None, angle: float,
 
 
 def compare_normals(source: list[float] | None, candidate: list[float] | None,
-                    tolerance: Tolerance = DEFAULT) -> list[str]:
-    """Reasons the GLB's shading departs from the .dae's; empty means it does not."""
+                    tolerance: Tolerance = DEFAULT, *, reference: str = "the .dae's"
+                    ) -> list[str]:
+    """Reasons the GLB's shading departs from the reference's; empty means it does not."""
     from meshkit.external import QUANTILES
 
     if source is None or candidate is None:
@@ -99,7 +100,7 @@ def compare_normals(source: list[float] | None, candidate: list[float] | None,
     for q, a, b in zip(QUANTILES, source, candidate):
         if abs(a - b) > tolerance.normals:
             problems.append(
-                f"normals: p{q} deviation from the face is {b:.1f} deg, the .dae's is "
+                f"normals: p{q} deviation from the face is {b:.1f} deg, {reference} is "
                 f"{a:.1f} deg (limit {tolerance.normals:g} deg)")
     return problems
 
