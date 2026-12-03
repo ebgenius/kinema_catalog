@@ -4,13 +4,13 @@ maker: Boston Dynamics
 entries:
   - id: spot
     name: Boston Dynamics Spot
-    category: legged
+    category: quadruped
     submodule: spot_description
     entry: src/spot_description/spot_description/urdf/spot.urdf.xacro
     licence: MIT
   - id: spot_arm
     name: Boston Dynamics Spot + arm
-    category: legged
+    category: mobile_manipulator
     submodule: spot_description
     entry: src/spot_description/spot_description/urdf/spot.urdf.xacro
     args:

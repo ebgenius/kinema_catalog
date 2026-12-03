@@ -137,8 +137,8 @@ generate_urdf() {
 # Flatten every catalog entry and report what breaks. One index build for
 # the whole run, so this is cheap enough to use as a CI check on the catalog.
 check_all() {
-  local id family sub type path args mesh label pass=0 fail=0 first_ok=""
-  local -a failed=()
+  local id family sub type path args mesh label pass=0 fail=0 first_ok="" said line
+  local -a failed=() doubted=()
   while IFS=$'\t' read -r id family sub type path args mesh label; do
     [ -n "$id" ] || continue
     if [ ! -e "$CATALOG/src/$sub/.git" ] && [ -z "$(ls -A "$CATALOG/src/$sub" 2>/dev/null)" ]; then
@@ -152,6 +152,16 @@ check_all() {
       printf '  %-14s \033[32mok\033[0m    %s\n' "$id" "$R_LABEL"
       pass=$((pass + 1))
       first_ok="${first_ok:-$id}"
+      # Its label against its structure (#34): a warning, never a failure, as
+      # the rules have honest exceptions. A check that can't run says so.
+      said=$(python3 "$CATALOG/docker/label_check.py" "$CATALOG/catalog.json" "$id" \
+               "$GEN_DIR/robot.urdf" 2>&1) || said="label not checked: $said"
+      if [ -n "$said" ]; then
+        while IFS= read -r line; do
+          printf '  %-14s \033[33mwarn\033[0m  %s\n' "" "$line"
+        done <<< "$said"
+        doubted+=("$id")
+      fi
     else
       printf '  %-14s \033[31mFAIL\033[0m  %s\n' "$id" "$R_LABEL"
       failed+=("$id")
@@ -171,6 +181,9 @@ check_all() {
   fi
 
   printf '\n%d ok, %d failed\n' "$pass" "$fail"
+  if [ "${#doubted[@]}" -gt 0 ]; then
+    printf 'label warnings, to look at: %s\n' "${doubted[*]}"
+  fi
   if [ "$fail" -gt 0 ]; then
     printf 'failed: %s\n' "${failed[*]}"
     printf 'rerun one for the error:  ./kinema_catalog.sh %s --viewer none\n' "${failed[0]}"

@@ -22,6 +22,17 @@ ENTRY = """\
 """
 
 
+GRIPPER = """\
+  - id: gripper
+    name: Acme gripper
+    kind: end_effector
+    tags: [gripper, parallel]
+    submodule: arm_fork
+    entry: src/arm_fork/urdf/arm.urdf.xacro
+    licence: MIT
+"""
+
+
 def make(root: Path, *, family: str = "acme", entries: str | None = None,
          submodules=("arm_fork",), clone=True) -> Path:
     """A small catalog: one family file, its submodules declared and cloned."""
@@ -58,15 +69,43 @@ def test_the_repository_catalog_matches_its_schema():
 def test_built_entries_match_the_schema_with_every_optional_field(tmp_path):
     # The repository's own entries may not use every field; these do.
     make(tmp_path, entries=ENTRY.format(id="arm", submodule="arm_fork") + """\
-    kind: end_effector
-    tags: [gripper, two_finger]
+    tags: [wheeled]
     args:
       dof: "7"
     mesh_base: src/arm_fork/urdf
     licence_note: Non-commercial use only.
-""")
+""" + GRIPPER)
     schema = json.loads((REPO / catalog.SCHEMA_FILE).read_text(encoding="utf-8"))
     jsonschema.validate(catalog.build(tmp_path), schema, cls=jsonschema.Draft202012Validator)
+
+
+def test_the_schema_and_meshkit_hold_the_same_lists():
+    """Two copies of each list, one for JSON Schema and one for meshkit: held
+    together here, so one can't gain a value the other refuses."""
+    entry = json.loads((REPO / catalog.SCHEMA_FILE).read_text(encoding="utf-8"))["$defs"]["entry"]
+    assert tuple(entry["properties"]["kind"]["enum"]) == catalog.KINDS
+    assert tuple(entry["properties"]["category"]["enum"]) == catalog.CATEGORIES
+
+
+@pytest.mark.parametrize(("entry", "valid"), [
+    ({"kind": "robot", "category": "arm"}, True),
+    ({"kind": "robot"}, False),                              # a robot without one
+    ({"kind": "end_effector"}, True),
+    ({"kind": "hand", "category": "arm"}, False),            # anything else with one
+    ({"kind": "robot", "category": "legged"}, False),        # schema 1's, gone
+    # A tag meshkit doesn't know is the sources' problem: a reader takes it.
+    ({"kind": "robot", "category": "arm", "tags": ["two_finger"]}, True),
+])
+def test_the_schema_holds_the_category_to_the_kind(entry, valid):
+    """What meshkit refuses in the YAML, the schema refuses in catalog.json, for
+    a reader holding the file to the schema alone."""
+    schema = json.loads((REPO / catalog.SCHEMA_FILE).read_text(encoding="utf-8"))
+    document = {"schema_version": catalog.SCHEMA_VERSION, "entries": [{
+        "id": "x", "name": "X", "family": "acme", "maker": "Acme", "tags": [],
+        "licence": "MIT", "submodule": "x", "entry": "src/x/x.urdf", "format": "urdf",
+        "args": {}, "mesh_base": None, **entry}]}
+    errors = list(jsonschema.Draft202012Validator(schema).iter_errors(document))
+    assert (not errors) == valid, errors
 
 
 # ------------------------------------------------------------------ the sources
@@ -79,6 +118,29 @@ def test_an_entry_is_complete_after_building(tmp_path):
         "submodule": "arm_fork", "entry": "src/arm_fork/urdf/arm.urdf.xacro",
         "format": "xacro", "args": {}, "mesh_base": None,
     }
+
+
+def test_an_end_effector_is_built_without_a_category(tmp_path):
+    entries = catalog.build(make(tmp_path, entries=GRIPPER))["entries"]
+    assert entries == [{
+        "id": "gripper", "name": "Acme gripper", "kind": "end_effector",
+        "family": "acme", "maker": "Acme", "tags": ["gripper", "parallel"], "licence": "MIT",
+        "submodule": "arm_fork", "entry": "src/arm_fork/urdf/arm.urdf.xacro",
+        "format": "xacro", "args": {}, "mesh_base": None,
+    }]
+
+
+@pytest.mark.parametrize(("entry", "message"), [
+    (ENTRY.replace("    category: arm\n", ""), "a robot needs a category"),
+    (ENTRY.replace("category: arm", "category: legged"), "category must be one of"),
+    (GRIPPER + "    category: arm\n", "only a robot has a category; this is kind end_effector"),
+    (ENTRY + "    tags: [two_finger]\n", "unknown tag.*two_finger"),
+    (ENTRY + "    tags: [wheeled, wheeled]\n", "a tag is given twice"),
+])
+def test_a_label_out_of_its_lists_is_refused(tmp_path, entry, message):
+    make(tmp_path, entries=entry.format(id="arm", submodule="arm_fork"))
+    with pytest.raises(catalog.CatalogError, match=message):
+        catalog.build(tmp_path)
 
 
 @pytest.mark.parametrize(("extra", "message"), [
@@ -222,6 +284,16 @@ def test_catalog_rows_gives_the_launcher_eight_fields(tmp_path):
         ["plain", "arm", "arm_fork", "xacro", "src/arm_fork/urdf/arm.urdf.xacro",
          "-", "-", "Arm plain"],
     ]
+
+
+def test_catalog_rows_groups_what_is_not_a_robot_by_its_kind(tmp_path):
+    """It has no category, and the launcher still lists it, under its kind."""
+    catalog.write(make(tmp_path, entries=GRIPPER))
+    out = subprocess.run(
+        [sys.executable, "-I", str(REPO / "docker" / "catalog_rows.py"),
+         str(tmp_path / catalog.INDEX_FILE)],
+        capture_output=True, text=True, check=True).stdout
+    assert out.split("\t")[:2] == ["gripper", "end_effector"]
 
 
 def test_catalog_rows_fails_loudly_on_an_unreadable_file(tmp_path):

@@ -39,7 +39,7 @@ def test_options_that_would_silently_lose_each_other_are_refused(argv, capsys):
 def test_unreadable_catalog_is_an_error_not_a_skip(tmp_path):
     # Skipped, its robots' rendered references would vanish without a word.
     (tmp_path / "src").mkdir()
-    (tmp_path / "catalog.json").write_text('{"schema_version": 1, "entries": [{"id": "fer"}]}',
+    (tmp_path / "catalog.json").write_text('{"schema_version": 2, "entries": [{"id": "fer"}]}',
                                            encoding="utf-8")
     with pytest.raises(SystemExit, match=r"entry 1 is incomplete"):
         main(["--root", str(tmp_path), "scan"])

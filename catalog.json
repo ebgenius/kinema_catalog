@@ -1,6 +1,6 @@
 {
   "$schema": "./catalog.schema.json",
-  "schema_version": 1,
+  "schema_version": 2,
   "generated_from": "catalog/*.yaml",
   "entries": [
     {
@@ -37,7 +37,7 @@
       "id": "anymal_b",
       "name": "ANYbotics ANYmal B",
       "kind": "robot",
-      "category": "legged",
+      "category": "quadruped",
       "family": "anybotics",
       "maker": "ANYbotics",
       "tags": [],
@@ -52,7 +52,7 @@
       "id": "anymal_c",
       "name": "ANYbotics ANYmal C",
       "kind": "robot",
-      "category": "legged",
+      "category": "quadruped",
       "family": "anybotics",
       "maker": "ANYbotics",
       "tags": [],
@@ -67,7 +67,7 @@
       "id": "anymal_d",
       "name": "ANYbotics ANYmal D",
       "kind": "robot",
-      "category": "legged",
+      "category": "quadruped",
       "family": "anybotics",
       "maker": "ANYbotics",
       "tags": [],
@@ -82,7 +82,7 @@
       "id": "spot",
       "name": "Boston Dynamics Spot",
       "kind": "robot",
-      "category": "legged",
+      "category": "quadruped",
       "family": "boston_dynamics",
       "maker": "Boston Dynamics",
       "tags": [],
@@ -97,7 +97,7 @@
       "id": "spot_arm",
       "name": "Boston Dynamics Spot + arm",
       "kind": "robot",
-      "category": "legged",
+      "category": "mobile_manipulator",
       "family": "boston_dynamics",
       "maker": "Boston Dynamics",
       "tags": [],
@@ -117,7 +117,9 @@
       "category": "mobile",
       "family": "clearpath",
       "maker": "Clearpath Robotics",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "BSD-3-Clause",
       "submodule": "clearpath_common",
       "entry": "descriptions/clearpath/a200.urdf.xacro",
@@ -132,7 +134,9 @@
       "category": "mobile",
       "family": "clearpath",
       "maker": "Clearpath Robotics",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "BSD-3-Clause",
       "submodule": "clearpath_common",
       "entry": "descriptions/clearpath/a300.urdf.xacro",
@@ -147,7 +151,9 @@
       "category": "mobile",
       "family": "clearpath",
       "maker": "Clearpath Robotics",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "BSD-3-Clause",
       "submodule": "clearpath_common",
       "entry": "descriptions/clearpath/j100.urdf.xacro",
@@ -162,7 +168,9 @@
       "category": "mobile",
       "family": "clearpath",
       "maker": "Clearpath Robotics",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "BSD-3-Clause",
       "submodule": "clearpath_common",
       "entry": "descriptions/clearpath/dd100.urdf.xacro",
@@ -177,7 +185,9 @@
       "category": "mobile",
       "family": "clearpath",
       "maker": "Clearpath Robotics",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "BSD-3-Clause",
       "submodule": "clearpath_common",
       "entry": "descriptions/clearpath/dd150.urdf.xacro",
@@ -192,7 +202,9 @@
       "category": "mobile",
       "family": "clearpath",
       "maker": "Clearpath Robotics",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "BSD-3-Clause",
       "submodule": "clearpath_common",
       "entry": "descriptions/clearpath/do100.urdf.xacro",
@@ -207,7 +219,9 @@
       "category": "mobile",
       "family": "clearpath",
       "maker": "Clearpath Robotics",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "BSD-3-Clause",
       "submodule": "clearpath_common",
       "entry": "descriptions/clearpath/do150.urdf.xacro",
@@ -222,7 +236,9 @@
       "category": "mobile",
       "family": "clearpath",
       "maker": "Clearpath Robotics",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "BSD-3-Clause",
       "submodule": "clearpath_common",
       "entry": "descriptions/clearpath/r100.urdf.xacro",
@@ -237,7 +253,9 @@
       "category": "mobile",
       "family": "clearpath",
       "maker": "Clearpath Robotics",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "BSD-3-Clause",
       "submodule": "clearpath_common",
       "entry": "descriptions/clearpath/w200.urdf.xacro",
@@ -252,7 +270,9 @@
       "category": "mobile",
       "family": "clearpath",
       "maker": "Clearpath Robotics",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "Apache-2.0",
       "submodule": "turtlebot4",
       "entry": "src/turtlebot4/turtlebot4_description/urdf/standard/turtlebot4.urdf.xacro",
@@ -267,7 +287,9 @@
       "category": "mobile",
       "family": "clearpath",
       "maker": "Clearpath Robotics",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "Apache-2.0",
       "submodule": "turtlebot4",
       "entry": "src/turtlebot4/turtlebot4_description/urdf/lite/turtlebot4.urdf.xacro",
@@ -1901,7 +1923,9 @@
       "category": "mobile",
       "family": "irobot",
       "maker": "iRobot",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "BSD-3-Clause",
       "submodule": "create3_sim",
       "entry": "src/create3_sim/irobot_create_common/irobot_create_description/urdf/create3.urdf.xacro",
@@ -2699,7 +2723,9 @@
       "category": "mobile",
       "family": "linorobot",
       "maker": "Linorobot",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "Apache-2.0",
       "submodule": "linorobot2",
       "entry": "src/linorobot2/linorobot2_description/urdf/robots/2wd.urdf.xacro",
@@ -2714,7 +2740,9 @@
       "category": "mobile",
       "family": "linorobot",
       "maker": "Linorobot",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "Apache-2.0",
       "submodule": "linorobot2",
       "entry": "src/linorobot2/linorobot2_description/urdf/robots/4wd.urdf.xacro",
@@ -2729,7 +2757,9 @@
       "category": "mobile",
       "family": "linorobot",
       "maker": "Linorobot",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "Apache-2.0",
       "submodule": "linorobot2",
       "entry": "src/linorobot2/linorobot2_description/urdf/robots/mecanum.urdf.xacro",
@@ -2774,7 +2804,9 @@
       "category": "mobile",
       "family": "robotis",
       "maker": "ROBOTIS",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "Apache-2.0",
       "submodule": "turtlebot3",
       "entry": "src/turtlebot3/turtlebot3_description/urdf/turtlebot3_burger.urdf",
@@ -2789,7 +2821,9 @@
       "category": "mobile",
       "family": "robotis",
       "maker": "ROBOTIS",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "Apache-2.0",
       "submodule": "turtlebot3",
       "entry": "src/turtlebot3/turtlebot3_description/urdf/turtlebot3_waffle.urdf",
@@ -2804,7 +2838,9 @@
       "category": "mobile",
       "family": "robotis",
       "maker": "ROBOTIS",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "Apache-2.0",
       "submodule": "turtlebot3",
       "entry": "src/turtlebot3/turtlebot3_description/urdf/turtlebot3_waffle_pi.urdf",
@@ -2936,7 +2972,7 @@
       "id": "go1",
       "name": "Unitree Go1",
       "kind": "robot",
-      "category": "legged",
+      "category": "quadruped",
       "family": "unitree",
       "maker": "Unitree Robotics",
       "tags": [],
@@ -2951,7 +2987,7 @@
       "id": "go2",
       "name": "Unitree Go2",
       "kind": "robot",
-      "category": "legged",
+      "category": "quadruped",
       "family": "unitree",
       "maker": "Unitree Robotics",
       "tags": [],
@@ -2966,7 +3002,7 @@
       "id": "a1",
       "name": "Unitree A1",
       "kind": "robot",
-      "category": "legged",
+      "category": "quadruped",
       "family": "unitree",
       "maker": "Unitree Robotics",
       "tags": [],
@@ -2981,7 +3017,7 @@
       "id": "aliengo",
       "name": "Unitree Aliengo",
       "kind": "robot",
-      "category": "legged",
+      "category": "quadruped",
       "family": "unitree",
       "maker": "Unitree Robotics",
       "tags": [],
@@ -2998,7 +3034,7 @@
       "id": "b1",
       "name": "Unitree B1",
       "kind": "robot",
-      "category": "legged",
+      "category": "quadruped",
       "family": "unitree",
       "maker": "Unitree Robotics",
       "tags": [],
@@ -3015,7 +3051,7 @@
       "id": "b2",
       "name": "Unitree B2",
       "kind": "robot",
-      "category": "legged",
+      "category": "quadruped",
       "family": "unitree",
       "maker": "Unitree Robotics",
       "tags": [],
@@ -3032,10 +3068,12 @@
       "id": "b2w",
       "name": "Unitree B2-W",
       "kind": "robot",
-      "category": "legged",
+      "category": "quadruped",
       "family": "unitree",
       "maker": "Unitree Robotics",
-      "tags": [],
+      "tags": [
+        "wheeled"
+      ],
       "licence": "BSD-3-Clause",
       "submodule": "unitree_ros",
       "entry": "src/unitree_ros/robots/b2w_description/xacro/robot.xacro",
@@ -3049,7 +3087,7 @@
       "id": "laikago",
       "name": "Unitree Laikago",
       "kind": "robot",
-      "category": "legged",
+      "category": "quadruped",
       "family": "unitree",
       "maker": "Unitree Robotics",
       "tags": [],
@@ -3079,7 +3117,7 @@
       "id": "aliengo_z1",
       "name": "Unitree Aliengo + Z1",
       "kind": "robot",
-      "category": "legged",
+      "category": "mobile_manipulator",
       "family": "unitree",
       "maker": "Unitree Robotics",
       "tags": [],
