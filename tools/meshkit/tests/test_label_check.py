@@ -78,6 +78,37 @@ def test_a_wheeled_quadruped_still_has_four_legs():
     assert label_check.warnings(urdf(*joints), "robot", "quadruped") == []
 
 
+def test_a_spine_does_not_merge_the_legs_it_carries():
+    """A joint above the hips -- a spine, with the front legs on a torso of their
+    own -- is not the start of one leg with four feet."""
+    joints = [("mount", "fixed", "base", "rear")]
+    joints += chain("spine", "rear", ["revolute"])
+    for leg in range(2):
+        joints += chain(f"front{leg}_", "spine1", ["revolute"] * 3)
+        joints += chain(f"rear{leg}_", "rear", ["revolute"] * 3)
+    assert label_check.warnings(urdf(*joints), "robot", "quadruped") == []
+
+
+def test_a_spine_carrying_every_leg_is_still_four_legs():
+    joints = [("mount", "fixed", "base", "pelvis")] + chain("spine", "pelvis", ["revolute"])
+    for leg in range(4):
+        joints += chain(f"leg{leg}_", "spine1", ["revolute"] * 3)
+    assert label_check.warnings(urdf(*joints), "robot", "quadruped") == []
+
+
+def test_a_foot_that_forks_is_still_one_leg():
+    """Toes that move, or a foot with sensor frames, end the leg; they are not
+    legs of their own, nor do they hide the leg above them."""
+    joints = [("mount", "fixed", "base", "trunk")]
+    for leg in range(4):
+        joints += chain(f"leg{leg}_", "trunk", ["revolute"] * 3)
+        foot = f"leg{leg}_3"
+        joints += [(f"leg{leg}_toe_a", "revolute", foot, f"leg{leg}_ta"),
+                   (f"leg{leg}_toe_b", "revolute", foot, f"leg{leg}_tb"),
+                   (f"leg{leg}_contact", "fixed", foot, f"leg{leg}_c")]
+    assert label_check.warnings(urdf(*joints), "robot", "quadruped") == []
+
+
 def test_a_mobile_robot_needs_wheels():
     spinning = urdf(("left", "continuous", "base", "wl"), ("right", "continuous", "base", "wr"))
     named = urdf(("left_wheel_joint", "revolute", "base", "wl"))

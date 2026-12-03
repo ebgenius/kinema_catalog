@@ -12,8 +12,9 @@ The rules, by label:
 
 - an ``end_effector`` or ``hand``: no ``continuous`` joints (a wheel's), no
   more than 30 links, and one root;
-- a ``quadruped``: four legs, counted as the chains of at least three moving
-  joints that leave its body (hip, thigh, knee), so a pan-tilt head is no leg;
+- a ``quadruped``: four legs, counted as the limbs of at least three moving
+  joints in a row (hip, thigh, knee), so a pan-tilt head is no leg, and a spine
+  joint above two of them does not make them one;
 - a ``mobile`` robot: wheels, as a ``continuous`` joint or one named for a wheel;
 - an ``arm``: a serial chain of at least four moving joints, mimic joints left out.
 
@@ -84,15 +85,31 @@ class Structure:
     def longest_chain(self) -> int:
         return max((sum(self.moving(j) for j in path) for path in self.paths()), default=0)
 
+    def reach(self, joint, seen=frozenset()) -> int:
+        """The most moving joints in a row from ``joint`` down, itself included."""
+        if joint["child"] in seen:          # a malformed file's loop
+            return 0
+        seen = seen | {joint["child"]}
+        below = self.below.get(joint["child"], [])
+        return self.moving(joint) + max((self.reach(j, seen) for j in below), default=0)
+
     def limbs(self, at_least: int) -> int:
-        """Chains of at least ``at_least`` moving joints, told apart by the first
-        joint that moves on each: a leg from its hip, whatever its foot carries."""
-        firsts = set()
-        for path in self.paths():
-            moving = [joint for joint in path if self.moving(joint)]
-            if len(moving) >= at_least:
-                firsts.add(moving[0]["name"])
-        return len(firsts)
+        """Limbs of at least ``at_least`` moving joints in a row.
+
+        A limb is what hangs from a fork, counted once whatever its foot carries,
+        unless it forks into two limbs or more itself: a spine or a front torso
+        that carries two legs is those two legs, not one long one."""
+        def count(joint, seen) -> int:
+            if joint["child"] in seen:
+                return 0
+            seen = seen | {joint["child"]}
+            inner = sum(count(j, seen) for j in self.below.get(joint["child"], []))
+            if inner >= 2:
+                return inner
+            return 1 if self.reach(joint) >= at_least else 0
+
+        return sum(count(joint, frozenset({root}))
+                   for root in self.roots for joint in self.below.get(root, []))
 
     def wheels(self) -> bool:
         return any(joint["type"] == "continuous" or "wheel" in joint["name"].lower()

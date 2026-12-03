@@ -81,9 +81,12 @@ reader takes any tag, so a new one needs no new schema version.
 
 ### What Kinema's filter tags read
 
-Kinema's catalog picker filters by its own tags. Each one is found in
+Kinema's catalog picker filters by its own tags. Each one maps to a field of
 `catalog.json` here, so a reader filters on this file without a table of its
-own:
+own. The mapping is the contract, not a promise of entries: when schema version 2
+came in, nothing yet carried `dual_arm`, `end_effector`, `humanoid`, `biped` or
+`drone`, so those filters list nothing until such entries are added (#50 adds the
+first end effectors and hands).
 
 | Kinema tag | In `catalog.json` |
 | --- | --- |
