@@ -47,8 +47,11 @@ def load_job():
 # guessed. A GLB comes back from Blender with the triangles it went in with.
 IMPORT_OPTIONS = {"merge_vertices": False, "import_shading": "NORMALS"}
 
-# The empty that holds a GLB's objects upright while it is coloured.
+# The empty that holds a GLB's objects upright while it is coloured: named so,
+# but found by the scene's pointer to it (KEY), since a mesh in the GLB may
+# have the same name, and Blender would then name the empty "meshkit Z-up.001".
 UPRIGHT = "meshkit Z-up"
+KEY = "meshkit_upright"
 
 
 def export_options(job) -> dict:
@@ -60,6 +63,7 @@ def hold_upright(job, objects) -> None:
     """Parent the import's top objects to :data:`UPRIGHT`, which turns them back."""
     upright = bpy.data.objects.new(UPRIGHT, None)
     bpy.context.scene.collection.objects.link(upright)
+    bpy.context.scene[KEY] = upright
     upright.matrix_world = job.UNTURN
     objects = list(objects)
     for obj in objects:
@@ -68,14 +72,24 @@ def hold_upright(job, objects) -> None:
             obj.matrix_parent_inverse.identity()      # the object's own transform, as read
 
 
-def let_go(blend: Path) -> None:
-    """Remove :data:`UPRIGHT`, leaving its objects as the import made them."""
-    upright = bpy.data.objects.get(UPRIGHT)
-    if upright is None:
+def let_go(job, blend: Path) -> None:
+    """Remove :data:`UPRIGHT`, leaving its objects as the import made them.
+
+    An object added since, outside it, was placed upright, as you saw it: it
+    is turned into the import's frame with them, so the export puts it where
+    you put it. (The triangles it adds still fail verify: it is not colour.)"""
+    scene = bpy.context.scene
+    upright = scene.get(KEY)
+    if not isinstance(upright, bpy.types.Object) or upright.type != "EMPTY":
         raise RuntimeError(f"meshkit: {blend.name} has no {UPRIGHT!r} empty, so which way up "
                            f"its meshes are cannot be told; run meshkit edit on the GLB again")
+    turn = job.UNTURN.transposed()      # the import's own turn: exact, as UNTURN is
+    for obj in scene.objects:
+        if obj.parent is None and obj is not upright:
+            obj.matrix_world = turn @ obj.matrix_world
     for obj in list(upright.children):
         obj.parent = None           # matrix_basis kept: the import's own, exactly
+    del scene[KEY]
     bpy.data.objects.remove(upright)
 
 
@@ -133,7 +147,7 @@ def main() -> None:
         # Upright still: a script sees the mesh as the GLB has it, Z up.
         runpy.run_path(str(args.run), run_name="__main__")
         bpy.ops.wm.save_mainfile()
-    let_go(args.blend)              # not saved: the .blend keeps it, for another try
+    let_go(job, args.blend)              # not saved: the .blend keeps it, for another try
     objects = job.mesh_objects()
     if not objects:
         raise RuntimeError(f"{args.blend.name} holds no mesh object")

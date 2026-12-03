@@ -173,9 +173,12 @@ class Lock:
             raise LockError(f"{path}: not readable as JSON: {exc}") from None
         schema = data.get("schema") if isinstance(data, dict) else None
         if schema == 1:
+            # Nothing can be converted under it, and once it is gone nothing
+            # records which GLBs were coloured: so note those first.
             raise LockError(f"{path}: schema 1, from before meshkit wrote GLBs Z-up: the GLBs "
-                            f"it records are Y-up. Convert them again, recolour any you "
-                            f"coloured, and delete this lock")
+                            f"it records are Y-up. Note the ones it marks \"materials\": "
+                            f"\"user\" -- yours, coloured -- then delete this lock, run "
+                            f"meshkit convert --force, and colour those again")
         if schema != SCHEMA:
             raise LockError(f"{path}: schema {schema!r}, meshkit reads {SCHEMA}")
         meshes = data.get("meshes")

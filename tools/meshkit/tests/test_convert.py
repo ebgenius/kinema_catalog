@@ -269,6 +269,16 @@ def test_a_glb_that_stores_no_normals_fails(tmp_path, monkeypatch):
                         "a viewer shades them flat"]
 
 
+def test_a_glb_trimesh_reads_but_cannot_fingerprint_says_so(tmp_path, monkeypatch):
+    glb_reading(monkeypatch, CUBE, [0.0, 0.0, 0.0])
+
+    def broken(path):
+        raise MemoryError("too big")
+    monkeypatch.setattr(convert_module, "glb_geometry", broken)
+    problems, _ = convert_module._judge(plain_result(tmp_path, CUBE), convert_module.DEFAULT)
+    assert problems == ["trimesh could not fingerprint the GLB: MemoryError: too big"]
+
+
 def smoothed_dae_result(tmp_path, monkeypatch, *, welded=None, p99_9=0.0, deviation=(40.0, 50.0, 54.7)):
     """A Blender result for a box .dae that was welded and smoothed at 30 deg.
 

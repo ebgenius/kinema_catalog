@@ -208,8 +208,12 @@ def test_a_lock_of_another_schema_is_refused(tmp_path):
 
 def test_a_lock_from_before_z_up_says_its_glbs_are_y_up(tmp_path):
     (tmp_path / locks.LOCK_NAME).write_text(json.dumps({"schema": 1, "meshes": {}}))
-    with pytest.raises(locks.LockError, match="Y-up"):
+    with pytest.raises(locks.LockError, match="Y-up") as refused:
         locks.Lock.load(tmp_path)
+    # In an order that can be followed: convert can do nothing while it exists,
+    # and once it is gone nothing says which GLBs were coloured.
+    message = str(refused.value)
+    assert message.index('"user"') < message.index("delete this lock")         < message.index("convert --force")
 
 
 # ---------------------------------------------------------------------- verify

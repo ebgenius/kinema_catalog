@@ -239,7 +239,7 @@ A GLB is promoted out of staging only if every check below passes: five for a sm
 | check | compares | catches |
 |---|---|---|
 | round trip | kinema's import of the `.dae`, after the weld, against Blender's re-import of the `.glb`: triangles (exact), area, centroid, bounds | lost node transforms, units, axis rotations, dropped primitives |
-| trimesh | the `.glb` read by trimesh, no Blender, against kinema's import after the weld: triangles, area, centroid, bounds | an exporter bug that Blender's own importer would mirror, and a GLB that is not Z-up |
+| trimesh | the `.glb` read by trimesh, no Blender, against kinema's import after the weld: triangles, area, centroid, bounds | an exporter bug that Blender's own importer would mirror, and a GLB that is not Z-up -- unless the turn leaves the mesh's centroid and bounds where they were, as for a part symmetric about X |
 | count | the raw `.dae` read by pycollada against kinema's import, before the weld: triangles, counted as Blender keeps them | geometry the import loses or invents, which every other check inherits |
 | weld | kinema's import before the weld against after: triangles (less those the weld dropped as doubled or collapsed), bounds (of the faces with area, if one collapsed: it can reach past the surface), and area and centroid unless a doubled face was dropped, whose copy takes its area with it | a weld that moved or lost geometry |
 | shading | the `.glb`'s corner normals against what smoothing by angle makes of its own triangles, as for an STL (below) | normals averaged across sharp edges, and smoothing lost |
