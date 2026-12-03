@@ -19,7 +19,12 @@ GEOMETRY = dict(STATS, digest="stand-in")
 
 @pytest.fixture(autouse=True)
 def stand_in_fingerprint(monkeypatch):
-    monkeypatch.setattr(convert_module, "glb_geometry", lambda path: dict(GEOMETRY))
+    """The GLB sits where the test's stand-in trimesh reading of it says."""
+    def fingerprint(path):
+        read = convert_module.glb_stats(path)
+        return dict(GEOMETRY, **{key: read[key] for key in ("centroid", "aabb_min", "aabb_max")
+                                 if key in read})
+    monkeypatch.setattr(convert_module, "glb_geometry", fingerprint)
 
 
 def source(root: Path, name: str) -> Path:
@@ -187,8 +192,8 @@ def test_an_stl_that_imported_as_it_is_passes(tmp_path, monkeypatch):
 
 
 def test_an_stl_import_that_moved_fails_against_the_file(tmp_path, monkeypatch):
-    # Blender's round trip agrees with an import rotated from Y-up -- it
-    # starts from it. The file, read raw, is what shows it.
+    # Blender's round trip and trimesh agree with an import rotated from
+    # Y-up -- both start from it. The file, read raw, is what shows it.
     rotated = dict(CUBE, centroid=[0.0, 0.3, 0.0])
     glb_reading(monkeypatch, rotated, [0.0, 0.0, 0.0])
     problems, _ = convert_module._judge(plain_result(tmp_path, rotated), convert_module.DEFAULT)
@@ -278,8 +283,10 @@ def smoothed_dae_result(tmp_path, monkeypatch, *, welded=None, p99_9=0.0, deviat
     dae.parent.mkdir(parents=True)
     flat_box_dae(dae)                                    # 12 triangles in the file
     box = dict(STATS, triangles=12)
+    # trimesh reads the GLB, which holds the welded mesh.
     monkeypatch.setattr(convert_module, "glb_stats", lambda path: dict(
-        box, normal_deviation=list(deviation), primitives=1, primitives_without_normals=0))
+        welded or box, normal_deviation=list(deviation), primitives=1,
+        primitives_without_normals=0))
     monkeypatch.setattr(convert_module, "smoothing_error", lambda path, angle: {
         "corners": 36, "unchecked": 0, "ambiguous_edges": 0, "p99_9": p99_9, "max": p99_9})
     return {"ok": True, "source": str(dae), "staged": str(tmp_path / "x.glb"),

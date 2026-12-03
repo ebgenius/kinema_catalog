@@ -29,7 +29,9 @@ from contextlib import contextmanager
 from pathlib import Path
 
 LOCK_NAME = "meshkit.lock.json"
-SCHEMA = 1
+# 2: GLBs written Z-up. A lock of schema 1 records Y-up GLBs, which no
+# description should point at; refused, so none of them is kept or verified.
+SCHEMA = 2
 MESHKIT, USER = "meshkit", "user"
 
 
@@ -170,6 +172,10 @@ class Lock:
         except (OSError, ValueError) as exc:
             raise LockError(f"{path}: not readable as JSON: {exc}") from None
         schema = data.get("schema") if isinstance(data, dict) else None
+        if schema == 1:
+            raise LockError(f"{path}: schema 1, from before meshkit wrote GLBs Z-up: the GLBs "
+                            f"it records are Y-up. Convert them again, recolour any you "
+                            f"coloured, and delete this lock")
         if schema != SCHEMA:
             raise LockError(f"{path}: schema {schema!r}, meshkit reads {SCHEMA}")
         meshes = data.get("meshes")

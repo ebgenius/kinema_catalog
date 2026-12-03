@@ -14,8 +14,12 @@ For every job it:
 3. measures the imported geometry in world space,
 4. exports those objects to a glTF binary at the job's *staging* path,
 5. starts from an empty scene again and re-imports that GLB with Blender's glTF
-   importer -- the path kinema takes when it meets a .glb --
+   importer -- the path kinema takes when it meets a .glb -- undoing the
+   importer's Y-up turn, as kinema's glTF Up Axis "Z" does (``import_glb``),
 6. measures again.
+
+The GLB is written Z-up: the link frame's own coordinates, as an STL holds
+them, which is how RViz up to Kilted and Gazebo on every release read a GLB.
 
 It only reports. Deciding whether the two measurements agree, and whether the
 GLB may leave staging, is meshkit's job, outside Blender, where the comparison
@@ -37,6 +41,7 @@ from pathlib import Path
 
 import bpy
 import numpy as np
+from mathutils import Matrix
 
 
 def parse_args() -> argparse.Namespace:
@@ -199,7 +204,10 @@ EXPORT_OPTIONS = {
     "export_format": "GLB",
     "use_selection": True,
     "export_apply": True,
-    "export_yup": True,          # glTF is Y-up by specification
+    # Z-up, not the glTF spec's Y-up: RViz up to Kilted and Gazebo on every
+    # release read a GLB's coordinates as they are, as they read an STL's.
+    # Only RViz from Lyrical on turns them; kinema reads either (glTF Up Axis).
+    "export_yup": False,
     "export_texcoords": True,
     "export_normals": True,
     "export_materials": "EXPORT",
@@ -210,10 +218,12 @@ EXPORT_OPTIONS = {
 }
 
 
-def export_glb(objects: list[bpy.types.Object], output: Path) -> list[str]:
+def export_glb(objects: list[bpy.types.Object], output: Path,
+               options: dict | None = None) -> list[str]:
     operator = bpy.ops.export_scene.gltf
-    kwargs = _supported_kwargs(operator, EXPORT_OPTIONS)
-    dropped = sorted(set(EXPORT_OPTIONS) - set(kwargs))
+    options = EXPORT_OPTIONS if options is None else options
+    kwargs = _supported_kwargs(operator, options)
+    dropped = sorted(set(options) - set(kwargs))
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
         obj.select_set(True)
@@ -223,8 +233,29 @@ def export_glb(objects: list[bpy.types.Object], output: Path) -> list[str]:
     return dropped
 
 
+# Blender's glTF importer always reads a file as Y-up, turning (x, y, z) to
+# (x, -z, y): +90 degrees about X. It has no option not to. This turns it
+# back, (x, y, z) to (x, z, -y), written out so that no entry is 6e-17.
+UNTURN = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
+
+
+def unturn(objects) -> None:
+    """Undo the importer's Y-up turn on ``objects``, just imported from a Z-up GLB.
+
+    It turned vertices and node transforms alike, so turning back each object
+    with no parent among them puts every point at the file's own coordinates."""
+    objects = list(objects)
+    for obj in objects:
+        if obj.parent not in objects:
+            obj.matrix_world = UNTURN @ obj.matrix_world
+    bpy.context.view_layer.update()
+
+
 def import_glb(path: Path) -> list[bpy.types.Object]:
+    """A Z-up GLB, as meshkit writes it, at the coordinates it holds."""
+    before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(path))
+    unturn(obj for obj in bpy.data.objects if obj not in before)
     return mesh_objects()
 
 

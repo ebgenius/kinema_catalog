@@ -206,6 +206,12 @@ def test_a_lock_of_another_schema_is_refused(tmp_path):
         locks.Lock.load(tmp_path)
 
 
+def test_a_lock_from_before_z_up_says_its_glbs_are_y_up(tmp_path):
+    (tmp_path / locks.LOCK_NAME).write_text(json.dumps({"schema": 1, "meshes": {}}))
+    with pytest.raises(locks.LockError, match="Y-up"):
+        locks.Lock.load(tmp_path)
+
+
 # ---------------------------------------------------------------------- verify
 
 def test_an_untouched_glb_is_unchanged(tmp_path):

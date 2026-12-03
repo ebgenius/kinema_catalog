@@ -239,7 +239,7 @@ A GLB is promoted out of staging only if every check below passes: five for a sm
 | check | compares | catches |
 |---|---|---|
 | round trip | kinema's import of the `.dae`, after the weld, against Blender's re-import of the `.glb`: triangles (exact), area, centroid, bounds | lost node transforms, units, axis rotations, dropped primitives |
-| trimesh | the `.glb` read by trimesh, no Blender: triangles, area | an exporter bug that Blender's own importer would mirror |
+| trimesh | the `.glb` read by trimesh, no Blender, against kinema's import after the weld: triangles, area, centroid, bounds | an exporter bug that Blender's own importer would mirror, and a GLB that is not Z-up |
 | count | the raw `.dae` read by pycollada against kinema's import, before the weld: triangles, counted as Blender keeps them | geometry the import loses or invents, which every other check inherits |
 | weld | kinema's import before the weld against after: triangles (less those the weld dropped as doubled or collapsed), bounds (of the faces with area, if one collapsed: it can reach past the surface), and area and centroid unless a doubled face was dropped, whose copy takes its area with it | a weld that moved or lost geometry |
 | shading | the `.glb`'s corner normals against what smoothing by angle makes of its own triangles, as for an STL (below) | normals averaged across sharp edges, and smoothing lost |
@@ -253,8 +253,19 @@ Every check reads the GLB's own normals: a triangle primitive with no `NORMAL` a
 fails the mesh, since trimesh would make up normals for it, and a viewer shades it flat.
 Tolerances are flags: `--tolerance-position`, `--tolerance-area`, `--tolerance-normals`.
 
-**Axes:** glTF is Y-up by specification, so the GLB stores Y-up. Blender's glTF
-importer converts it back, and the GLB lands in kinema exactly where the `.dae` did.
+**Axes: the GLB is Z-up,** not glTF's Y-up: it holds the link frame's own coordinates, as
+an STL does (Blender's glTF export with *+Y Up* off). No one way is read the same
+everywhere:
+
+| reads a GLB | Z-up, as meshkit writes it |
+|---|---|
+| RViz on Jazzy and Kilted, Gazebo on every release | as it is: right |
+| kinema (glTF Up Axis *Z*, its default) | right |
+| RViz from Lyrical on ([ros2/rviz#1482](https://github.com/ros2/rviz/pull/1482)) | turned 90° about X, as it turns every GLB |
+
+Blender's glTF importer always turns a file from Y-up, with no option not to, so the round
+trip and `edit` turn it back (`job.unturn`). A lock written before this (schema 1)
+records Y-up GLBs, and is refused.
 
 ### Smoothing a .dae
 
