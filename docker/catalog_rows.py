@@ -7,10 +7,11 @@ the host it runs with whatever python3 is installed.
 
 One line per entry, eight fields:
 
-    id  category  submodule  format  entry  args  mesh_base  name
+    id  group  submodule  format  entry  args  mesh_base  name
 
-args are xacro's name:=value words, space-separated; args and mesh_base are -
-when empty.
+group is a robot's category (arm, quadruped...), or the kind of anything else
+(end_effector, hand...), which has no category. args are xacro's name:=value
+words, space-separated; args and mesh_base are - when empty.
 """
 
 import json
@@ -26,7 +27,8 @@ def main(path: str) -> int:
         return 1
     for entry in document.get("entries", []):
         args = " ".join(f"{name}:={value}" for name, value in entry["args"].items())
-        fields = [entry["id"], entry["category"], entry["submodule"], entry["format"],
+        group = entry.get("category") or entry["kind"]
+        fields = [entry["id"], group, entry["submodule"], entry["format"],
                   entry["entry"], args or "-", entry["mesh_base"] or "-", entry["name"]]
         if any("\t" in field or "\n" in field for field in fields):
             print(f"catalog_rows: {entry['id']}: a field contains a tab or a newline",

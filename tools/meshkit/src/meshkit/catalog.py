@@ -11,6 +11,14 @@ file, and the tests hold the two to each other.
 ``check`` is what keeps the index honest beyond its shape. The built file must
 match the sources, every submodule must have an entry, and every entry must
 name a submodule that exists and an entry point that does.
+
+**What an entry is** (schema version 2, #34). ``kind`` says how it is used: a
+``robot`` stands on its own; an ``end_effector`` or a ``hand`` mounts on a
+robot's flange; a ``base`` is a platform an arm mounts on. ``category`` says
+which robot, and only a robot has one. ``tags`` carry the rest, from a fixed
+list, so a misspelt one is caught here rather than found missing from a filter.
+Whether a label is *right* this cannot tell; the container's ``--check`` warns
+where one disagrees with the description's structure (``docker/label_check.py``).
 """
 
 from __future__ import annotations
@@ -25,16 +33,24 @@ import yaml
 SOURCE_DIR = "catalog"
 INDEX_FILE = "catalog.json"
 SCHEMA_FILE = "catalog.schema.json"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 KINDS = ("robot", "end_effector", "hand", "base", "scene")
-CATEGORIES = ("arm", "mobile", "legged")
+#: A robot's, and only a robot's. ``mobile`` is wheeled or tracked; ``humanoid``
+#: covers bipeds and wheeled humanoids alike.
+CATEGORIES = ("arm", "dual_arm", "mobile", "mobile_manipulator", "quadruped", "humanoid")
+#: The kinds that stand on their own, and so have a category.
+ROBOT_KINDS = ("robot",)
+#: Every tag an entry may carry. Add one here, and to the README's list, when
+#: an entry needs it.
+TAGS = ("wheeled", "tracked", "biped", "drone", "gripper", "parallel", "vacuum",
+        "dexterous")
 FORMATS = {".xacro": "xacro", ".urdf": "urdf"}
 
 _ID = re.compile(r"^[a-z][a-z0-9_]*$")
 _FAMILY_KEYS = {"family", "maker", "entries"}
-_REQUIRED = ("id", "name", "category", "submodule", "entry", "licence")
-_OPTIONAL = ("kind", "tags", "args", "mesh_base", "licence_note")
+_REQUIRED = ("id", "name", "submodule", "entry", "licence")
+_OPTIONAL = ("kind", "category", "tags", "args", "mesh_base", "licence_note")
 # The order every entry is written in, so that a diff of catalog.json reads
 # the same way as a diff of its source.
 _FIELDS = ("id", "name", "kind", "category", "family", "maker", "tags", "licence",
@@ -79,7 +95,7 @@ def _entry(raw, *, where: str, family: str, maker: str) -> dict:
     missing = [key for key in _REQUIRED if key not in raw]
     if missing:
         raise CatalogError(f"{label}: missing {', '.join(missing)}")
-    for key in (*_REQUIRED, "kind", "mesh_base", "licence_note"):
+    for key in (*_REQUIRED, "kind", "category", "mesh_base", "licence_note"):
         if key in raw and not (isinstance(raw[key], str) and raw[key].strip()):
             raise CatalogError(f"{label}: {key} must be a non-empty string")
         if key in raw and ("\t" in raw[key] or "\n" in raw[key]):
@@ -91,8 +107,16 @@ def _entry(raw, *, where: str, family: str, maker: str) -> dict:
     kind = raw.get("kind", "robot")
     if kind not in KINDS:
         raise CatalogError(f"{label}: kind must be one of {', '.join(KINDS)}")
-    if raw["category"] not in CATEGORIES:
-        raise CatalogError(f"{label}: category must be one of {', '.join(CATEGORIES)}")
+    category = raw.get("category")
+    if kind in ROBOT_KINDS:
+        if category is None:
+            raise CatalogError(f"{label}: a {kind} needs a category: "
+                               f"{', '.join(CATEGORIES)}")
+        if category not in CATEGORIES:
+            raise CatalogError(f"{label}: category must be one of {', '.join(CATEGORIES)}")
+    elif category is not None:
+        raise CatalogError(f"{label}: only a robot has a category; this is kind {kind}, "
+                           "so say the rest with tags")
     entry = raw["entry"]
     format_ = FORMATS.get(Path(entry).suffix)
     if format_ is None:
@@ -111,15 +135,22 @@ def _entry(raw, *, where: str, family: str, maker: str) -> dict:
     tags = raw.get("tags", [])
     if not isinstance(tags, list) or not all(isinstance(t, str) and t for t in tags):
         raise CatalogError(f"{label}: tags must be a list of strings")
+    unknown_tags = [tag for tag in tags if tag not in TAGS]
+    if unknown_tags:
+        raise CatalogError(f"{label}: unknown tag(s) {', '.join(unknown_tags)}; "
+                           f"the known ones are {', '.join(TAGS)}")
+    if len(set(tags)) != len(tags):
+        raise CatalogError(f"{label}: a tag is given twice")
 
     built = {
-        "id": raw["id"], "name": raw["name"], "kind": kind, "category": raw["category"],
+        "id": raw["id"], "name": raw["name"], "kind": kind, "category": category,
         "family": family, "maker": maker, "tags": tags, "licence": raw["licence"],
         "licence_note": raw.get("licence_note"), "submodule": raw["submodule"],
         "entry": entry, "format": format_, "args": args, "mesh_base": raw.get("mesh_base"),
     }
-    if built["licence_note"] is None:
-        del built["licence_note"]
+    for key in ("category", "licence_note"):
+        if built[key] is None:
+            del built[key]
     return {key: built[key] for key in _FIELDS if key in built}
 
 

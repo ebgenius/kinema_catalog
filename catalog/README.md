@@ -11,7 +11,7 @@ maker: Universal Robots
 entries:
   - id: ur5e                      # unique across the catalog; the launcher's argument
     name: Universal Robots UR5e
-    category: arm                 # arm | mobile | legged
+    category: arm                 # a robot's; see "What an entry is" below
     submodule: Universal_Robots_ROS2_Description   # directory under src/
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:                         # xacro arguments; quote anything YAML reads as a number
@@ -24,20 +24,81 @@ entries:
 | --- | --- | --- |
 | `id` | yes | Lowercase letters, digits and `_`, starting with a letter. Unique across every family. |
 | `name` | yes | Human-readable name. |
-| `category` | yes | `arm`, `mobile` or `legged`; the launcher groups by it. |
+| `category` | a robot's | Which robot; on every `robot`, and on nothing else. See below. |
 | `submodule` | yes | The fork under `src/` that holds the description. The launcher clones it on demand. |
 | `entry` | yes | The file to open, relative to the repository root, ending in `.xacro` or `.urdf`; the format follows from the suffix. Usually inside the submodule; otherwise a wrapper kept in this repository under `descriptions/` (see the Clearpath platforms). |
 | `licence` | yes | The description's licence, as an SPDX expression. |
 | `licence_note` | no | What the licence restricts, where it restricts anything (the UR20's and UR30's meshes). |
 | `args` | no | xacro arguments, passed as `name:=value`. Values are strings, without whitespace. |
 | `mesh_base` | no | For a URDF that names meshes by relative path: the directory they resolve against, relative to the repository root. |
-| `kind` | no | `robot` (the default), `end_effector`, `hand`, `base` or `scene`. |
-| `tags` | no | A list of strings. |
+| `kind` | no | How the entry is used; `robot` by default. See below. |
+| `tags` | no | What `kind` and `category` leave out, from the list below. |
 
 In `catalog.json` every entry is complete: `family`, `maker` and `format` are filled
 in, and optional fields have their defaults (`kind: robot`, `tags: []`, `args: {}`,
-`mesh_base: null`). [`../catalog.schema.json`](../catalog.schema.json) describes the
-file.
+`mesh_base: null`). `category` is there for a robot and absent for anything else.
+[`../catalog.schema.json`](../catalog.schema.json) describes the file; it is schema
+version 2.
+
+## What an entry is
+
+**`kind`** says how it is used:
+
+| `kind` | |
+| --- | --- |
+| `robot` | Stands on its own. The default. |
+| `end_effector` | Mounts on a robot's flange: a gripper, a suction cup, a tool. |
+| `hand` | Mounts on a flange, with fingers. |
+| `base` | A platform an arm mounts on. |
+| `scene` | Not a machine: a cell, a table, a fixture. |
+
+**`category`** says which robot. A `robot` must have one, and nothing else may:
+
+| `category` | |
+| --- | --- |
+| `arm` | One arm. |
+| `dual_arm` | Two arms on one body. |
+| `mobile` | A wheeled or tracked base. |
+| `mobile_manipulator` | A mobile base or a legged robot carrying an arm: `aliengo_z1`, `spot_arm`. |
+| `quadruped` | Four legs. |
+| `humanoid` | A humanoid, on legs or on wheels. |
+
+**`tags`** carry the rest, from a fixed list, so a misspelt one fails the check
+rather than going missing from a filter. To add one, add it to `TAGS` in
+`tools/meshkit/src/meshkit/catalog.py` and here. The schema doesn't list them: a
+reader takes any tag, so a new one needs no new schema version.
+
+| Tag | |
+| --- | --- |
+| `wheeled` | Moves on wheels: every wheeled `mobile` base, and a wheeled quadruped (`b2w`) or humanoid. |
+| `tracked` | Moves on tracks. |
+| `biped` | Walks on two legs. |
+| `drone` | Flies. |
+| `gripper` | An end effector that grips. |
+| `parallel` | A gripper whose fingers close in parallel. |
+| `vacuum` | Holds by suction. |
+| `dexterous` | A hand with independently moving fingers. |
+
+### What Kinema's filter tags read
+
+Kinema's catalog picker filters by its own tags. Each one is found in
+`catalog.json` here, so a reader filters on this file without a table of its
+own:
+
+| Kinema tag | In `catalog.json` |
+| --- | --- |
+| `arm` | `category: arm` |
+| `dual_arm` | `category: dual_arm` |
+| `end_effector` | `kind: end_effector` or `kind: hand` |
+| `humanoid` | `category: humanoid` |
+| `quadruped` | `category: quadruped` |
+| `biped` | the `biped` tag |
+| `mobile_manipulator` | `category: mobile_manipulator` |
+| `wheeled` | the `wheeled` tag |
+| `drone` | the `drone` tag |
+
+Mount frames (`flange_link` for an arm, `mount_link` and `tcp_link` for an end
+effector or hand) are #27's, and not in the index yet.
 
 ## Rebuilding and checking
 
@@ -53,6 +114,21 @@ The check, which the tests also run, wants:
 - every entry's submodule to be in `.gitmodules`, and its paths inside that
   submodule;
 - every `entry` and `mesh_base` to exist. For a submodule that isn't cloned, only
-  paths outside `src/` can be checked.
+  paths outside `src/` can be checked;
+- every `kind`, `category` and tag to be in its list, a `category` on every robot,
+  and none on anything else.
 
-`./kinema_catalog.sh --check` then flattens every entry in a ROS container.
+`./kinema_catalog.sh --check` then flattens every entry in a ROS container, and
+compares each label with the flattened description's structure
+([`../docker/label_check.py`](../docker/label_check.py)). A disagreement is a
+warning, not a failure, because the rules have honest exceptions:
+
+- an `end_effector` or `hand` has no `continuous` joints (a wheel's), no more than
+  30 links, and one root;
+- a `quadruped` has four legs;
+- a `mobile` robot has wheels: a `continuous` joint, or one named for a wheel;
+- an `arm` has a serial chain of at least four moving joints, not counting mimic
+  joints.
+
+Neither check can tell whether a label is the *right* one. That is checked by hand
+in the pull request that adds the entry.

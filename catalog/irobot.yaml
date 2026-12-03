@@ -5,6 +5,7 @@ entries:
   - id: create3
     name: iRobot Create 3
     category: mobile
+    tags: [wheeled]
     submodule: create3_sim
     entry: src/create3_sim/irobot_create_common/irobot_create_description/urdf/create3.urdf.xacro
     licence: BSD-3-Clause

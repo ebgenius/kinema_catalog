@@ -144,23 +144,32 @@ cloned_mark() {
 
 list_robots() {
   local fam f i shown
-  printf '%s%s robots — %s* %salready cloned\n\n' "$B" "${#IDS[@]}" "$G$N" "$DIM$N"
-  for fam in arm mobile legged; do
+  printf '%s%s entries — %s* %salready cloned\n\n' "$B" "${#IDS[@]}" "$G$N" "$DIM$N"
+  # A robot's category, else the kind of what isn't a robot (catalog_rows.py's
+  # group). A group with nothing in it is left out.
+  for fam in arm dual_arm mobile mobile_manipulator quadruped humanoid \
+             end_effector hand base scene; do
     case "$fam" in
-      arm)    f="arms / manipulators" ;;
-      mobile) f="mobile bases" ;;
-      legged) f="legged" ;;
+      arm)                f="arms" ;;
+      dual_arm)           f="dual arms" ;;
+      mobile)             f="mobile bases" ;;
+      mobile_manipulator) f="mobile manipulators" ;;
+      quadruped)          f="quadrupeds" ;;
+      humanoid)           f="humanoids" ;;
+      end_effector)       f="end effectors" ;;
+      hand)               f="hands" ;;
+      base)               f="bases" ;;
+      scene)              f="scenes" ;;
     esac
-    printf '%s%s%s\n' "$B" "$f" "$N"
     shown=0
     for i in "${!IDS[@]}"; do
       [ "${FAMILIES[$i]}" = "$fam" ] || continue
+      if [ "$shown" -eq 0 ]; then printf '%s%s%s\n' "$B" "$f" "$N"; fi
       printf '  %s %-14s %s%-34s%s %s%s%s\n' \
         "$(cloned_mark "${SUBS[$i]}")" "${IDS[$i]}" "" "${LABELS[$i]}" "" "$DIM" "${SUBS[$i]}" "$N"
       shown=$((shown + 1))
     done
-    if [ "$shown" -eq 0 ]; then printf '  %s(none)%s\n' "$DIM" "$N"; fi
-    printf '\n'
+    if [ "$shown" -gt 0 ]; then printf '\n'; fi
   done
 }
 
