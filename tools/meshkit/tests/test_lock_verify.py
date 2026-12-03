@@ -298,6 +298,29 @@ def test_force_keeps_a_change_not_yet_recorded(tmp_path, monkeypatch):
     assert item["status"] == "kept" and "meshkit verify it" in item["reason"]
 
 
+def unreadable(monkeypatch, module, path: Path) -> None:
+    """``module.sha256`` of ``path`` fails as a file held open by another program does."""
+    real = module.sha256
+
+    def fake(candidate):
+        if Path(candidate).resolve() == path.resolve():
+            raise PermissionError(13, "Permission denied")
+        return real(candidate)
+    monkeypatch.setattr(module, "sha256", fake)
+
+
+@pytest.mark.parametrize("materials, which", [(locks.USER, "source"),
+                                              (locks.MESHKIT, "glb")])
+def test_a_file_convert_cannot_read_keeps_the_glb(tmp_path, monkeypatch, materials, which):
+    source, glb = locked(tmp_path, materials)
+    before = glb.read_bytes()
+    no_blender(monkeypatch)
+    unreadable(monkeypatch, convert_module, source if which == "source" else glb)
+    item = run(source, tmp_path, force=True)
+    assert item["status"] == "kept" and "Permission denied" in item["reason"]
+    assert glb.read_bytes() == before
+
+
 def fake_conversion(monkeypatch, tmp_path: Path, made: Path) -> None:
     """Stand in for the Blender job and the gate: every job yields ``made``, and passes."""
     def fake_run(blender, script, args, **kwargs):

@@ -143,16 +143,29 @@ def _yours(target: Target, recorded: dict | None) -> str | None:
     Yours when the lock says so, and when it has changed since meshkit wrote
     it: a change not yet recorded is as likely to be colouring as anything.
     A GLB the lock does not know is meshkit's, as before there was a lock.
+
+    A file that cannot be read here -- gone since the scan, or held open by
+    another program -- keeps the GLB and says so: one file must not end the
+    run, and a GLB not read cannot be shown to be meshkit's.
     """
     if recorded is None or not target.output.is_file():
         return None
     if recorded.get("materials") == locks.USER:
         reason = f"coloured by hand ({locks.LOCK_NAME}); convert never replaces it"
-        if recorded.get("source_sha256") != sha256(target.source):
+        try:
+            changed = recorded.get("source_sha256") != sha256(target.source)
+        except OSError as exc:
+            return reason + f"; its source could not be read: {exc}"
+        if changed:
             reason += ("; its source has changed since it was converted -- check it with "
                        "meshkit verify, and colour a new conversion if it fails")
         return reason
-    if recorded.get("sha256") != sha256(target.output):
+    try:
+        written = sha256(target.output)
+    except OSError as exc:
+        return (f"could not be read to compare with {locks.LOCK_NAME} ({exc}); kept, as it "
+                f"may be a change of yours")
+    if recorded.get("sha256") != written:
         return (f"changed since meshkit wrote it, and not recorded in {locks.LOCK_NAME}: "
                 "meshkit verify it to keep it as yours, or delete it to convert again")
     return None
@@ -463,6 +476,9 @@ def convert(
                                        "was being converted; convert it again")
                     else:
                         try:
+                            # Hashed in staging, meshkit's own: the same bytes as
+                            # the GLB, which another program may already hold.
+                            staged_sha256 = sha256(Path(result["staged"]))
                             _publish(Path(result["staged"]), target.output)
                         except OSError as exc:
                             # One unwritable destination must not end the run: the
@@ -470,7 +486,7 @@ def convert(
                             item.reason = f"passed verification, but could not be written: {exc}"
                         else:
                             item.status = "converted"
-                            item.output_sha256 = sha256(target.output)
+                            item.output_sha256 = staged_sha256
                             _record(lock_of(target), target, item, result, external)
                     items.append(item)
                     mark = "ok  " if item.status == "converted" else "FAIL"
