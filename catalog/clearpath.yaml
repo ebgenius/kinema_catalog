@@ -61,6 +61,9 @@ entries:
   - id: warthog
     name: Clearpath Warthog W200
     category: mobile
+    # Wheeled as built: the w200 macro defaults to four 'outdoor' wheels. Its
+    # track kit (front_wheels/rear_wheels: tracks) is an option this entry
+    # does not take.
     tags: [wheeled]
     submodule: clearpath_common
     entry: descriptions/clearpath/w200.urdf.xacro
