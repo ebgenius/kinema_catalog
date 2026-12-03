@@ -56,8 +56,8 @@ def corner_deviation(glb: Path) -> np.ndarray:
         corner = normals[geometry.faces]
         corner /= np.linalg.norm(corner, axis=2)[..., None]
         angle = np.degrees(np.arccos(np.clip((corner * face[:, None]).sum(axis=2), -1, 1)))
-        # glTF is Y-up: the cylinder's axis, Z in the file, is Y in the GLB.
-        up = np.abs(face[:, 1])
+        # The GLB is Z-up, as the file: the cylinder's axis is Z in both.
+        up = np.abs(face[:, 2])
         rows.append(np.column_stack([np.repeat(up, 3), angle.ravel()]))
     return np.concatenate(rows)
 
@@ -77,6 +77,10 @@ def test_an_stl_is_welded_smoothed_by_angle_and_kept_in_place(tmp_path, blender)
     assert stats["area"] == pytest.approx(mesh.area, rel=1e-5)
     # In place, axes untouched: an OBJ-style Y-up import would swap y and z.
     assert stats["centroid"] == pytest.approx(list(mesh.center_mass), abs=1e-5)
+    # And so is the GLB, read by trimesh as RViz on Jazzy and Gazebo read it: Z-up.
+    written = item["external_stats"]["geometry"]
+    assert written["centroid"] == pytest.approx(list(mesh.center_mass), abs=1e-5)
+    assert written["aabb_max"] == pytest.approx(list(mesh.bounds[1]), abs=1e-6)
 
     deviation = corner_deviation(glb)
     caps, sides = deviation[deviation[:, 0] > 0.99], deviation[deviation[:, 0] < 0.01]

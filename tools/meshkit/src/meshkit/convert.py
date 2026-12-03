@@ -215,16 +215,23 @@ def _judge(result: dict, tolerance: Tolerance) -> tuple[list[str], dict | None]:
     external = None
     try:
         external = glb_stats(Path(result["staged"]))
-        problems += [f"trimesh: {p}" for p in
-                     compare(result["source_stats"], external, tolerance, check_frame=False)]
     except Exception as exc:  # noqa: BLE001 - an unreadable GLB is a failure, not a crash
         problems.append(f"trimesh could not read the GLB: {type(exc).__name__}: {exc}")
         return problems, external
     try:
-        # What the lock records, and meshkit verify holds an edit to.
+        # What the lock records, and meshkit verify holds an edit to. Its
+        # centroid and bounds are where the GLB sits: Z-up, in the link frame,
+        # so where the import put the mesh.
         external["geometry"] = glb_geometry(Path(result["staged"]))
     except Exception as exc:  # noqa: BLE001
         problems.append(f"trimesh could not fingerprint the GLB: {type(exc).__name__}: {exc}")
+        # Count and area still: where the GLB sits is the fingerprint's to say.
+        problems += [f"trimesh: {p}" for p in compare(
+            result["source_stats"], external, tolerance, check_frame=False)]
+    else:
+        where = {key: external["geometry"][key] for key in ("centroid", "aabb_min", "aabb_max")}
+        problems += [f"trimesh: {p}" for p in compare(
+            result["source_stats"], {**external, **where}, tolerance)]
     # Both normal checks read trimesh's normals, which it makes up where the
     # GLB stores none: they would pass a GLB a viewer shades flat.
     if external.get("primitives_without_normals"):

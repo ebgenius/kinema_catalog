@@ -13,10 +13,11 @@ every file's authored normals away (fixed in kinema#126), and the geometry check
 passed. So the shading is also compared end to end, the raw .dae read by
 pycollada against the GLB read by trimesh, with no Blender in between.
 
-Only frame-independent quantities are compared. trimesh keeps glTF's Y-up
-coordinates as stored, and a .dae carries its own units and up axis, so
-positions would differ by design and prove nothing. Normals are summarised the
-same way -- see ``normal_deviation``.
+A GLB is held to the import in full, its position included: meshkit writes
+it Z-up, in the link frame, which is what trimesh reads. A .dae read by
+pycollada is compared only by what does not depend on where it sits: it
+carries its own units and up axis, so positions would differ by design and
+prove nothing. Normals are summarised the same way -- see ``normal_deviation``.
 """
 
 from __future__ import annotations
@@ -415,7 +416,7 @@ def glb_stats(path: Path) -> dict:
 def glb_geometry(path: Path) -> dict:
     """A GLB's triangles as a fingerprint that colouring leaves as it is.
 
-    Triangle count, area, centroid and bounds, in the GLB's own Y-up frame, and
+    Triangle count, area, centroid and bounds, in the GLB's own frame, and
     ``digest``: a sha256 of its triangles as a set. Each triangle is its three
     corners in world space -- the file's float32 positions through its node
     transforms, in float64 and not rounded back, so no change is lost to
