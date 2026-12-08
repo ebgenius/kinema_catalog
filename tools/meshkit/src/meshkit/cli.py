@@ -244,6 +244,51 @@ def cmd_convert(args) -> int:
     return 1 if report["summary"].get("failed") or report.get("lock_errors") else 0
 
 
+# ------------------------------------------------------------------------- wire
+
+def cmd_wire(args) -> int:
+    from meshkit.catalog import CatalogError
+    from meshkit.wire import WireError, changed_files, rows, wire
+
+    root = _root(args)
+    try:
+        chosen = rows(root, entries=args.entry, forks=args.fork)
+        reports = wire(root, chosen, undo=args.unwire, dry_run=args.dry_run)
+    except (WireError, CatalogError) as exc:
+        raise SystemExit(f"meshkit: {exc}") from None
+
+    def where(ref) -> str:
+        try:
+            name = ref.file.resolve().relative_to(root.resolve()).as_posix()
+        except ValueError:
+            name = str(ref.file)
+        return f"{name}:{ref.line}" if ref.line else name
+
+    action = "unwire" if args.unwire else "wire"
+    verb = f"would {action}" if args.dry_run else f"{action}d"
+    for report in reports:
+        print(f"{report.entry} (src/{report.fork})")
+        if report.error:
+            print(f"  FAILED  {report.error}")
+            continue
+        for ref in report.changed:
+            print(f"  {verb:12} {where(ref)}  {ref.raw} -> {ref.new}")
+        for ref in report.left:
+            # A mesh no reference names (line 0) is shown by its path alone.
+            print(f"  {'left':12} {where(ref)}" + (f"  {ref.raw}" if ref.line else ""))
+            print(f"  {'':12} {ref.reason}")
+        shared = f", {len(report.shared)} {verb} above" if report.shared else ""
+        print(f"  {len(report.changed)} {verb}{shared}, {len(report.done)} already "
+              f"{action}d, {len(report.left)} left alone")
+    changed = changed_files(reports)
+    if changed and not args.dry_run:
+        forks = sorted({r.fork for r in reports if r.changed})
+        print(f"changed {len(changed)} file(s); nothing is committed. Review with "
+              + ", ".join(f"git -C src/{fork} diff" for fork in forks)
+              + ", then commit on a fix/ or feat/ branch there")
+    return 1 if any(r.error for r in reports) else 0
+
+
 # ---------------------------------------------------------------- verify, edit
 
 def _verify_tolerance(args) -> Tolerance:
@@ -544,6 +589,18 @@ def build_parser() -> argparse.ArgumentParser:
                            "shading it means; checked against the file's")
     conv.add_argument("--allow-importer-drift", action="store_true")
     conv.set_defaults(func=cmd_convert)
+
+    wi = sub.add_parser("wire", help="point a catalog entry's visual meshes at the GLBs "
+                        "convert wrote, in its fork's description files")
+    wi_which = wi.add_mutually_exclusive_group(required=True)
+    wi_which.add_argument("--entry", action="append",
+                          help="a catalog entry id (repeatable)")
+    wi_which.add_argument("--fork", action="append",
+                          help="every catalog entry of a submodule (repeatable)")
+    wi.add_argument("--unwire", action="store_true",
+                    help="point them back at the meshes the GLBs were converted from")
+    wi.add_argument("--dry-run", action="store_true", help="report; change nothing")
+    wi.set_defaults(func=cmd_wire)
 
     ver = sub.add_parser("verify", help="check GLBs you coloured against what meshkit wrote, "
                          "and record those that pass as yours")
