@@ -453,3 +453,37 @@ def test_a_package_a_yaml_merge_key_supplies_is_the_one_checked(catalog, own, wi
     assert bool(report.changed) == wired
     expected = text.replace("link0.dae", "link0.glb") if wired else text
     assert yaml_file.read_text(encoding="utf-8") == expected
+
+
+def test_a_value_merged_under_a_key_that_only_looks_like_another_is_still_seen(catalog):
+    # `true` and "true" are two keys: the merged alias is kept, and it is not a visual.
+    text = ANCHORED.replace("      path: *part", "      path: meshes/visual/link1.stl") + (
+        "other:\n"
+        "  <<: {true: *part}\n"
+        '  "true": kept\n')
+    row, yaml_file = yaml_row(catalog, text)
+    convert(catalog, "meshes/visual/link0.dae")
+    report = wiring.wire(catalog, [row])[0]
+    assert report.changed == [] and len(report.left) == 1
+    assert "anchor" in report.left[0].reason
+    assert yaml_file.read_text(encoding="utf-8") == text
+
+
+def test_a_shared_yaml_value_without_a_package_names_where_it_was_looked_for(catalog):
+    # A YAML file in no package: a visual without `package:` resolves beside it.
+    text = ANCHORED.replace("      path: *part", "      path: meshes/visual/link1.stl") + (
+        "  spare_visual:\n"
+        "    mesh:\n"
+        "      path: *part\n")
+    yaml_file = write(catalog, "src/arm_fork/config/visual.yaml", text)
+    write(catalog, f"{ARM}/urdf/yaml.urdf.xacro", YAML_ROBOT.replace(
+        "$(find arm_description)/config/visual.yaml",
+        "$(find arm_description)/../config/visual.yaml"))
+    row = {"id": "y", "fork": "arm_fork", "type": "xacro",
+           "path": f"{ARM}/urdf/yaml.urdf.xacro", "args": {}}
+    convert(catalog, "meshes/visual/link0.dae")
+    report = wiring.wire(catalog, [row])[0]
+    assert report.error is None and report.changed == [] and len(report.left) == 1
+    assert "in the YAML file's own package or folder" in report.left[0].reason
+    assert "None" not in report.left[0].reason
+    assert yaml_file.read_text(encoding="utf-8") == text

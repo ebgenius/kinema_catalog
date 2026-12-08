@@ -305,6 +305,7 @@ def _visual_references(path: Path, text: str):
 
 
 _MERGE = "tag:yaml.org,2002:merge"
+_OWN = object()
 
 
 def _pairs(node: yaml.MappingNode, seen: frozenset[int]) -> list[tuple]:
@@ -331,7 +332,20 @@ def _pairs(node: yaml.MappingNode, seen: frozenset[int]) -> list[tuple]:
 
 
 def _key_of(node) -> object:
-    return node.value if isinstance(node, yaml.ScalarNode) else id(node)
+    """A mapping key as PyYAML's dict holds it: ``true`` and ``"true"`` are two
+    keys, and ``1`` and ``true`` one, as in Python.
+
+    A key that does not load to something hashable (a mapping, a tag only
+    xacro knows) is its own key -- it can never be overridden.
+    """
+    if isinstance(node, yaml.ScalarNode):
+        try:
+            loaded = yaml.constructor.SafeConstructor().construct_object(node)
+            hash(loaded)
+            return loaded
+        except (yaml.YAMLError, TypeError):
+            pass
+    return (_OWN, id(node))     # a loaded scalar is never a tuple
 
 
 def _yaml_meshes(node, text: str, keys: tuple[str, ...], package: str | None,
@@ -342,7 +356,7 @@ def _yaml_meshes(node, text: str, keys: tuple[str, ...], package: str | None,
     seen = seen | {id(node)}
     if isinstance(node, yaml.MappingNode):
         pairs = _pairs(node, seen)
-        scalars = {k.value: v for k, v in pairs if isinstance(k, yaml.ScalarNode)}
+        scalars = {_key_of(k): v for k, v in pairs}
         hint = scalars.get("package")
         hint = hint.value if isinstance(hint, yaml.ScalarNode) else package
         for key, value in pairs:
@@ -400,7 +414,9 @@ def _entry(scanner: Scanner, files: _Files, checker: _Checker, row: dict,
                 # An anchor puts it in a package where it means no file: what
                 # the change would do there cannot be checked.
                 hint, why = unresolved[0]
-                problem = (f"in package {hint}, where a YAML anchor puts it too, it "
+                where = (f"package {hint}" if hint is not None
+                         else "the YAML file's own package or folder")
+                problem = (f"in {where}, where a YAML anchor puts it too, it "
                            f"means no file ({why or 'not a mesh meshkit converts'}), so "
                            "a GLB cannot be checked there")
             if problem is not None:
