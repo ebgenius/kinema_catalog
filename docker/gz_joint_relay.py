@@ -44,10 +44,16 @@ def bridge_config(model: str, joints: list[str]) -> str:
     ], indent=1)
 
 
-def changed(last: dict[str, float], names, positions) -> dict[str, float]:
-    """The positions in a JointState that differ from ``last``, which it updates."""
+def changed(last: dict[str, float], names, positions, ready=lambda name: True) -> dict[str, float]:
+    """The positions in a JointState that differ from ``last``, which it updates.
+
+    A joint that isn't ``ready`` -- its bridge not yet listening -- is neither
+    returned nor recorded, so its position goes out once the bridge is there
+    even if the sliders have not moved since."""
     out = {}
     for name, position in zip(names, positions):
+        if not ready(name):
+            continue
         if last.get(name) != position:
             last[name] = position
             out[name] = position
@@ -66,10 +72,13 @@ def run(joints: list[str]) -> int:
                   for number, joint in enumerate(joints)}
     last: dict[str, float] = {}
 
+    def ready(name: str) -> bool:
+        """Controlled, and the bridge has subscribed to its topic."""
+        return name in publishers and publishers[name].get_subscription_count() > 0
+
     def relay(message: JointState) -> None:
-        for name, position in changed(last, message.name, message.position).items():
-            if name in publishers:
-                publishers[name].publish(Float64(data=float(position)))
+        for name, position in changed(last, message.name, message.position, ready).items():
+            publishers[name].publish(Float64(data=float(position)))
 
     node.create_subscription(JointState, "/joint_states", relay, 10)
     from rclpy.executors import ExternalShutdownException

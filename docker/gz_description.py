@@ -83,7 +83,8 @@ CONTROLLER = ("gz-sim-joint-position-controller-system",
 
 
 def _true(element: ET.Element | None) -> bool:
-    return element is not None and (element.text or "").strip().lower() in ("true", "1")
+    """A ``<gazebo>`` flag set: sdformat takes ``true``, ``yes`` and ``1``."""
+    return element is not None and (element.text or "").strip().lower() in ("true", "yes", "1")
 
 
 def _has_mass(link: ET.Element) -> bool:

@@ -79,6 +79,13 @@ def test_a_fixed_joint_gazebo_keeps_heads_a_body():
     assert gz_description.massless_heads(lumped) == []
 
 
+def test_sdformat_s_yes_counts_as_keeping_the_joint():
+    # A massless base kept apart from a massive tool still needs its own mass.
+    keep = "<gazebo reference='t'><preserveFixedJoint>yes</preserveFixedJoint></gazebo>"
+    robot = urdf(("t", "fixed", "base", "tool"), massive=["tool"], extra=keep)
+    assert gz_description.massless_heads(robot) == ["base"]
+
+
 def test_a_zero_mass_counts_as_none_and_is_replaced():
     robot = ET.fromstring(
         "<robot name='r'><link name='base'><inertial><mass value='0'/></inertial></link></robot>")
@@ -232,6 +239,17 @@ def test_only_a_position_that_changed_is_sent_again():
     assert gz_joint_relay.changed(last, ["a", "b"], [0.0, 1.0]) == {"a": 0.0, "b": 1.0}
     assert gz_joint_relay.changed(last, ["a", "b"], [0.0, 1.0]) == {}
     assert gz_joint_relay.changed(last, ["a", "b"], [0.5, 1.0]) == {"a": 0.5}
+
+
+def test_a_joint_whose_bridge_is_not_listening_yet_is_sent_once_it_is():
+    last, listening = {}, set()
+    ready = listening.__contains__
+    assert gz_joint_relay.changed(last, ["a"], [0.7], ready) == {}
+    assert last == {}
+    listening.add("a")
+    # The same position, unmoved, now goes out: it was never recorded as sent.
+    assert gz_joint_relay.changed(last, ["a"], [0.7], ready) == {"a": 0.7}
+    assert gz_joint_relay.changed(last, ["a"], [0.7], ready) == {}
 
 
 # ------------------------------------------------------------- camera
