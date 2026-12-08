@@ -16,11 +16,48 @@ Each entry under `src/` is a fork owned by [@ebgenius](https://github.com/ebgeni
 as a git submodule pinned to a commit, so upstream history stays intact and changes can be
 proposed back upstream.
 
+## Setup
+
+Install these in order. You only need the first steps to view robots; converting
+meshes to GLB needs all of them. Nothing here needs a local ROS install.
+
+| Step | What it's for | Check, and where to run it |
+| --- | --- | --- |
+| 1. **WSL 2** with an Ubuntu distro (Windows only): `wsl --install -d Ubuntu` | runs the launcher; WSLg gives RViz and Gazebo a display | `wsl -l -v` in PowerShell shows the distro at version 2 |
+| 2. **Docker**: on Windows, [Docker Desktop](https://docs.docker.com/desktop/) with *Settings → Resources → WSL integration* turned on for that distro; on Linux, Docker Engine and an X11 display (XWayland counts: `DISPLAY` must be set) | every viewer, and `--check` | `docker run --rm hello-world` in WSL (Windows) or a terminal (Linux) |
+| 3. **[uv](https://docs.astral.sh/uv/getting-started/installation/)** | runs [meshkit](tools/meshkit/README.md), which converts meshes and builds the index | `uv --version` |
+| 4. **[Blender](https://www.blender.org/download/) 5.2 or newer** | `meshkit convert` runs it headless; `meshkit edit` opens it for you to colour a GLB. `verify` doesn't need it | `uv run --project tools/meshkit meshkit doctor` prints `ready` |
+
+You also need git to clone this repository. Inside WSL, or on Linux, the launcher
+also uses `python3` to read the catalog and git to clone each fork the first time
+you pick one of its robots. A standard Ubuntu ships both, but a minimal install may
+not: check with `python3 --version` and `git --version` where the launcher runs, and
+install them with `sudo apt install python3 git` if missing.
+
+**Which shell runs what, on Windows:**
+
+- **The launcher** runs from **PowerShell** as `.\kinema_catalog.ps1`, which forwards into
+  WSL, or from inside WSL as `./kinema_catalog.sh`. Either way, Docker runs in WSL.
+- **meshkit** runs in **PowerShell**, not in WSL, because it drives the Blender installed on
+  Windows. uv and Blender therefore belong on the Windows side.
+
+Once you have them:
+
+- **Steps 1 and 2** let you view any robot: see [*Quick look*](#quick-look-at-any-robot) below.
+- **Steps 3 and 4** add converting a fork's visual meshes to GLB. Run
+  `uv run --project tools/meshkit meshkit convert --fork <fork>`; see
+  [`tools/meshkit/README.md`](tools/meshkit/README.md). The fork has to be checked
+  out first: a plain clone leaves `src/<fork>` empty, and meshkit then reports it
+  as an unknown fork. Viewing one of its robots clones it, or run
+  `git submodule update --init -- src/<fork>`. Without a GitHub SSH key, use the
+  HTTPS form in [Working with the submodules](#working-with-the-submodules).
+
 ## Quick look at any robot
 
 `kinema_catalog` lists every robot in the catalog and opens the one you pick in
 RViz or Gazebo, inside a throwaway Docker container. It clones the submodule it
-needs on demand, so a fresh checkout needs no setup beyond Docker.
+needs on demand, so after steps 1 and 2 of [Setup](#setup) a fresh checkout needs
+nothing else.
 
 ```sh
 ./kinema_catalog.sh                  # interactive picker
@@ -50,10 +87,6 @@ Defaults to **ROS 2 Lyrical Luth + Gazebo Jetty**; `-d kilted|jazzy|humble|rolli
 picks an older pairing when a description hasn't caught up. Details live in
 [`docker/`](docker/); the list of robots is [`catalog.json`](catalog.json), built
 from [`catalog/`](catalog/).
-
-**Requirements:** Docker (on Windows: Docker Desktop with WSL integration enabled
-for your Ubuntu distro), and `python3` to read the catalog, which Ubuntu ships. No
-local ROS install.
 
 ## Catalog
 
