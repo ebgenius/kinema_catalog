@@ -138,10 +138,19 @@ generate_urdf() {
 # the whole run, so this is cheap enough to use as a CI check on the catalog.
 check_all() {
   local id family sub type path args mesh label pass=0 fail=0 first_ok="" said line
-  local -a failed=() doubted=()
+  local -a failed=() doubted=() massless=()
+  # Gazebo's half of the viewer path, when this image has Gazebo: what the
+  # launcher would spawn, converted to SDF the way Gazebo converts it (#53).
+  # Fortress images have ign rather than gz, with the same `sdf -p`.
+  local gz_ok=0
+  GZ_CLI=""
+  if command -v gz >/dev/null 2>&1; then GZ_CLI=gz
+  elif command -v ign >/dev/null 2>&1; then GZ_CLI=ign; fi
+  if [ -n "$GZ_CLI" ]; then gz_ok=1; fi
   while IFS=$'\t' read -r id family sub type path args mesh label; do
     [ -n "$id" ] || continue
-    if [ ! -e "$CATALOG/src/$sub/.git" ] && [ -z "$(ls -A "$CATALOG/src/$sub" 2>/dev/null)" ]; then
+    # Not cloned: empty, or initialised with nothing checked out but its .git.
+    if [ -z "$(ls -A "$CATALOG/src/$sub" 2>/dev/null | grep -vx '\.git')" ]; then
       printf '  %-14s \033[2mSKIP  submodule not cloned\033[0m\n' "$id"
       continue
     fi
@@ -156,6 +165,10 @@ check_all() {
       # the rules have honest exceptions. A check that can't run says so.
       said=$(python3 "$CATALOG/docker/label_check.py" "$CATALOG/catalog.json" "$id" \
                "$GEN_DIR/robot.urdf" 2>&1) || said="label not checked: $said"
+      if [ "$gz_ok" = 1 ]; then
+        gz_check "$id"
+        if [ -n "$GZ_SAID" ]; then said="${said:+$said$'\n'}$GZ_SAID"; fi
+      fi
       if [ -n "$said" ]; then
         while IFS= read -r line; do
           printf '  %-14s \033[33mwarn\033[0m  %s\n' "" "$line"
@@ -181,8 +194,14 @@ check_all() {
   fi
 
   printf '\n%d ok, %d failed\n' "$pass" "$fail"
+  if [ "$gz_ok" = 0 ]; then
+    printf 'Gazebo path not checked: no gz or ign in this image\n'
+  elif [ "${#massless[@]}" -gt 0 ]; then
+    printf 'entries with a body without mass, so Gazebo gets a default (%d): %s\n' \
+      "${#massless[@]}" "${massless[*]}"
+  fi
   if [ "${#doubted[@]}" -gt 0 ]; then
-    printf 'label warnings, to look at: %s\n' "${doubted[*]}"
+    printf 'warnings, to look at: %s\n' "${doubted[*]}"
   fi
   if [ "$fail" -gt 0 ]; then
     printf 'failed: %s\n' "${failed[*]}"
@@ -192,9 +211,38 @@ check_all() {
   return 0
 }
 
+# The description Gazebo would get (gz_description.py), converted to SDF as Gazebo
+# converts it. Sets GZ_SAID to a warning when that loses links, which RViz
+# would never show, and adds the entry to massless[] when any of its bodies
+# needed a default inertial. Not through $(...), so massless[] survives.
+gz_check() {
+  local id="$1" gz_urdf="$GEN_DIR/robot_gz.urdf" report err dropped
+  # The flags view_gz would pass, so this checks what it would spawn.
+  local -a flags=()
+  if [ "$R_FAMILY" = arm ]; then flags+=(--fix-base); fi
+  if [ "$GZ_CLI" = gz ]; then flags+=(--controllers); fi
+  GZ_SAID=""
+  if ! report=$(python3 "$CATALOG/docker/gz_description.py" "$GEN_DIR/robot.urdf" "$gz_urdf" \
+                  "${flags[@]}" 2>&1); then
+    GZ_SAID="gazebo: not checked: $report"; return
+  fi
+  if grep -q '^mass ' <<< "$report"; then massless+=("$id"); fi
+  if ! err=$("$GZ_CLI" sdf -p "$gz_urdf" 2>&1 >"$GEN_DIR/robot.sdf"); then
+    GZ_SAID="gazebo: does not convert to SDF: $(head -1 <<< "$err")"; return
+  fi
+  if ! grep -q '<link ' "$GEN_DIR/robot.sdf"; then
+    GZ_SAID="gazebo: the model has no links"
+  elif grep -q 'not modeled in sdf\|links ignored' <<< "$err"; then
+    dropped=$(grep -o 'link\[[^]]*\] is not modeled' <<< "$err" | sed 's/link\[\(.*\)\] is not modeled/\1/' | tr '\n' ' ')
+    GZ_SAID="gazebo: links dropped converting to SDF: ${dropped:-see $GZ_CLI sdf -p}"
+  fi
+}
+
 PIDS=()
+# Helpers that end on their own, so not waited on with PIDS, but stopped with them.
+HELPERS=()
 cleanup() {
-  for p in "${PIDS[@]:-}"; do kill "$p" 2>/dev/null || true; done
+  for p in "${PIDS[@]:-}" "${HELPERS[@]:-}"; do kill "$p" 2>/dev/null || true; done
   wait 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
@@ -236,6 +284,28 @@ view_rviz() {
   rviz2 -d "$cfg"
 }
 
+# Point Gazebo's camera at the robot: from the front right, a little above, far
+# enough to show it whole (gz_description.py works out where). Gazebo's own
+# start is 6 m back on -X and 6 m up, where most robots are a speck. The GUI
+# comes up after the server, so this waits for its camera service, up to 30 s,
+# and gives up quietly: the view is a convenience. Fortress (ign) has no gz.
+aim_camera() {
+  local pose="$1" lift="$2" x y z qx qy qz qw i
+  command -v gz >/dev/null 2>&1 || return 0
+  read -r x y z qx qy qz qw <<< "$pose"
+  [ -n "${qw:-}" ] || return 0
+  z=$(python3 -c "print($z + $lift)")
+  for i in $(seq 1 30); do
+    if gz service -l 2>/dev/null | grep -q '^/gui/move_to/pose$'; then
+      gz service -s /gui/move_to/pose --reqtype gz.msgs.GUICamera --reptype gz.msgs.Boolean \
+        --timeout 3000 --req "pose: {position: {x: $x, y: $y, z: $z},
+          orientation: {x: $qx, y: $qy, z: $qz, w: $qw}}" >/dev/null 2>&1
+      return 0
+    fi
+    sleep 1
+  done
+}
+
 view_gz() {
   local urdf="$1"
   command -v gz >/dev/null 2>&1 || command -v ign >/dev/null 2>&1 \
@@ -248,11 +318,35 @@ view_gz() {
   elif [ -f "$share/ign_gazebo.launch.py" ]; then launch=ign_gazebo.launch.py
   else die "ros_gz_sim launch files not found"; fi
 
+  # Gazebo gets its own copy of the description (gz_description.py); RViz and
+  # robot_description keep it as written. In the copy:
+  # - a body with no mass gets a default, since sdformat drops a massless body
+  #   and everything below it: ABB's IRB 4600 arrived with no links (#53);
+  # - an arm is fixed to the world, so it stands on the ground, not falls;
+  # - each moving joint gets a position controller, which the sliders drive.
+  # Fortress (ign) names its controller differently, so it gets none.
+  local gz_urdf="$GEN_DIR/robot_gz.urdf" report fixed=0 z=0.6 gz_args="empty.sdf"
+  local -a flags=()
+  if [ "$R_FAMILY" = arm ]; then flags+=(--fix-base); fixed=1; z=0; fi
+  if command -v gz >/dev/null 2>&1; then flags+=(--controllers); fi
+  report=$(python3 "$CATALOG/docker/gz_description.py" "$urdf" "$gz_urdf" "${flags[@]}") \
+    || die "could not prepare the description for Gazebo"
+  local masses joints
+  masses=$(sed -n 's/^mass //p' <<< "$report")
+  joints=$(sed -n 's/^joint //p' <<< "$report")
+  if [ -n "$masses" ]; then
+    info "no mass on $(wc -l <<< "$masses") of its bodies; Gazebo gets 1 kg for each: $(tr '\n' ' ' <<< "$masses")"
+  fi
+
+  # An arm fixed to the world, its joints held by their controllers, stays put
+  # with physics running, so it starts running and the sliders move it at once.
+  # Anything else starts paused, holding its pose: nothing fixes it to the
+  # world, or (Fortress) nothing holds its joints, so once physics runs it
+  # drops from its spawn height, or folds where it stands.
+  local running=0
+  if [ "$fixed" = 1 ] && [ -n "$joints" ]; then gz_args="-r empty.sdf"; running=1; fi
   info "starting Gazebo ($launch)"
-  # No -r: the world starts paused. Nothing drives the joints and nothing fixes
-  # the robot to the world, so once physics runs it drops from its spawn height
-  # and folds up -- paused, it holds its pose long enough to look at.
-  ros2 launch ros_gz_sim "$launch" gz_args:="empty.sdf" >/tmp/gz.log 2>&1 &
+  ros2 launch ros_gz_sim "$launch" gz_args:="$gz_args" >/tmp/gz.log 2>&1 &
   PIDS+=($!)
   start_state_publishers "$urdf"
 
@@ -264,9 +358,32 @@ view_gz() {
   done
 
   info "spawning $KINEMA_ROBOT"
-  ros2 run ros_gz_sim create -topic robot_description -name "$KINEMA_ROBOT" -z 0.6 \
-    || die "spawn failed — see /tmp/gz.log"
-  info "spawned, paused: press Play to run physics. close the Gazebo window to stop"
+  ros2 run ros_gz_sim create -file "$gz_urdf" -name "$KINEMA_ROBOT" -z "$z" \
+    || die "spawn failed: see /tmp/gz.log"
+  aim_camera "$(sed -n 's/^camera //p' <<< "$report")" "$z" &
+  HELPERS+=($!)
+
+  if [ -n "$joints" ]; then
+    # The sliders publish /joint_states; the relay turns each joint's position
+    # into a command for its controller, which the bridge carries into Gazebo.
+    local bridge="$GEN_DIR/gz_bridge.yaml"
+    local -a joint_list
+    mapfile -t joint_list <<< "$joints"
+    python3 "$CATALOG/docker/gz_joint_relay.py" bridge "$KINEMA_ROBOT" "${joint_list[@]}" > "$bridge"
+    ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:="$bridge" \
+      >/tmp/gz_bridge.log 2>&1 &
+    PIDS+=($!)
+    python3 "$CATALOG/docker/gz_joint_relay.py" run "${joint_list[@]}" >/tmp/gz_relay.log 2>&1 &
+    PIDS+=($!)
+  fi
+
+  if [ "$running" = 1 ]; then
+    info "spawned, fixed to the ground and running: the sliders move it. close the Gazebo window to stop"
+  elif ! command -v gz >/dev/null 2>&1; then
+    info "spawned, paused: on Fortress the sliders move RViz's model only, not Gazebo's. close the Gazebo window to stop"
+  else
+    info "spawned, paused: press Play to run physics${joints:+ and let the sliders move it}. close the Gazebo window to stop"
+  fi
   wait -n "${PIDS[@]}" 2>/dev/null || true
 }
 
