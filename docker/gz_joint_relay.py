@@ -47,12 +47,14 @@ def bridge_config(model: str, joints: list[str]) -> str:
 def changed(last: dict[str, float], names, positions, ready=lambda name: True) -> dict[str, float]:
     """The positions in a JointState that differ from ``last``, which it updates.
 
-    A joint that isn't ``ready`` -- its bridge not yet listening -- is neither
-    returned nor recorded, so its position goes out once the bridge is there
-    even if the sliders have not moved since."""
+    A joint that isn't ``ready`` -- its bridge not listening, yet or any
+    more -- is not returned, and what was sent for it is forgotten, so its
+    position goes out once the bridge is (back) there even if the sliders
+    have not moved since."""
     out = {}
     for name, position in zip(names, positions):
         if not ready(name):
+            last.pop(name, None)
             continue
         if last.get(name) != position:
             last[name] = position

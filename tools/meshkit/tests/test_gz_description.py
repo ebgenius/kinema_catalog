@@ -263,6 +263,16 @@ def test_a_joint_whose_bridge_is_not_listening_yet_is_sent_once_it_is():
     assert gz_joint_relay.changed(last, ["a"], [0.7], ready) == {}
 
 
+def test_a_joint_whose_bridge_drops_and_returns_is_sent_again():
+    last, listening = {}, {"a"}
+    ready = listening.__contains__
+    assert gz_joint_relay.changed(last, ["a"], [0.7], ready) == {"a": 0.7}
+    listening.discard("a")
+    assert gz_joint_relay.changed(last, ["a"], [0.7], ready) == {}
+    listening.add("a")
+    assert gz_joint_relay.changed(last, ["a"], [0.7], ready) == {"a": 0.7}
+
+
 # ------------------------------------------------------------- camera
 
 def _forward(q):
