@@ -73,8 +73,10 @@ nothing else.
 processes every entry in the catalog and tells you which ones stopped resolving,
 and which would lose links in Gazebo.
 
-Gazebo opens paused, so the robot holds its spawn pose while you look it over. Press
-Play to run physics: nothing drives the joints, so it then falls and folds up.
+In Gazebo the Joint State Publisher's sliders move the robot, as in RViz. An arm
+stands fixed to the ground with physics running. Anything else opens paused at
+0.6 m, holding its spawn pose while you look it over; press Play and it drops, with
+its joints held where the sliders put them. See [`docker/`](docker/README.md#what-gazebo-gets).
 
 On Windows use the PowerShell wrapper, which forwards into WSL (where WSLg
 supplies the display):

@@ -206,17 +206,19 @@ check_all() {
   return 0
 }
 
-# The description Gazebo would get (gz_inertia.py), converted to SDF as Gazebo
+# The description Gazebo would get (gz_description.py), converted to SDF as Gazebo
 # converts it. Sets GZ_SAID to a warning when that loses links, which RViz
 # would never show, and adds the entry to massless[] when any of its bodies
 # needed a default inertial. Not through $(...), so massless[] survives.
 gz_check() {
-  local id="$1" gz_urdf="$GEN_DIR/robot_gz.urdf" given err dropped
+  local id="$1" gz_urdf="$GEN_DIR/robot_gz.urdf" report err dropped
+  local -a flags=(--controllers)
+  if [ "$R_FAMILY" = arm ]; then flags+=(--fix-base); fi
   GZ_SAID=""
-  if ! given=$(python3 "$CATALOG/docker/gz_inertia.py" "$GEN_DIR/robot.urdf" "$gz_urdf" 2>&1); then
-    GZ_SAID="gazebo: not checked: $given"; return
+  if ! report=$(python3 "$CATALOG/docker/gz_description.py" "$GEN_DIR/robot.urdf" "$gz_urdf"                   "${flags[@]}" 2>&1); then
+    GZ_SAID="gazebo: not checked: $report"; return
   fi
-  if [ -n "$given" ]; then massless+=("$id"); fi
+  if grep -q '^mass ' <<< "$report"; then massless+=("$id"); fi
   if ! err=$(gz sdf -p "$gz_urdf" 2>&1 >"$GEN_DIR/robot.sdf"); then
     GZ_SAID="gazebo: does not convert to SDF: $(head -1 <<< "$err")"; return
   fi
@@ -284,11 +286,33 @@ view_gz() {
   elif [ -f "$share/ign_gazebo.launch.py" ]; then launch=ign_gazebo.launch.py
   else die "ros_gz_sim launch files not found"; fi
 
+  # Gazebo gets its own copy of the description (gz_description.py); RViz and
+  # robot_description keep it as written. In the copy:
+  # - a body with no mass gets a default, since sdformat drops a massless body
+  #   and everything below it: ABB's IRB 4600 arrived with no links (#53);
+  # - an arm is fixed to the world, so it stands on the ground, not falls;
+  # - each moving joint gets a position controller, which the sliders drive.
+  # Fortress (ign) names its controller differently, so it gets none.
+  local gz_urdf="$GEN_DIR/robot_gz.urdf" report fixed=0 z=0.6 gz_args="empty.sdf"
+  local -a flags=()
+  if [ "$R_FAMILY" = arm ]; then flags+=(--fix-base); fixed=1; z=0; fi
+  if command -v gz >/dev/null 2>&1; then flags+=(--controllers); fi
+  report=$(python3 "$CATALOG/docker/gz_description.py" "$urdf" "$gz_urdf" "${flags[@]}") \
+    || die "could not prepare the description for Gazebo"
+  local masses joints
+  masses=$(sed -n 's/^mass //p' <<< "$report")
+  joints=$(sed -n 's/^joint //p' <<< "$report")
+  if [ -n "$masses" ]; then
+    info "no mass on $(wc -l <<< "$masses") of its bodies; Gazebo gets 1 kg for each: $(tr '\n' ' ' <<< "$masses")"
+  fi
+
+  # An arm fixed to the world, its joints held by their controllers, stays put
+  # with physics running, so it starts running and the sliders move it at once.
+  # Anything else starts paused: nothing fixes it to the world, so once physics
+  # runs it drops from its spawn height and folds up. Paused, it holds its pose.
+  if [ "$fixed" = 1 ]; then gz_args="-r empty.sdf"; fi
   info "starting Gazebo ($launch)"
-  # No -r: the world starts paused. Nothing drives the joints and nothing fixes
-  # the robot to the world, so once physics runs it drops from its spawn height
-  # and folds up -- paused, it holds its pose long enough to look at.
-  ros2 launch ros_gz_sim "$launch" gz_args:="empty.sdf" >/tmp/gz.log 2>&1 &
+  ros2 launch ros_gz_sim "$launch" gz_args:="$gz_args" >/tmp/gz.log 2>&1 &
   PIDS+=($!)
   start_state_publishers "$urdf"
 
@@ -299,21 +323,29 @@ view_gz() {
     if ros2 topic list 2>/dev/null | grep -q '/robot_description'; then break; fi
   done
 
-  # Gazebo gets its own copy, with a default inertial on any body that has no
-  # mass: sdformat drops a massless body and everything below it, which left
-  # ABB's IRB 4600 with no links at all (#53). RViz and robot_description keep
-  # the description as written.
-  local gz_urdf="$GEN_DIR/robot_gz.urdf" given
-  given=$(python3 "$CATALOG/docker/gz_inertia.py" "$urdf" "$gz_urdf" 2>&1) \
-    || die "could not prepare the description for Gazebo: $given"
-  if [ -n "$given" ]; then
-    info "no mass on $(wc -l <<< "$given") of its bodies; Gazebo gets 1 kg for each: $(tr '\n' ' ' <<< "$given")"
+  info "spawning $KINEMA_ROBOT"
+  ros2 run ros_gz_sim create -file "$gz_urdf" -name "$KINEMA_ROBOT" -z "$z" \
+    || die "spawn failed: see /tmp/gz.log"
+
+  if [ -n "$joints" ]; then
+    # The sliders publish /joint_states; the relay turns each joint's position
+    # into a command for its controller, which the bridge carries into Gazebo.
+    local bridge="$GEN_DIR/gz_bridge.yaml"
+    local -a joint_list
+    mapfile -t joint_list <<< "$joints"
+    python3 "$CATALOG/docker/gz_joint_relay.py" bridge "$KINEMA_ROBOT" "${joint_list[@]}" > "$bridge"
+    ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:="$bridge" \
+      >/tmp/gz_bridge.log 2>&1 &
+    PIDS+=($!)
+    python3 "$CATALOG/docker/gz_joint_relay.py" run "${joint_list[@]}" >/tmp/gz_relay.log 2>&1 &
+    PIDS+=($!)
   fi
 
-  info "spawning $KINEMA_ROBOT"
-  ros2 run ros_gz_sim create -file "$gz_urdf" -name "$KINEMA_ROBOT" -z 0.6 \
-    || die "spawn failed — see /tmp/gz.log"
-  info "spawned, paused: press Play to run physics. close the Gazebo window to stop"
+  if [ "$fixed" = 1 ]; then
+    info "spawned, fixed to the ground and running: the sliders move it. close the Gazebo window to stop"
+  else
+    info "spawned, paused: press Play to run physics${joints:+ and let the sliders move it}. close the Gazebo window to stop"
+  fi
   wait -n "${PIDS[@]}" 2>/dev/null || true
 }
 
