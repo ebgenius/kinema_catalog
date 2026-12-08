@@ -400,3 +400,56 @@ def test_a_yaml_value_shared_by_two_packages_needs_a_glb_in_both(catalog):
     convert(catalog, "meshes/visual/link0.dae", package=other)
     assert len(wiring.wire(catalog, [row])[0].changed) == 1
     assert yaml_file.read_text(encoding="utf-8") == shared.replace("link0.dae", "link0.glb")
+
+
+@pytest.mark.parametrize("spare", ["no mesh", "no package"])
+def test_a_yaml_value_shared_with_a_package_where_it_means_nothing_is_left(catalog, spare):
+    other = "src/arm_fork/spare_description"
+    if spare == "no mesh":
+        write(catalog, f"{other}/package.xml",
+              "<package><name>spare_description</name></package>")
+    shared = ANCHORED.replace("      path: *part", "      path: meshes/visual/link1.stl") + (
+        "  spare_visual:\n"
+        "    mesh:\n"
+        "      package: spare_description\n"
+        "      path: *part\n")
+    row, yaml_file = yaml_row(catalog, shared)
+    convert(catalog, "meshes/visual/link0.dae")
+    report = wiring.wire(catalog, [row])[0]
+    assert report.error is None and report.changed == []
+    assert len(report.left) == 1
+    assert "in package spare_description" in report.left[0].reason
+    assert yaml_file.read_text(encoding="utf-8") == shared
+
+
+MERGED = """\
+defaults: &defaults
+  package: {package}
+base:
+  visual:
+    mesh:
+      <<: *defaults
+{own}      path: meshes/visual/link0.dae
+  collision:
+    mesh:
+      package: arm_description
+      path: meshes/visual/link1.stl
+"""
+
+
+@pytest.mark.parametrize("own, wired", [
+    ("", False),                                    # the merged package is spare's
+    ("      package: arm_description\n", True),     # its own key wins over the merge
+])
+def test_a_package_a_yaml_merge_key_supplies_is_the_one_checked(catalog, own, wired):
+    other = "src/arm_fork/spare_description"
+    write(catalog, f"{other}/package.xml", "<package><name>spare_description</name></package>")
+    write(catalog, f"{other}/meshes/visual/link0.dae", "mesh spare")
+    text = MERGED.format(package="spare_description", own=own)
+    row, yaml_file = yaml_row(catalog, text)
+    convert(catalog, "meshes/visual/link0.dae")     # arm's only: spare's has no GLB
+    report = wiring.wire(catalog, [row])[0]
+    assert report.error is None
+    assert bool(report.changed) == wired
+    expected = text.replace("link0.dae", "link0.glb") if wired else text
+    assert yaml_file.read_text(encoding="utf-8") == expected

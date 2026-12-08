@@ -490,7 +490,9 @@ references to `.glb`, in the fork, for the catalog entries you name:
   convert records only what passed the gate. The GLB must also be as recorded (else
   `verify` it), and its source unchanged since (else convert again). A reference with
   `${...}` in its path can mean several files, and another variant renders the same
-  text, so it changes only if every file it can mean has a good GLB.
+  text, so it changes only if every file it can mean has a good GLB. A YAML value
+  is read as YAML loads it, `<<` merge keys included, and one an anchor puts in
+  several visuals needs a good GLB in each of their packages.
 - **Only the extension.** `.dae`, `.stl` and `.obj` are four characters, as `.glb` is.
   Nothing else in the file changes, line endings and encoding included.
 - **Checked after.** Each file is replaced whole; if one cannot be written, those
@@ -511,7 +513,8 @@ one of these reasons:
   converted from different formats;
 - an extension a variable decides (xArm's `${mesh_suffix}`);
 - a mesh no reference names in full: built from macro parameters or a property;
-- a YAML value an anchor also puts in a collision;
+- a YAML value an anchor also puts in a collision, or in a package where it means no
+  file;
 - a reference in a file outside the fork, or one meaning a mesh outside it;
 - a YAML file that can't be read.
 

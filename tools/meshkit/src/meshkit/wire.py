@@ -304,17 +304,53 @@ def _visual_references(path: Path, text: str):
                    tuple(dict.fromkeys(p for p, v in zip(packages, kinds) if v)), problem)
 
 
-def _yaml_meshes(node, text: str, keys: tuple[str, ...], package: str | None):
+_MERGE = "tag:yaml.org,2002:merge"
+
+
+def _pairs(node: yaml.MappingNode, seen: frozenset[int]) -> list[tuple]:
+    """A mapping's key-value nodes as YAML loads them: ``<<`` merges applied.
+
+    The mapping's own keys win over merged ones, and of several merged maps the
+    first listed wins -- PyYAML's rules. The nodes are the ones in the text, so
+    a merged value keeps its offset.
+    """
+    pairs: dict = {}
+    own = []
+    for key, value in node.value:
+        if key.tag != _MERGE:
+            own.append((key, value))
+            continue
+        merged = value.value if isinstance(value, yaml.SequenceNode) else [value]
+        for source in reversed(merged):      # assigned last, the first listed wins
+            if isinstance(source, yaml.MappingNode) and id(source) not in seen:
+                for k, v in _pairs(source, seen | {id(source)}):
+                    pairs[_key_of(k)] = (k, v)
+    for k, v in own:
+        pairs[_key_of(k)] = (k, v)
+    return list(pairs.values())
+
+
+def _key_of(node) -> object:
+    return node.value if isinstance(node, yaml.ScalarNode) else id(node)
+
+
+def _yaml_meshes(node, text: str, keys: tuple[str, ...], package: str | None,
+                 seen: frozenset[int] = frozenset()):
     """``(offset, text, package, is_visual)`` for each mesh path in a YAML node."""
+    if id(node) in seen:
+        return      # an alias back into itself
+    seen = seen | {id(node)}
     if isinstance(node, yaml.MappingNode):
-        scalars = {k.value: v for k, v in node.value if isinstance(k, yaml.ScalarNode)}
+        pairs = _pairs(node, seen)
+        scalars = {k.value: v for k, v in pairs if isinstance(k, yaml.ScalarNode)}
         hint = scalars.get("package")
         hint = hint.value if isinstance(hint, yaml.ScalarNode) else package
-        for key, value in node.value:
-            yield from _yaml_meshes(value, text, keys + (str(key.value).lower(),), hint)
+        for key, value in pairs:
+            yield from _yaml_meshes(value, text, keys + (str(key.value).lower(),), hint,
+                                    seen)
     elif isinstance(node, yaml.SequenceNode):
         for item in node.value:
-            yield from _yaml_meshes(item, text, keys, package)
+            yield from _yaml_meshes(item, text, keys, package, seen)
     elif isinstance(node, yaml.ScalarNode) and _EXTENSION.search(node.value.rstrip()):
         visual = any("visual" in k for k in keys) and not any("collision" in k for k in keys)
         # From the end: an anchored value's start mark is its anchor's (&name).
@@ -348,13 +384,25 @@ def _entry(scanner: Scanner, files: _Files, checker: _Checker, row: dict,
             continue
         for start, raw, hints, problem in found:
             ref = Reference(path, _line(text, start), raw)
-            matches = sorted({m for hint in hints
-                              for m in scanner.resolve(raw, path, package_hint=hint,
-                                                       fork=fork)[0]})
+            found_in: set[Path] = set()
+            unresolved = []
+            for hint in hints:
+                meant, why = scanner.resolve(raw, path, package_hint=hint, fork=fork)
+                found_in.update(meant)
+                if not meant:
+                    unresolved.append((hint, why))
+            matches = sorted(found_in)
             used = {_key(m) for m in matches} & shown.keys()
             if not used:
                 continue    # not what this entry shows: another variant's, or none
             covered |= used
+            if problem is None and unresolved:
+                # An anchor puts it in a package where it means no file: what
+                # the change would do there cannot be checked.
+                hint, why = unresolved[0]
+                problem = (f"in package {hint}, where a YAML anchor puts it too, it "
+                           f"means no file ({why or 'not a mesh meshkit converts'}), so "
+                           "a GLB cannot be checked there")
             if problem is not None:
                 ref.reason = problem
                 report.left.append(ref)
