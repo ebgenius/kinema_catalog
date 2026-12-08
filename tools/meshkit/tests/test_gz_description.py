@@ -95,7 +95,10 @@ def test_the_script_writes_the_copy_and_names_what_it_changed(tmp_path):
     before = source.read_bytes()
     done = subprocess.run([sys.executable, str(SCRIPT), str(source), str(copy)],
                           capture_output=True, text=True, check=True)
-    assert done.stdout.splitlines()[1:] == [f"mass link_{i}" for i in range(1, 7)]
+    lines = done.stdout.splitlines()
+    eye, quaternion = gz_description.camera(urdf(*ARM, massive=["base_link"]))
+    assert lines[0] == "camera " + " ".join(f"{v:g}" for v in eye + quaternion)
+    assert lines[1:] == [f"mass link_{i}" for i in range(1, 7)]
     written = ET.parse(copy).getroot()
     with_mass = {link.get("name") for link in written.findall("link")
                  if link.find("inertial") is not None}
@@ -123,6 +126,12 @@ def test_an_arm_is_fixed_to_the_world_at_its_root():
     assert joint.get("type") == "fixed"
     assert (joint.find("parent").get("link"), joint.find("child").get("link"))         == ("world", "base_link")
     assert gz_description.roots(robot) == ["world"]
+
+
+def test_a_world_link_below_the_root_is_not_duplicated():
+    robot = urdf(("j", "revolute", "base", "arm"), ("f", "fixed", "arm", "world"))
+    assert gz_description.fix_base(robot) == []
+    assert len(robot.findall("link[@name='world']")) == 1
 
 
 def test_a_description_already_fixed_to_the_world_is_left_alone():
@@ -176,15 +185,24 @@ def test_the_flags_are_reported_one_line_each(tmp_path):
     done = subprocess.run([sys.executable, str(SCRIPT), str(source), str(copy),
                            "--fix-base", "--controllers"],
                           capture_output=True, text=True, check=True)
+    assert done.stdout.splitlines()[0].startswith("camera ")
     assert done.stdout.splitlines()[1:] == [
         "mass base_link", "mass link_1", "mass link_2", "fixed base_link",
         "joint joint_1", "joint joint_2", "limit joint_1", "limit joint_2"]
 
 
 def test_an_unknown_flag_is_refused(tmp_path):
-    done = subprocess.run([sys.executable, str(SCRIPT), "a.urdf", "b.urdf", "--fixbase"],
+    source, copy = tmp_path / "robot.urdf", tmp_path / "robot_gz.urdf"
+    ET.ElementTree(urdf(*ARM)).write(source)
+    ok = subprocess.run([sys.executable, str(SCRIPT), str(source), str(copy), "--fix-base"],
+                        capture_output=True, text=True)
+    assert ok.returncode == 0
+    copy.unlink()
+    done = subprocess.run([sys.executable, str(SCRIPT), str(source), str(copy), "--fixbase"],
                           capture_output=True, text=True)
     assert done.returncode == 2
+    assert "usage" in done.stderr
+    assert not copy.exists()
 
 
 # ------------------------------------------------------------- the relay
@@ -255,4 +273,6 @@ def test_the_camera_pose_is_reported_first(tmp_path):
     done = subprocess.run([sys.executable, str(SCRIPT), str(source), str(copy)],
                           capture_output=True, text=True, check=True)
     first = done.stdout.splitlines()[0].split()
-    assert first[0] == "camera" and len(first) == 8
+    eye, quaternion = gz_description.camera(tall(1.0))
+    assert first[0] == "camera"
+    assert [float(v) for v in first[1:]] == eye + quaternion

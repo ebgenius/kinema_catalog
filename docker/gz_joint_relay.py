@@ -72,9 +72,13 @@ def run(joints: list[str]) -> int:
                 publishers[name].publish(Float64(data=float(position)))
 
     node.create_subscription(JointState, "/joint_states", relay, 10)
+    from rclpy.executors import ExternalShutdownException
+
+    # Stopped with the viewer: an interrupt, or a shutdown from outside. Any
+    # other failure is raised, into /tmp/gz_relay.log, not swallowed.
     try:
         rclpy.spin(node)
-    except (KeyboardInterrupt, Exception):  # noqa: BLE001 - shut down quietly with the viewer
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     return 0
 

@@ -141,8 +141,12 @@ check_all() {
   local -a failed=() doubted=() massless=()
   # Gazebo's half of the viewer path, when this image has Gazebo: what the
   # launcher would spawn, converted to SDF the way Gazebo converts it (#53).
+  # Fortress images have ign rather than gz, with the same `sdf -p`.
   local gz_ok=0
-  if command -v gz >/dev/null 2>&1; then gz_ok=1; fi
+  GZ_CLI=""
+  if command -v gz >/dev/null 2>&1; then GZ_CLI=gz
+  elif command -v ign >/dev/null 2>&1; then GZ_CLI=ign; fi
+  if [ -n "$GZ_CLI" ]; then gz_ok=1; fi
   while IFS=$'\t' read -r id family sub type path args mesh label; do
     [ -n "$id" ] || continue
     if [ ! -e "$CATALOG/src/$sub/.git" ] && [ -z "$(ls -A "$CATALOG/src/$sub" 2>/dev/null)" ]; then
@@ -190,9 +194,9 @@ check_all() {
 
   printf '\n%d ok, %d failed\n' "$pass" "$fail"
   if [ "$gz_ok" = 0 ]; then
-    printf 'Gazebo path not checked: no gz in this image\n'
+    printf 'Gazebo path not checked: no gz or ign in this image\n'
   elif [ "${#massless[@]}" -gt 0 ]; then
-    printf 'bodies without mass, so Gazebo gets a default (%d): %s\n' \
+    printf 'entries with a body without mass, so Gazebo gets a default (%d): %s\n' \
       "${#massless[@]}" "${massless[*]}"
   fi
   if [ "${#doubted[@]}" -gt 0 ]; then
@@ -212,27 +216,32 @@ check_all() {
 # needed a default inertial. Not through $(...), so massless[] survives.
 gz_check() {
   local id="$1" gz_urdf="$GEN_DIR/robot_gz.urdf" report err dropped
-  local -a flags=(--controllers)
+  # The flags view_gz would pass, so this checks what it would spawn.
+  local -a flags=()
   if [ "$R_FAMILY" = arm ]; then flags+=(--fix-base); fi
+  if [ "$GZ_CLI" = gz ]; then flags+=(--controllers); fi
   GZ_SAID=""
-  if ! report=$(python3 "$CATALOG/docker/gz_description.py" "$GEN_DIR/robot.urdf" "$gz_urdf"                   "${flags[@]}" 2>&1); then
+  if ! report=$(python3 "$CATALOG/docker/gz_description.py" "$GEN_DIR/robot.urdf" "$gz_urdf" \
+                  "${flags[@]}" 2>&1); then
     GZ_SAID="gazebo: not checked: $report"; return
   fi
   if grep -q '^mass ' <<< "$report"; then massless+=("$id"); fi
-  if ! err=$(gz sdf -p "$gz_urdf" 2>&1 >"$GEN_DIR/robot.sdf"); then
+  if ! err=$("$GZ_CLI" sdf -p "$gz_urdf" 2>&1 >"$GEN_DIR/robot.sdf"); then
     GZ_SAID="gazebo: does not convert to SDF: $(head -1 <<< "$err")"; return
   fi
   if ! grep -q '<link ' "$GEN_DIR/robot.sdf"; then
     GZ_SAID="gazebo: the model has no links"
   elif grep -q 'not modeled in sdf\|links ignored' <<< "$err"; then
     dropped=$(grep -o 'link\[[^]]*\] is not modeled' <<< "$err" | sed 's/link\[\(.*\)\] is not modeled/\1/' | tr '\n' ' ')
-    GZ_SAID="gazebo: links dropped converting to SDF: ${dropped:-see gz sdf -p}"
+    GZ_SAID="gazebo: links dropped converting to SDF: ${dropped:-see $GZ_CLI sdf -p}"
   fi
 }
 
 PIDS=()
+# Helpers that end on their own, so not waited on with PIDS, but stopped with them.
+HELPERS=()
 cleanup() {
-  for p in "${PIDS[@]:-}"; do kill "$p" 2>/dev/null || true; done
+  for p in "${PIDS[@]:-}" "${HELPERS[@]:-}"; do kill "$p" 2>/dev/null || true; done
   wait 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
@@ -330,9 +339,11 @@ view_gz() {
 
   # An arm fixed to the world, its joints held by their controllers, stays put
   # with physics running, so it starts running and the sliders move it at once.
-  # Anything else starts paused: nothing fixes it to the world, so once physics
-  # runs it drops from its spawn height. Paused, it holds its pose.
-  if [ "$fixed" = 1 ]; then gz_args="-r empty.sdf"; fi
+  # Anything else starts paused, holding its pose: nothing fixes it to the
+  # world, or (Fortress) nothing holds its joints, so once physics runs it
+  # drops from its spawn height, or folds where it stands.
+  local running=0
+  if [ "$fixed" = 1 ] && [ -n "$joints" ]; then gz_args="-r empty.sdf"; running=1; fi
   info "starting Gazebo ($launch)"
   ros2 launch ros_gz_sim "$launch" gz_args:="$gz_args" >/tmp/gz.log 2>&1 &
   PIDS+=($!)
@@ -349,6 +360,7 @@ view_gz() {
   ros2 run ros_gz_sim create -file "$gz_urdf" -name "$KINEMA_ROBOT" -z "$z" \
     || die "spawn failed: see /tmp/gz.log"
   aim_camera "$(sed -n 's/^camera //p' <<< "$report")" "$z" &
+  HELPERS+=($!)
 
   if [ -n "$joints" ]; then
     # The sliders publish /joint_states; the relay turns each joint's position
@@ -364,8 +376,10 @@ view_gz() {
     PIDS+=($!)
   fi
 
-  if [ "$fixed" = 1 ]; then
+  if [ "$running" = 1 ]; then
     info "spawned, fixed to the ground and running: the sliders move it. close the Gazebo window to stop"
+  elif ! command -v gz >/dev/null 2>&1; then
+    info "spawned, paused: on Fortress the sliders move RViz's model only, not Gazebo's. close the Gazebo window to stop"
   else
     info "spawned, paused: press Play to run physics${joints:+ and let the sliders move it}. close the Gazebo window to stop"
   fi

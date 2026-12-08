@@ -70,13 +70,17 @@ nothing else.
 ```
 
 `--check` is the one to run after editing a description or swapping meshes: it
-processes every entry in the catalog and tells you which ones stopped resolving,
-and which would lose links in Gazebo.
+processes every entry in the catalog and tells you which ones stopped resolving.
+For Gazebo it reports two things: entries that would still lose links there, which
+need fixing, and entries that only show because the launcher gave a body a default
+mass, which are worth giving real inertials.
 
 In Gazebo the Joint State Publisher's sliders move the robot, as in RViz. An arm
 stands fixed to the ground with physics running. Anything else opens paused at
 0.6 m, holding its spawn pose while you look it over; press Play and it drops, with
-its joints held where the sliders put them. See [`docker/`](docker/README.md#what-gazebo-gets).
+its joints held where the sliders put them. On Fortress (`-d humble`, `-d iron`)
+the sliders move only RViz's model, and every robot opens paused. See
+[`docker/`](docker/README.md#what-gazebo-gets).
 
 On Windows use the PowerShell wrapper, which forwards into WSL (where WSLg
 supplies the display):

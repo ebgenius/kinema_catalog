@@ -8,7 +8,7 @@ directly; the launcher builds and drives it for you.
 | `Dockerfile` | Thin layer on `osrf/ros:<distro>-desktop-full` adding xacro, robot/joint state publishers, RViz and `ros_gz`. |
 | `entrypoint.sh` | Container-side orchestrator: builds the package index, flattens the description, launches RViz or Gazebo. |
 | `catalog_rows.py` | Reads `../catalog.json` and prints one tab-separated line per entry, so neither shell script parses JSON. Standard library only; on the host it needs `python3`. |
-| `label_check.py` | Run by `--check` on every entry. It warns when an entry's kind and category don't match its structure. |
+| `label_check.py` | Run by `--check` on every entry that flattens; an entry whose submodule isn't cloned is skipped. It warns when an entry's kind and category don't match its structure. |
 | `gz_description.py` | Writes the copy of the description that Gazebo spawns: default masses, a fixed base for arms, joint controllers. See *What Gazebo gets* below. |
 | `gz_joint_relay.py` | Relays the Joint State Publisher's sliders to the joint controllers in Gazebo, and writes the `ros_gz_bridge` config for that. |
 | `rviz/robot.rviz` | RViz layout (RobotModel + grid + TF). `__FIXED_FRAME__` is substituted per robot at launch. |
@@ -39,7 +39,9 @@ and Kinema read, stays as it is. The copy differs in up to four ways, each only
 where it's needed:
 
 - **Mass.** When Gazebo turns a URDF into SDF, sdformat first merges each link on a
-  fixed joint into its parent. It then drops every merged body that has no mass,
+  fixed joint into its parent. A fixed joint that the description's `<gazebo>` tags
+  keep (`preserveFixedJoint`, `disableFixedJointLumping`) is not merged, nor is a link
+  fixed to a `world` root. sdformat then drops every merged body that has no mass,
   along with everything below it. RViz never asks about mass, so a description with
   no `<inertial>` looks fine there but arrives in Gazebo with links missing, or with
   none at all. ABB's IRB 4600 has no `<inertial>` anywhere and spawned as an empty
@@ -48,7 +50,7 @@ where it's needed:
   move it, not a model to simulate.
 - **A fixed base, for arms.** An entry whose category is `arm` is fixed to the world
   at its root and spawned on the ground, so it stands where it is, not falls over.
-  A description already rooted at `world` is left as it is.
+  A description that has a link named `world` already is left as it is.
 - **Controllers.** Each moving joint gets Gazebo's JointPositionController, commanded
   by velocity, on Gazebo's default topic `/model/<id>/joint/<joint>/0/cmd_pos`.
   `gz_joint_relay.py` turns the Joint State Publisher's `/joint_states` into those
@@ -62,19 +64,25 @@ where it's needed:
 Gazebo's camera then moves to frame the robot from the front right and a little
 above. Gazebo's own start view is 6 m back and 6 m up, where most robots are a speck.
 `gz_description.py` works out the distance from the size of the robot's links at
-their zero pose.
+their zero pose. The framing is close, so a robot spread wide can run past the edges;
+the mouse wheel fixes that.
 
 An arm starts with physics running, because it is fixed to the world and its joints
 are held, so the sliders work at once. Anything else starts paused at 0.6 m, because
 nothing fixes it to the world. Press Play and it drops, with its joints held where
 the sliders put them. The launcher prints what it changed.
 
-Fortress (`-d humble`) names its plugins differently. There the copy gets mass and a
-fixed base, but no controllers.
+**Fortress** (`-d humble`, `-d iron`) names its plugins and tools differently. There
+the copy gets mass and a fixed base, but no controllers, so:
 
-`--check` runs the same copy through `gz sdf -p`. It warns about any entry whose SDF
-still loses links, and ends with a list of the entries that needed a default mass,
-which are the descriptions worth giving real inertials.
+- the sliders move only RViz's model, not Gazebo's;
+- every robot starts paused, arms included, because nothing would hold an arm's joints;
+- the camera keeps Gazebo's own start view.
+
+`--check` runs the same copy through `gz sdf -p`, or `ign sdf -p` on Fortress. It
+warns about any entry whose SDF still loses links, and ends with a list of the
+entries that needed a default mass, which are the descriptions worth giving real
+inertials.
 
 ## ROS 2 / Gazebo pairings
 

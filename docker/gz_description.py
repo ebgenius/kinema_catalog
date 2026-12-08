@@ -25,7 +25,7 @@ inertia of a 0.25 m cube about its centre.
 
 **A fixed base (``--fix-base``, for arms).** The root is fixed to the world
 with a joint, so an arm stands where it is spawned instead of falling over.
-A description whose root is already ``world`` is left as it is.
+A description that has a link named ``world`` already is left as it is.
 
 **Controllers (``--controllers``).** Each moving joint gets Gazebo's
 JointPositionController, commanded by velocity, so it goes where it's told
@@ -41,7 +41,8 @@ it and it would hang as gravity left it.
 up, where most robots are a speck. The first line printed is
 ``camera x y z qx qy qz qw``: a pose that shows the whole robot standing at the
 origin, seen from the front right and a little above, its size taken from its
-links' origins at zero. The launcher moves Gazebo's camera there.
+links' origins at zero, close rather than certain to fit. The launcher moves
+Gazebo's camera there.
 
 Then it prints what it changed, one line each: ``mass <link>``,
 ``fixed <root>``, ``joint <name>`` and ``limit <joint>``. Exits 2 when it cannot read its input.
@@ -64,12 +65,13 @@ KEEPS_JOINT = ("preserveFixedJoint", "disableFixedJointLumping")
 EFFORT = 10000.0
 VELOCITY = 2.0
 #: The starting camera (``camera``): seen from the front right (degrees from
-#: +X, towards -Y) and a little above, through Gazebo's 60 degree lens, with the
-#: robot's box, grown by the margin (m), filling about 1/FILL of the view.
+#: +X, towards -Y) and a little above, CAMERA_DISTANCE times the robot's size
+#: from its centre. The size is the box of its link origins, grown by the
+#: margin (m): the larger of its diagonal across the ground and its height.
+#: Chosen by eye in Gazebo's 60 degree view, close rather than certain to fit.
 CAMERA_AZIMUTH = -40.0
 CAMERA_ELEVATION = 22.0
-CAMERA_FOV = math.radians(60.0)
-CAMERA_FILL = 0.9
+CAMERA_DISTANCE = 0.78
 CAMERA_MARGIN = 0.3
 #: Joints that move, and so get a controller.
 MOVING = ("revolute", "continuous", "prismatic")
@@ -151,9 +153,13 @@ def give_inertia(link: ET.Element) -> None:
 
 
 def fix_base(robot: ET.Element) -> list[str]:
-    """Fix each root to the world; the roots fixed. None when ``world`` is the root."""
+    """Fix each root to the world; the roots fixed.
+
+    None when the description has a link named ``world`` already: as its root
+    it is fixed to the world as it is, and anywhere else another one would
+    collide with it, so the robot is left to stand as it was spawned."""
     tops = roots(robot)
-    if "world" in tops:
+    if any(link.get("name") == "world" for link in robot.findall("link")):
         return []
     ET.SubElement(robot, "link", name="world")
     for number, top in enumerate(tops):
@@ -250,20 +256,25 @@ def link_origins(robot: ET.Element) -> dict[str, tuple[float, float, float]]:
 
 
 def camera(robot: ET.Element) -> tuple[list[float], list[float]]:
-    """A camera pose that shows the whole robot, standing at the origin.
+    """A camera pose that frames the robot standing at the origin.
 
     The robot's size comes from its links' origins at zero, so meshes are not
-    read; ``CAMERA_MARGIN`` covers what they add around them. The camera looks
-    from the front right and a little above (``CAMERA_AZIMUTH``,
-    ``CAMERA_ELEVATION``), far enough that the robot fills about half the view.
+    read; ``CAMERA_MARGIN`` stands in for what they add around them. The
+    camera looks at the box's centre from the front right and a little above
+    (``CAMERA_AZIMUTH``, ``CAMERA_ELEVATION``), ``CAMERA_DISTANCE`` times the
+    size away. That frames a robot closely, as a person would; one spread wide
+    or with meshes far beyond its link origins can run past the edges, which a
+    turn of the mouse wheel fixes. Fitting the box's every corner instead put
+    an IRB 4600 3.7 m away rather than 1.7 m, back to a speck.
     Returns ``(x, y, z)`` and the quaternion ``(x, y, z, w)``."""
     points = list(link_origins(robot).values()) or [(0.0, 0.0, 0.0)]
     low = [min(p[i] for p in points) - CAMERA_MARGIN for i in range(3)]
     high = [max(p[i] for p in points) + CAMERA_MARGIN for i in range(3)]
     low[2] = max(low[2], 0.0)
     centre = [(a + b) / 2 for a, b in zip(low, high)]
-    size = max(b - a for a, b in zip(low, high))
-    distance = size / (2 * math.tan(CAMERA_FOV / 2)) * CAMERA_FILL
+    extent = [b - a for a, b in zip(low, high)]
+    size = max(math.hypot(extent[0], extent[1]), extent[2])
+    distance = size * CAMERA_DISTANCE
     azimuth, elevation = math.radians(CAMERA_AZIMUTH), math.radians(CAMERA_ELEVATION)
     eye = [centre[0] + distance * math.cos(elevation) * math.cos(azimuth),
            centre[1] + distance * math.cos(elevation) * math.sin(azimuth),
