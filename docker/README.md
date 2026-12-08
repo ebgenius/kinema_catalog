@@ -59,6 +59,11 @@ where it's needed:
   whose limit allows no effort or no speed gets some of each. ABB's joints say
   `effort="0"`, which would leave them hanging wherever gravity put them.
 
+Gazebo's camera then moves to frame the robot from the front right and a little
+above. Gazebo's own start view is 6 m back and 6 m up, where most robots are a speck.
+`gz_description.py` works out the distance from the size of the robot's links at
+their zero pose.
+
 An arm starts with physics running, because it is fixed to the world and its joints
 are held, so the sliders work at once. Anything else starts paused at 0.6 m, because
 nothing fixes it to the world. Press Play and it drops, with its joints held where

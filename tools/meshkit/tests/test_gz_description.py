@@ -95,7 +95,7 @@ def test_the_script_writes_the_copy_and_names_what_it_changed(tmp_path):
     before = source.read_bytes()
     done = subprocess.run([sys.executable, str(SCRIPT), str(source), str(copy)],
                           capture_output=True, text=True, check=True)
-    assert done.stdout.splitlines() == [f"mass link_{i}" for i in range(1, 7)]
+    assert done.stdout.splitlines()[1:] == [f"mass link_{i}" for i in range(1, 7)]
     written = ET.parse(copy).getroot()
     with_mass = {link.get("name") for link in written.findall("link")
                  if link.find("inertial") is not None}
@@ -176,7 +176,7 @@ def test_the_flags_are_reported_one_line_each(tmp_path):
     done = subprocess.run([sys.executable, str(SCRIPT), str(source), str(copy),
                            "--fix-base", "--controllers"],
                           capture_output=True, text=True, check=True)
-    assert done.stdout.splitlines() == [
+    assert done.stdout.splitlines()[1:] == [
         "mass base_link", "mass link_1", "mass link_2", "fixed base_link",
         "joint joint_1", "joint joint_2", "limit joint_1", "limit joint_2"]
 
@@ -205,3 +205,54 @@ def test_only_a_position_that_changed_is_sent_again():
     assert gz_joint_relay.changed(last, ["a", "b"], [0.0, 1.0]) == {"a": 0.0, "b": 1.0}
     assert gz_joint_relay.changed(last, ["a", "b"], [0.0, 1.0]) == {}
     assert gz_joint_relay.changed(last, ["a", "b"], [0.5, 1.0]) == {"a": 0.5}
+
+
+# ------------------------------------------------------------- camera
+
+def _forward(q):
+    """The camera's +X axis, where Gazebo's camera looks, rotated by ``q``."""
+    x, y, z, w = q
+    return [1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)]
+
+
+def tall(height: float) -> ET.Element:
+    robot = urdf(("j", "revolute", "base", "top"))
+    ET.SubElement(robot.find("joint"), "origin", xyz=f"0 0 {height}", rpy="0 0 0")
+    return robot
+
+
+def test_link_origins_follow_the_joint_origins_at_zero():
+    robot = urdf(("a", "revolute", "base", "l1"), ("b", "revolute", "l1", "l2"))
+    joints = robot.findall("joint")
+    ET.SubElement(joints[0], "origin", xyz="0 0 1", rpy="0 1.5707963 0")
+    ET.SubElement(joints[1], "origin", xyz="0 0 1", rpy="0 0 0")
+    origins = gz_description.link_origins(robot)
+    assert origins["base"] == (0.0, 0.0, 0.0)
+    assert origins["l1"] == (0.0, 0.0, 1.0)
+    # l1 is pitched 90 degrees, so its +Z is the world's +X.
+    assert [round(v, 6) for v in origins["l2"]] == [1.0, 0.0, 1.0]
+
+
+def test_the_camera_looks_at_the_robot_from_the_front_right_and_above():
+    eye, q = gz_description.camera(tall(2.0))
+    assert eye[0] > 0 and eye[1] < 0 and eye[2] > 1.0
+    centre_z = (0.0 + 2.0 + gz_description.CAMERA_MARGIN) / 2
+    towards = [0 - eye[0], 0 - eye[1], centre_z - eye[2]]
+    length = sum(v * v for v in towards) ** 0.5
+    forward = _forward(q)
+    assert sum(a * b / length for a, b in zip(forward, towards)) > 0.9999
+
+
+def test_a_bigger_robot_is_seen_from_further_away():
+    near, _ = gz_description.camera(tall(0.3))
+    far, _ = gz_description.camera(tall(2.5))
+    assert sum(v * v for v in far) > sum(v * v for v in near)
+
+
+def test_the_camera_pose_is_reported_first(tmp_path):
+    source, copy = tmp_path / "robot.urdf", tmp_path / "robot_gz.urdf"
+    ET.ElementTree(tall(1.0)).write(source)
+    done = subprocess.run([sys.executable, str(SCRIPT), str(source), str(copy)],
+                          capture_output=True, text=True, check=True)
+    first = done.stdout.splitlines()[0].split()
+    assert first[0] == "camera" and len(first) == 8

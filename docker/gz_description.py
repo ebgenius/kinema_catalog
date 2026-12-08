@@ -37,13 +37,20 @@ bridges the Joint State Publisher's sliders to. Gazebo holds a joint to its
 such as ABB's ``effort="0"``, gets some of each; otherwise nothing could move
 it and it would hang as gravity left it.
 
-Prints what it changed on stdout, one line each: ``mass <link>``,
+**A starting camera (always).** Gazebo's own start view is 6 m back and 6 m
+up, where most robots are a speck. The first line printed is
+``camera x y z qx qy qz qw``: a pose that shows the whole robot standing at the
+origin, seen from the front right and a little above, its size taken from its
+links' origins at zero. The launcher moves Gazebo's camera there.
+
+Then it prints what it changed, one line each: ``mass <link>``,
 ``fixed <root>``, ``joint <name>`` and ``limit <joint>``. Exits 2 when it cannot read its input.
 Standard library only, as it runs in the ROS container.
 """
 
 from __future__ import annotations
 
+import math
 import sys
 import xml.etree.ElementTree as ET
 
@@ -56,6 +63,14 @@ KEEPS_JOINT = ("preserveFixedJoint", "disableFixedJointLumping")
 #: or no speed (rad/s or m/s): enough to move any default-mass link briskly.
 EFFORT = 10000.0
 VELOCITY = 2.0
+#: The starting camera (``camera``): seen from the front right (degrees from
+#: +X, towards -Y) and a little above, through Gazebo's 60 degree lens, with the
+#: robot's box, grown by the margin (m), filling about 1/FILL of the view.
+CAMERA_AZIMUTH = -40.0
+CAMERA_ELEVATION = 22.0
+CAMERA_FOV = math.radians(60.0)
+CAMERA_FILL = 0.9
+CAMERA_MARGIN = 0.3
 #: Joints that move, and so get a controller.
 MOVING = ("revolute", "continuous", "prismatic")
 #: The joint --fix-base adds, from the world to the root.
@@ -190,6 +205,79 @@ def add_controllers(robot: ET.Element) -> tuple[list[str], list[str]]:
     return names, freed
 
 
+def _rpy_matrix(roll: float, pitch: float, yaw: float) -> list[list[float]]:
+    cr, sr, cp, sp = math.cos(roll), math.sin(roll), math.cos(pitch), math.sin(pitch)
+    cy, sy = math.cos(yaw), math.sin(yaw)
+    return [[cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+            [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+            [-sp, cp * sr, cp * cr]]
+
+
+def _floats(text: str | None, count: int = 3) -> list[float]:
+    try:
+        values = [float(v) for v in (text or "").split()]
+    except ValueError:
+        values = []
+    return values if len(values) == count else [0.0] * count
+
+
+def link_origins(robot: ET.Element) -> dict[str, tuple[float, float, float]]:
+    """Each link's origin in the root's frame, every joint at zero."""
+    below: dict[str, list[ET.Element]] = {}
+    for joint, _, parent, _ in _joints(robot):
+        below.setdefault(parent, []).append(joint)
+    placed: dict[str, tuple[float, float, float]] = {}
+
+    def walk(link: str, position: list[float], rotation: list[list[float]]) -> None:
+        if link in placed:
+            return
+        placed[link] = tuple(position)
+        for joint in below.get(link, []):
+            origin = joint.find("origin")
+            xyz = _floats(origin.get("xyz") if origin is not None else None)
+            rpy = _floats(origin.get("rpy") if origin is not None else None)
+            step = [sum(rotation[r][c] * xyz[c] for c in range(3)) for r in range(3)]
+            turn = _rpy_matrix(*rpy)
+            child_rotation = [[sum(rotation[r][k] * turn[k][c] for k in range(3))
+                               for c in range(3)] for r in range(3)]
+            walk(joint.find("child").get("link"),
+                 [position[i] + step[i] for i in range(3)], child_rotation)
+
+    identity = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+    for top in roots(robot):
+        walk(top, [0.0, 0.0, 0.0], identity)
+    return placed
+
+
+def camera(robot: ET.Element) -> tuple[list[float], list[float]]:
+    """A camera pose that shows the whole robot, standing at the origin.
+
+    The robot's size comes from its links' origins at zero, so meshes are not
+    read; ``CAMERA_MARGIN`` covers what they add around them. The camera looks
+    from the front right and a little above (``CAMERA_AZIMUTH``,
+    ``CAMERA_ELEVATION``), far enough that the robot fills about half the view.
+    Returns ``(x, y, z)`` and the quaternion ``(x, y, z, w)``."""
+    points = list(link_origins(robot).values()) or [(0.0, 0.0, 0.0)]
+    low = [min(p[i] for p in points) - CAMERA_MARGIN for i in range(3)]
+    high = [max(p[i] for p in points) + CAMERA_MARGIN for i in range(3)]
+    low[2] = max(low[2], 0.0)
+    centre = [(a + b) / 2 for a, b in zip(low, high)]
+    size = max(b - a for a, b in zip(low, high))
+    distance = size / (2 * math.tan(CAMERA_FOV / 2)) * CAMERA_FILL
+    azimuth, elevation = math.radians(CAMERA_AZIMUTH), math.radians(CAMERA_ELEVATION)
+    eye = [centre[0] + distance * math.cos(elevation) * math.cos(azimuth),
+           centre[1] + distance * math.cos(elevation) * math.sin(azimuth),
+           centre[2] + distance * math.sin(elevation)]
+    # Gazebo's camera looks along its +X with +Z up; a positive pitch looks down.
+    yaw = azimuth + math.pi
+    pitch = elevation
+    quaternion = [-math.sin(yaw / 2) * math.sin(pitch / 2),
+                  math.cos(yaw / 2) * math.sin(pitch / 2),
+                  math.sin(yaw / 2) * math.cos(pitch / 2),
+                  math.cos(yaw / 2) * math.cos(pitch / 2)]
+    return [round(v, 4) for v in eye], [round(v, 6) for v in quaternion]
+
+
 def main(argv: list[str]) -> int:
     args = [a for a in argv[1:] if not a.startswith("--")]
     flags = {a for a in argv[1:] if a.startswith("--")}
@@ -204,7 +292,8 @@ def main(argv: list[str]) -> int:
         return 2
     robot = tree.getroot()
     links = {link.get("name"): link for link in robot.findall("link")}
-    said = []
+    eye, quaternion = camera(robot)
+    said = ["camera " + " ".join(f"{v:g}" for v in eye + quaternion)]
     for name in massless_heads(robot):
         give_inertia(links[name])
         said.append(f"mass {name}")

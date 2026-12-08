@@ -274,6 +274,28 @@ view_rviz() {
   rviz2 -d "$cfg"
 }
 
+# Point Gazebo's camera at the robot: from the front right, a little above, far
+# enough to show it whole (gz_description.py works out where). Gazebo's own
+# start is 6 m back on -X and 6 m up, where most robots are a speck. The GUI
+# comes up after the server, so this waits for its camera service, up to 30 s,
+# and gives up quietly: the view is a convenience. Fortress (ign) has no gz.
+aim_camera() {
+  local pose="$1" lift="$2" x y z qx qy qz qw i
+  command -v gz >/dev/null 2>&1 || return 0
+  read -r x y z qx qy qz qw <<< "$pose"
+  [ -n "${qw:-}" ] || return 0
+  z=$(python3 -c "print($z + $lift)")
+  for i in $(seq 1 30); do
+    if gz service -l 2>/dev/null | grep -q '^/gui/move_to/pose$'; then
+      gz service -s /gui/move_to/pose --reqtype gz.msgs.GUICamera --reptype gz.msgs.Boolean \
+        --timeout 3000 --req "pose: {position: {x: $x, y: $y, z: $z},
+          orientation: {x: $qx, y: $qy, z: $qz, w: $qw}}" >/dev/null 2>&1
+      return 0
+    fi
+    sleep 1
+  done
+}
+
 view_gz() {
   local urdf="$1"
   command -v gz >/dev/null 2>&1 || command -v ign >/dev/null 2>&1 \
@@ -309,7 +331,7 @@ view_gz() {
   # An arm fixed to the world, its joints held by their controllers, stays put
   # with physics running, so it starts running and the sliders move it at once.
   # Anything else starts paused: nothing fixes it to the world, so once physics
-  # runs it drops from its spawn height and folds up. Paused, it holds its pose.
+  # runs it drops from its spawn height. Paused, it holds its pose.
   if [ "$fixed" = 1 ]; then gz_args="-r empty.sdf"; fi
   info "starting Gazebo ($launch)"
   ros2 launch ros_gz_sim "$launch" gz_args:="$gz_args" >/tmp/gz.log 2>&1 &
@@ -326,6 +348,7 @@ view_gz() {
   info "spawning $KINEMA_ROBOT"
   ros2 run ros_gz_sim create -file "$gz_urdf" -name "$KINEMA_ROBOT" -z "$z" \
     || die "spawn failed: see /tmp/gz.log"
+  aim_camera "$(sed -n 's/^camera //p' <<< "$report")" "$z" &
 
   if [ -n "$joints" ]; then
     # The sliders publish /joint_states; the relay turns each joint's position
