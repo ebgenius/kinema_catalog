@@ -762,6 +762,142 @@
       "mesh_base": null
     },
     {
+      "id": "a0509_dual",
+      "name": "Doosan Robotics A0509, two arms on a Clearpath Ridgeback",
+      "kind": "robot",
+      "category": "mobile_manipulator",
+      "family": "doosan",
+      "maker": "Doosan Robotics",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "doosan-robot2",
+      "entry": "src/doosan-robot2/dsr_description2/xacro/a0509_dual.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "m1013_dual",
+      "name": "Doosan Robotics M1013, two arms on a Clearpath Ridgeback",
+      "kind": "robot",
+      "category": "mobile_manipulator",
+      "family": "doosan",
+      "maker": "Doosan Robotics",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "doosan-robot2",
+      "entry": "src/doosan-robot2/dsr_description2/xacro/m1013_dual.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "m1509_dual",
+      "name": "Doosan Robotics M1509, two arms on a Clearpath Ridgeback",
+      "kind": "robot",
+      "category": "mobile_manipulator",
+      "family": "doosan",
+      "maker": "Doosan Robotics",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "doosan-robot2",
+      "entry": "src/doosan-robot2/dsr_description2/xacro/m1509_dual.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "m1013_mobile",
+      "name": "Doosan Robotics M1013 on a Clearpath Boxer",
+      "kind": "robot",
+      "category": "mobile_manipulator",
+      "family": "doosan",
+      "maker": "Doosan Robotics",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "doosan-robot2",
+      "entry": "src/doosan-robot2/dsr_description2/xacro/m1013_mobile.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "m1013_dual_mobile",
+      "name": "Doosan Robotics M1013, two arms on a Clearpath Boxer",
+      "kind": "robot",
+      "category": "mobile_manipulator",
+      "family": "doosan",
+      "maker": "Doosan Robotics",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "doosan-robot2",
+      "entry": "src/doosan-robot2/dsr_description2/xacro/m1013_dual_mobile.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "r100_a0509",
+      "name": "Doosan Robotics A0509 on a Clearpath Ridgeback",
+      "kind": "robot",
+      "category": "mobile_manipulator",
+      "family": "doosan",
+      "maker": "Doosan Robotics",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "doosan-robot2",
+      "entry": "src/doosan-robot2/dsr_description2/xacro/r100_a0509.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "r100_m1013",
+      "name": "Doosan Robotics M1013 on a Clearpath Ridgeback",
+      "kind": "robot",
+      "category": "mobile_manipulator",
+      "family": "doosan",
+      "maker": "Doosan Robotics",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "doosan-robot2",
+      "entry": "src/doosan-robot2/dsr_description2/xacro/r100_m1013.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "r100_m1509",
+      "name": "Doosan Robotics M1509 on a Clearpath Ridgeback",
+      "kind": "robot",
+      "category": "mobile_manipulator",
+      "family": "doosan",
+      "maker": "Doosan Robotics",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "doosan-robot2",
+      "entry": "src/doosan-robot2/dsr_description2/xacro/r100_m1509.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
       "id": "cr_50f_16b",
       "name": "FANUC CR-35iB (CR/50F-16B)",
       "kind": "robot",
@@ -2879,6 +3015,21 @@
       "mesh_base": "src/SO-ARM100/Simulation/SO101"
     },
     {
+      "id": "so101_leader",
+      "name": "Standard Open Arm SO-101 leader",
+      "kind": "robot",
+      "category": "arm",
+      "family": "so_arm",
+      "maker": "The Robot Studio",
+      "tags": [],
+      "licence": "Apache-2.0",
+      "submodule": "SO-ARM100",
+      "entry": "src/SO-ARM100/Simulation/SO101/so101_leader_new_calib.urdf",
+      "format": "urdf",
+      "args": {},
+      "mesh_base": "src/SO-ARM100/Simulation/SO101"
+    },
+    {
       "id": "xarm5",
       "name": "UFACTORY xArm 5",
       "kind": "robot",
@@ -3128,6 +3279,70 @@
       "args": {
         "DEBUG": "false"
       },
+      "mesh_base": null
+    },
+    {
+      "id": "a2",
+      "name": "Unitree A2",
+      "kind": "robot",
+      "category": "quadruped",
+      "family": "unitree",
+      "maker": "Unitree Robotics",
+      "tags": [],
+      "licence": "BSD-3-Clause",
+      "submodule": "unitree_ros",
+      "entry": "src/unitree_ros/robots/a2_description/urdf/a2.urdf",
+      "format": "urdf",
+      "args": {},
+      "mesh_base": "src/unitree_ros/robots/a2_description/urdf"
+    },
+    {
+      "id": "as2",
+      "name": "Unitree AS2",
+      "kind": "robot",
+      "category": "quadruped",
+      "family": "unitree",
+      "maker": "Unitree Robotics",
+      "tags": [],
+      "licence": "BSD-3-Clause",
+      "submodule": "unitree_ros",
+      "entry": "src/unitree_ros/robots/as2_description/urdf/as2.urdf",
+      "format": "urdf",
+      "args": {},
+      "mesh_base": "src/unitree_ros/robots/as2_description/urdf"
+    },
+    {
+      "id": "as2w",
+      "name": "Unitree AS2-W",
+      "kind": "robot",
+      "category": "quadruped",
+      "family": "unitree",
+      "maker": "Unitree Robotics",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "unitree_ros",
+      "entry": "src/unitree_ros/robots/as2w_description/as2w.urdf",
+      "format": "urdf",
+      "args": {},
+      "mesh_base": "src/unitree_ros/robots/as2w_description"
+    },
+    {
+      "id": "go2w",
+      "name": "Unitree Go2-W",
+      "kind": "robot",
+      "category": "quadruped",
+      "family": "unitree",
+      "maker": "Unitree Robotics",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "unitree_ros",
+      "entry": "src/unitree_ros/robots/go2w_description/urdf/go2w_description.urdf",
+      "format": "urdf",
+      "args": {},
       "mesh_base": null
     },
     {
@@ -4192,6 +4407,38 @@
       "licence_note": "as each package.xml states it; the repository has no licence text",
       "submodule": "motoman_ros2_support_packages",
       "entry": "src/motoman_ros2_support_packages/motoman_up50n_support/urdf/up50n_35.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "sda10f",
+      "name": "Yaskawa Motoman SDA10F",
+      "kind": "robot",
+      "category": "dual_arm",
+      "family": "yaskawa",
+      "maker": "Yaskawa",
+      "tags": [],
+      "licence": "BSD-3-Clause",
+      "licence_note": "as each package.xml states it; the repository has no licence text",
+      "submodule": "motoman_ros2_support_packages",
+      "entry": "src/motoman_ros2_support_packages/motoman_sda10f_support/urdf/sda10f.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "csda10f",
+      "name": "Yaskawa Motoman CSDA10F",
+      "kind": "robot",
+      "category": "dual_arm",
+      "family": "yaskawa",
+      "maker": "Yaskawa",
+      "tags": [],
+      "licence": "BSD-3-Clause",
+      "licence_note": "as each package.xml states it; the repository has no licence text",
+      "submodule": "motoman_ros2_support_packages",
+      "entry": "src/motoman_ros2_support_packages/motoman_sda10f_support/urdf/csda10f.xacro",
       "format": "xacro",
       "args": {},
       "mesh_base": null

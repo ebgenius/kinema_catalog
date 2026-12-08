@@ -1,8 +1,7 @@
 # Yaskawa. Hand-edited; `meshkit index` builds catalog.json from these files.
 # From Yaskawa's own repository, Yaskawa-Global/motoman_ros2_support_packages.
-# Left out: the SDA10F and CSDA10F dual arms, which wait for #34's categories;
-# the MotoPos D500 and MH1655 positioners, which are not arms; and the GP165R
-# 'equipped' variant beside the plain GP165R.
+# Left out, for now (#62): the MotoPos D500 and MH1655 positioners, which are not
+# arms, and the GP165R 'equipped' variant beside the plain GP165R.
 family: yaskawa
 maker: Yaskawa
 entries:
@@ -333,5 +332,19 @@ entries:
     category: arm
     submodule: motoman_ros2_support_packages
     entry: src/motoman_ros2_support_packages/motoman_up50n_support/urdf/up50n_35.xacro
+    licence: BSD-3-Clause
+    licence_note: as each package.xml states it; the repository has no licence text
+  - id: sda10f
+    name: Yaskawa Motoman SDA10F
+    category: dual_arm
+    submodule: motoman_ros2_support_packages
+    entry: src/motoman_ros2_support_packages/motoman_sda10f_support/urdf/sda10f.xacro
+    licence: BSD-3-Clause
+    licence_note: as each package.xml states it; the repository has no licence text
+  - id: csda10f
+    name: Yaskawa Motoman CSDA10F
+    category: dual_arm
+    submodule: motoman_ros2_support_packages
+    entry: src/motoman_ros2_support_packages/motoman_sda10f_support/urdf/csda10f.xacro
     licence: BSD-3-Clause
     licence_note: as each package.xml states it; the repository has no licence text

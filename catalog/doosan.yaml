@@ -1,6 +1,8 @@
 # Doosan Robotics. Hand-edited; `meshkit index` builds catalog.json from these files.
-# The single arms. The dual-arm and R100 mobile variants wait for the kind and
-# category labels (#34), which give them a category of their own.
+# The single arms; then the arms on a mobile base, one or two of them: on a
+# Clearpath Ridgeback (Doosan's files call it the R100), or on a Clearpath Boxer.
+# The *_dual files are the two-arm Ridgeback ones; r100_*_dual only define their
+# macros and render nothing.
 family: doosan
 maker: Doosan Robotics
 entries:
@@ -63,4 +65,60 @@ entries:
     category: arm
     submodule: doosan-robot2
     entry: src/doosan-robot2/dsr_description2/xacro/p3020.urdf.xacro
+    licence: Apache-2.0
+  - id: a0509_dual
+    name: Doosan Robotics A0509, two arms on a Clearpath Ridgeback
+    category: mobile_manipulator
+    tags: [wheeled]
+    submodule: doosan-robot2
+    entry: src/doosan-robot2/dsr_description2/xacro/a0509_dual.urdf.xacro
+    licence: Apache-2.0
+  - id: m1013_dual
+    name: Doosan Robotics M1013, two arms on a Clearpath Ridgeback
+    category: mobile_manipulator
+    tags: [wheeled]
+    submodule: doosan-robot2
+    entry: src/doosan-robot2/dsr_description2/xacro/m1013_dual.urdf.xacro
+    licence: Apache-2.0
+  - id: m1509_dual
+    name: Doosan Robotics M1509, two arms on a Clearpath Ridgeback
+    category: mobile_manipulator
+    tags: [wheeled]
+    submodule: doosan-robot2
+    entry: src/doosan-robot2/dsr_description2/xacro/m1509_dual.urdf.xacro
+    licence: Apache-2.0
+  - id: m1013_mobile
+    name: Doosan Robotics M1013 on a Clearpath Boxer
+    category: mobile_manipulator
+    tags: [wheeled]
+    submodule: doosan-robot2
+    entry: src/doosan-robot2/dsr_description2/xacro/m1013_mobile.urdf.xacro
+    licence: Apache-2.0
+  - id: m1013_dual_mobile
+    name: Doosan Robotics M1013, two arms on a Clearpath Boxer
+    category: mobile_manipulator
+    tags: [wheeled]
+    submodule: doosan-robot2
+    entry: src/doosan-robot2/dsr_description2/xacro/m1013_dual_mobile.urdf.xacro
+    licence: Apache-2.0
+  - id: r100_a0509
+    name: Doosan Robotics A0509 on a Clearpath Ridgeback
+    category: mobile_manipulator
+    tags: [wheeled]
+    submodule: doosan-robot2
+    entry: src/doosan-robot2/dsr_description2/xacro/r100_a0509.urdf.xacro
+    licence: Apache-2.0
+  - id: r100_m1013
+    name: Doosan Robotics M1013 on a Clearpath Ridgeback
+    category: mobile_manipulator
+    tags: [wheeled]
+    submodule: doosan-robot2
+    entry: src/doosan-robot2/dsr_description2/xacro/r100_m1013.urdf.xacro
+    licence: Apache-2.0
+  - id: r100_m1509
+    name: Doosan Robotics M1509 on a Clearpath Ridgeback
+    category: mobile_manipulator
+    tags: [wheeled]
+    submodule: doosan-robot2
+    entry: src/doosan-robot2/dsr_description2/xacro/r100_m1509.urdf.xacro
     licence: Apache-2.0

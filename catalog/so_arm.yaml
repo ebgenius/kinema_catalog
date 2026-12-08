@@ -16,3 +16,10 @@ entries:
     entry: src/SO-ARM100/Simulation/SO101/so101_new_calib.urdf
     mesh_base: src/SO-ARM100/Simulation/SO101
     licence: Apache-2.0
+  - id: so101_leader
+    name: Standard Open Arm SO-101 leader
+    category: arm
+    submodule: SO-ARM100
+    entry: src/SO-ARM100/Simulation/SO101/so101_leader_new_calib.urdf
+    mesh_base: src/SO-ARM100/Simulation/SO101
+    licence: Apache-2.0
