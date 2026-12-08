@@ -2008,6 +2008,59 @@
       "mesh_base": null
     },
     {
+      "id": "franka_hand",
+      "name": "Franka Hand",
+      "kind": "end_effector",
+      "family": "franka",
+      "maker": "Franka Robotics",
+      "tags": [
+        "gripper",
+        "parallel"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "franka_description",
+      "entry": "src/franka_description/end_effectors/franka_hand/franka_hand.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "franka_hand_black",
+      "name": "Franka Hand, black",
+      "kind": "end_effector",
+      "family": "franka",
+      "maker": "Franka Robotics",
+      "tags": [
+        "gripper",
+        "parallel"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "franka_description",
+      "entry": "src/franka_description/end_effectors/franka_hand/franka_hand.urdf.xacro",
+      "format": "xacro",
+      "args": {
+        "ee_color": "black"
+      },
+      "mesh_base": null
+    },
+    {
+      "id": "franka_cobot_pump",
+      "name": "Franka Cobot Pump",
+      "kind": "end_effector",
+      "family": "franka",
+      "maker": "Franka Robotics",
+      "tags": [
+        "gripper",
+        "vacuum"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "franka_description",
+      "entry": "src/franka_description/end_effectors/cobot_pump/cobot_pump.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
       "id": "px100",
       "name": "Interbotix PincherX 100",
       "kind": "robot",
@@ -2904,6 +2957,82 @@
       "mesh_base": null
     },
     {
+      "id": "robotiq_2f_85",
+      "name": "Robotiq 2F-85",
+      "kind": "end_effector",
+      "family": "robotiq",
+      "maker": "Robotiq",
+      "tags": [
+        "gripper",
+        "parallel"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "robotiq-ros",
+      "entry": "src/robotiq-ros/grippers/robotiq_description/urdf/robotiq_gripper.urdf.xacro",
+      "format": "xacro",
+      "args": {
+        "gripper_model": "2f_85"
+      },
+      "mesh_base": null
+    },
+    {
+      "id": "robotiq_2f_140",
+      "name": "Robotiq 2F-140",
+      "kind": "end_effector",
+      "family": "robotiq",
+      "maker": "Robotiq",
+      "tags": [
+        "gripper",
+        "parallel"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "robotiq-ros",
+      "entry": "src/robotiq-ros/grippers/robotiq_description/urdf/robotiq_gripper.urdf.xacro",
+      "format": "xacro",
+      "args": {
+        "gripper_model": "2f_140"
+      },
+      "mesh_base": null
+    },
+    {
+      "id": "robotiq_hand_e",
+      "name": "Robotiq Hand-E",
+      "kind": "end_effector",
+      "family": "robotiq",
+      "maker": "Robotiq",
+      "tags": [
+        "gripper",
+        "parallel"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "robotiq-ros",
+      "entry": "src/robotiq-ros/grippers/robotiq_description/urdf/robotiq_gripper.urdf.xacro",
+      "format": "xacro",
+      "args": {
+        "gripper_model": "hand_e"
+      },
+      "mesh_base": null
+    },
+    {
+      "id": "robotiq_hand_e_c10",
+      "name": "Robotiq Hand-E C10",
+      "kind": "end_effector",
+      "family": "robotiq",
+      "maker": "Robotiq",
+      "tags": [
+        "gripper",
+        "parallel"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "robotiq-ros",
+      "entry": "src/robotiq-ros/grippers/robotiq_description/urdf/robotiq_gripper.urdf.xacro",
+      "format": "xacro",
+      "args": {
+        "gripper_model": "hand_e_c10"
+      },
+      "mesh_base": null
+    },
+    {
       "id": "omx",
       "name": "ROBOTIS OpenMANIPULATOR-X",
       "kind": "robot",
@@ -2981,6 +3110,88 @@
       "submodule": "turtlebot3",
       "entry": "src/turtlebot3/turtlebot3_description/urdf/turtlebot3_waffle_pi.urdf",
       "format": "urdf",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "schunk_egp",
+      "name": "SCHUNK EGP",
+      "kind": "end_effector",
+      "family": "schunk",
+      "maker": "SCHUNK",
+      "tags": [
+        "gripper",
+        "parallel"
+      ],
+      "licence": "GPL-3.0-or-later",
+      "submodule": "schunk_description",
+      "entry": "src/schunk_description/egp_description/urdf/egp.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "schunk_egu_50",
+      "name": "SCHUNK EGU 50",
+      "kind": "end_effector",
+      "family": "schunk",
+      "maker": "SCHUNK",
+      "tags": [
+        "gripper",
+        "parallel"
+      ],
+      "licence": "GPL-3.0-or-later",
+      "submodule": "schunk_description",
+      "entry": "src/schunk_description/egu_description/urdf/egu_50.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "schunk_pzn_plus",
+      "name": "SCHUNK PZN-plus",
+      "kind": "end_effector",
+      "family": "schunk",
+      "maker": "SCHUNK",
+      "tags": [
+        "gripper"
+      ],
+      "licence": "GPL-3.0-or-later",
+      "submodule": "schunk_description",
+      "entry": "src/schunk_description/pzn_plus_description/urdf/pzn_plus.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "schunk_pzv_64",
+      "name": "SCHUNK PZV 64",
+      "kind": "end_effector",
+      "family": "schunk",
+      "maker": "SCHUNK",
+      "tags": [
+        "gripper"
+      ],
+      "licence": "GPL-3.0-or-later",
+      "submodule": "schunk_description",
+      "entry": "src/schunk_description/pzv_64_description/urdf/pzv_64.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "schunk_svh",
+      "name": "SCHUNK SVH five-finger hand",
+      "kind": "hand",
+      "family": "schunk",
+      "maker": "SCHUNK",
+      "tags": [
+        "dexterous"
+      ],
+      "licence": "GPL-3.0-or-later",
+      "submodule": "schunk_svh_ros_driver",
+      "entry": "src/schunk_svh_ros_driver/schunk_svh_description/urdf/svh-standalone.urdf.xacro",
+      "format": "xacro",
       "args": {},
       "mesh_base": null
     },
@@ -3344,6 +3555,135 @@
       "format": "urdf",
       "args": {},
       "mesh_base": null
+    },
+    {
+      "id": "dex1_1",
+      "name": "Unitree Dex1-1 gripper",
+      "kind": "end_effector",
+      "family": "unitree",
+      "maker": "Unitree Robotics",
+      "tags": [
+        "gripper",
+        "parallel"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "unitree_ros",
+      "entry": "src/unitree_ros/robots/dexterous_hand_description/dex1_1/dex1_1.urdf",
+      "format": "urdf",
+      "args": {},
+      "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex1_1"
+    },
+    {
+      "id": "dex2_5_left",
+      "name": "Unitree Dex2-5 hand, left",
+      "kind": "hand",
+      "family": "unitree",
+      "maker": "Unitree Robotics",
+      "tags": [
+        "dexterous"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "unitree_ros",
+      "entry": "src/unitree_ros/robots/dexterous_hand_description/dex2_5/Left_Hand.urdf",
+      "format": "urdf",
+      "args": {},
+      "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex2_5"
+    },
+    {
+      "id": "dex2_5_right",
+      "name": "Unitree Dex2-5 hand, right",
+      "kind": "hand",
+      "family": "unitree",
+      "maker": "Unitree Robotics",
+      "tags": [
+        "dexterous"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "unitree_ros",
+      "entry": "src/unitree_ros/robots/dexterous_hand_description/dex2_5/Right_Hand.urdf",
+      "format": "urdf",
+      "args": {},
+      "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex2_5"
+    },
+    {
+      "id": "dex3_1_left",
+      "name": "Unitree Dex3-1 hand, left",
+      "kind": "hand",
+      "family": "unitree",
+      "maker": "Unitree Robotics",
+      "tags": [
+        "dexterous"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "unitree_ros",
+      "entry": "src/unitree_ros/robots/dexterous_hand_description/dex3_1/dex3_1_l.urdf",
+      "format": "urdf",
+      "args": {},
+      "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex3_1"
+    },
+    {
+      "id": "dex3_1_right",
+      "name": "Unitree Dex3-1 hand, right",
+      "kind": "hand",
+      "family": "unitree",
+      "maker": "Unitree Robotics",
+      "tags": [
+        "dexterous"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "unitree_ros",
+      "entry": "src/unitree_ros/robots/dexterous_hand_description/dex3_1/dex3_1_r.urdf",
+      "format": "urdf",
+      "args": {},
+      "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex3_1"
+    },
+    {
+      "id": "dex5_1_left",
+      "name": "Unitree Dex5-1 hand, left",
+      "kind": "hand",
+      "family": "unitree",
+      "maker": "Unitree Robotics",
+      "tags": [
+        "dexterous"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "unitree_ros",
+      "entry": "src/unitree_ros/robots/dexterous_hand_description/dex5_1/Dex5-URDF-L/Dex5-URDF-L.urdf",
+      "format": "urdf",
+      "args": {},
+      "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex5_1/Dex5-URDF-L"
+    },
+    {
+      "id": "dex5_1_right",
+      "name": "Unitree Dex5-1 hand, right",
+      "kind": "hand",
+      "family": "unitree",
+      "maker": "Unitree Robotics",
+      "tags": [
+        "dexterous"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "unitree_ros",
+      "entry": "src/unitree_ros/robots/dexterous_hand_description/dex5_1/Dex5-URDF-R/Dex5-URDF-R.urdf",
+      "format": "urdf",
+      "args": {},
+      "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex5_1/Dex5-URDF-R"
+    },
+    {
+      "id": "dex5_s",
+      "name": "Unitree Dex5-S hand",
+      "kind": "hand",
+      "family": "unitree",
+      "maker": "Unitree Robotics",
+      "tags": [
+        "dexterous"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "unitree_ros",
+      "entry": "src/unitree_ros/robots/dexterous_hand_description/dex5_s/dex5s.urdf",
+      "format": "urdf",
+      "args": {},
+      "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex5_s"
     },
     {
       "id": "ur3",

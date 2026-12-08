@@ -1,0 +1,43 @@
+# SCHUNK. Hand-edited; `meshkit index` builds catalog.json from these files.
+# The grippers from SCHUNK-SE-Co-KG/schunk_description, which has only a ros1
+# branch: plain xacro, so it flattens on ROS 2 as it is, but each gripper's
+# fingers are on fixed joints. ur_schunk_gripper (a UR arm with a gripper) is
+# step 9's (#27). The SVH hand from SCHUNK-SE-Co-KG/schunk_svh_ros_driver.
+family: schunk
+maker: SCHUNK
+entries:
+  - id: schunk_egp
+    name: SCHUNK EGP
+    kind: end_effector
+    tags: [gripper, parallel]
+    submodule: schunk_description
+    entry: src/schunk_description/egp_description/urdf/egp.urdf.xacro
+    licence: GPL-3.0-or-later
+  - id: schunk_egu_50
+    name: SCHUNK EGU 50
+    kind: end_effector
+    tags: [gripper, parallel]
+    submodule: schunk_description
+    entry: src/schunk_description/egu_description/urdf/egu_50.urdf.xacro
+    licence: GPL-3.0-or-later
+  - id: schunk_pzn_plus
+    name: SCHUNK PZN-plus
+    kind: end_effector
+    tags: [gripper]
+    submodule: schunk_description
+    entry: src/schunk_description/pzn_plus_description/urdf/pzn_plus.urdf.xacro
+    licence: GPL-3.0-or-later
+  - id: schunk_pzv_64
+    name: SCHUNK PZV 64
+    kind: end_effector
+    tags: [gripper]
+    submodule: schunk_description
+    entry: src/schunk_description/pzv_64_description/urdf/pzv_64.urdf.xacro
+    licence: GPL-3.0-or-later
+  - id: schunk_svh
+    name: SCHUNK SVH five-finger hand
+    kind: hand
+    tags: [dexterous]
+    submodule: schunk_svh_ros_driver
+    entry: src/schunk_svh_ros_driver/schunk_svh_description/urdf/svh-standalone.urdf.xacro
+    licence: GPL-3.0-or-later
