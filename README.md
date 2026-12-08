@@ -70,7 +70,8 @@ nothing else.
 ```
 
 `--check` is the one to run after editing a description or swapping meshes: it
-processes every entry in the catalog and tells you which ones stopped resolving.
+processes every entry in the catalog and tells you which ones stopped resolving,
+and which would lose links in Gazebo.
 
 Gazebo opens paused, so the robot holds its spawn pose while you look it over. Press
 Play to run physics: nothing drives the joints, so it then falls and folds up.

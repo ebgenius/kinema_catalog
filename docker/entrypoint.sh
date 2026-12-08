@@ -138,7 +138,11 @@ generate_urdf() {
 # the whole run, so this is cheap enough to use as a CI check on the catalog.
 check_all() {
   local id family sub type path args mesh label pass=0 fail=0 first_ok="" said line
-  local -a failed=() doubted=()
+  local -a failed=() doubted=() massless=()
+  # Gazebo's half of the viewer path, when this image has Gazebo: what the
+  # launcher would spawn, converted to SDF the way Gazebo converts it (#53).
+  local gz_ok=0
+  if command -v gz >/dev/null 2>&1; then gz_ok=1; fi
   while IFS=$'\t' read -r id family sub type path args mesh label; do
     [ -n "$id" ] || continue
     if [ ! -e "$CATALOG/src/$sub/.git" ] && [ -z "$(ls -A "$CATALOG/src/$sub" 2>/dev/null)" ]; then
@@ -156,6 +160,10 @@ check_all() {
       # the rules have honest exceptions. A check that can't run says so.
       said=$(python3 "$CATALOG/docker/label_check.py" "$CATALOG/catalog.json" "$id" \
                "$GEN_DIR/robot.urdf" 2>&1) || said="label not checked: $said"
+      if [ "$gz_ok" = 1 ]; then
+        gz_check "$id"
+        if [ -n "$GZ_SAID" ]; then said="${said:+$said$'\n'}$GZ_SAID"; fi
+      fi
       if [ -n "$said" ]; then
         while IFS= read -r line; do
           printf '  %-14s \033[33mwarn\033[0m  %s\n' "" "$line"
@@ -181,8 +189,14 @@ check_all() {
   fi
 
   printf '\n%d ok, %d failed\n' "$pass" "$fail"
+  if [ "$gz_ok" = 0 ]; then
+    printf 'Gazebo path not checked: no gz in this image\n'
+  elif [ "${#massless[@]}" -gt 0 ]; then
+    printf 'bodies without mass, so Gazebo gets a default (%d): %s\n' \
+      "${#massless[@]}" "${massless[*]}"
+  fi
   if [ "${#doubted[@]}" -gt 0 ]; then
-    printf 'label warnings, to look at: %s\n' "${doubted[*]}"
+    printf 'warnings, to look at: %s\n' "${doubted[*]}"
   fi
   if [ "$fail" -gt 0 ]; then
     printf 'failed: %s\n' "${failed[*]}"
@@ -190,6 +204,28 @@ check_all() {
     return 1
   fi
   return 0
+}
+
+# The description Gazebo would get (gz_inertia.py), converted to SDF as Gazebo
+# converts it. Sets GZ_SAID to a warning when that loses links, which RViz
+# would never show, and adds the entry to massless[] when any of its bodies
+# needed a default inertial. Not through $(...), so massless[] survives.
+gz_check() {
+  local id="$1" gz_urdf="$GEN_DIR/robot_gz.urdf" given err dropped
+  GZ_SAID=""
+  if ! given=$(python3 "$CATALOG/docker/gz_inertia.py" "$GEN_DIR/robot.urdf" "$gz_urdf" 2>&1); then
+    GZ_SAID="gazebo: not checked: $given"; return
+  fi
+  if [ -n "$given" ]; then massless+=("$id"); fi
+  if ! err=$(gz sdf -p "$gz_urdf" 2>&1 >"$GEN_DIR/robot.sdf"); then
+    GZ_SAID="gazebo: does not convert to SDF: $(head -1 <<< "$err")"; return
+  fi
+  if ! grep -q '<link ' "$GEN_DIR/robot.sdf"; then
+    GZ_SAID="gazebo: the model has no links"
+  elif grep -q 'not modeled in sdf\|links ignored' <<< "$err"; then
+    dropped=$(grep -o 'link\[[^]]*\] is not modeled' <<< "$err" | sed 's/link\[\(.*\)\] is not modeled/\1/' | tr '\n' ' ')
+    GZ_SAID="gazebo: links dropped converting to SDF: ${dropped:-see gz sdf -p}"
+  fi
 }
 
 PIDS=()
@@ -263,8 +299,19 @@ view_gz() {
     if ros2 topic list 2>/dev/null | grep -q '/robot_description'; then break; fi
   done
 
+  # Gazebo gets its own copy, with a default inertial on any body that has no
+  # mass: sdformat drops a massless body and everything below it, which left
+  # ABB's IRB 4600 with no links at all (#53). RViz and robot_description keep
+  # the description as written.
+  local gz_urdf="$GEN_DIR/robot_gz.urdf" given
+  given=$(python3 "$CATALOG/docker/gz_inertia.py" "$urdf" "$gz_urdf" 2>&1) \
+    || die "could not prepare the description for Gazebo: $given"
+  if [ -n "$given" ]; then
+    info "no mass on $(wc -l <<< "$given") of its bodies; Gazebo gets 1 kg for each: $(tr '\n' ' ' <<< "$given")"
+  fi
+
   info "spawning $KINEMA_ROBOT"
-  ros2 run ros_gz_sim create -topic robot_description -name "$KINEMA_ROBOT" -z 0.6 \
+  ros2 run ros_gz_sim create -file "$gz_urdf" -name "$KINEMA_ROBOT" -z 0.6 \
     || die "spawn failed — see /tmp/gz.log"
   info "spawned, paused: press Play to run physics. close the Gazebo window to stop"
   wait -n "${PIDS[@]}" 2>/dev/null || true
