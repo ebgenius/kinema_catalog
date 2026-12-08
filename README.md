@@ -51,6 +51,9 @@ Once you have them:
   as an unknown fork. Viewing one of its robots clones it, or run
   `git submodule update --init -- src/<fork>`. Without a GitHub SSH key, use the
   HTTPS form in [Working with the submodules](#working-with-the-submodules).
+  A GLB only shows once the description points at it. Run
+  `uv run --project tools/meshkit meshkit wire --fork <fork>` after convert to change
+  the visual references, then commit that in the fork. See [*wire*](tools/meshkit/README.md#wire).
 
 ## Quick look at any robot
 

@@ -486,13 +486,15 @@ class Scanner:
             yield {"id": entry["id"], "fork": entry["submodule"], "type": entry["format"],
                    "path": entry["entry"], "args": entry["args"]}
 
-    def _render(self, row: dict) -> str:
+    def _render(self, row: dict, includes: list[Path] | None = None) -> str:
         """The robot's URDF, with xacro evaluated.
 
         The package map comes from this scanner's own index, preferring the
         robot's own submodule when two forks ship a package of the same name.
         xacrodoc's package cache is module-global, so it is reset first -- a
         previous robot's packages must not stay resolvable in the next render.
+        ``includes`` receives the files read besides the entry point
+        (``render_xacro``); a plain URDF reads none.
         """
         path = self.root / row["path"]
         if row["type"] != "xacro":
@@ -502,7 +504,7 @@ class Scanner:
         for name, group in self.packages.items():
             same_fork = [p for p in group if p.fork == row["fork"]]
             mapping[name] = str((same_fork or group)[0].root)
-        return render_xacro(path, row["args"], mapping)
+        return render_xacro(path, row["args"], mapping, includes=includes)
 
     def scan_rendered(self) -> None:
         import xml.etree.ElementTree as ET
@@ -538,7 +540,8 @@ class Scanner:
         return Inventory(self.root, self.packages, self.meshes, self.refs)
 
 
-def render_xacro(path: Path, args: dict[str, str], mapping: dict[str, str]) -> str:
+def render_xacro(path: Path, args: dict[str, str], mapping: dict[str, str], *,
+                 includes: list[Path] | None = None) -> str:
     """A xacro file as URDF, evaluated by xacrodoc with ``mapping`` as its packages.
 
     xacrodoc's package cache is module-global, so it is reset first: one
@@ -547,7 +550,11 @@ def render_xacro(path: Path, args: dict[str, str], mapping: dict[str, str]) -> s
     directory, the way a launch file started from the package would. Some
     robots read an argument without declaring it (unitree's DEBUG): their
     launch files pass it, so an undeclared argument is retried as "false".
+
+    ``includes``, when given, receives every file the render read besides
+    ``path`` -- xacro includes and YAML alike -- once each, resolved.
     """
+    import xacro
     from xacrodoc import XacroDoc, packages
 
     packages.reset()
@@ -558,9 +565,15 @@ def render_xacro(path: Path, args: dict[str, str], mapping: dict[str, str]) -> s
     path = Path(path).absolute()
     with contextlib.chdir(path.parent):
         for _ in range(8):
+            # Module-global too, and appended to on every pass of every render.
+            xacro.all_includes.clear()
             try:
                 doc = XacroDoc.from_file(str(path), resolve_packages=True, subargs=args)
-                return doc.to_urdf_string()
+                text = doc.to_urdf_string()
+                if includes is not None:
+                    includes.extend(dict.fromkeys(Path(name).resolve()
+                                                  for name in xacro.all_includes))
+                return text
             except Exception as exc:  # noqa: BLE001 - xacro raises its own types
                 missing = _UNDEFINED_ARG.search(str(exc))
                 if missing is None or missing.group(1) in args:

@@ -22,6 +22,7 @@ uv run meshkit scan                            # which .dae files are visual mes
 uv run meshkit upstream                        # how far each fork is behind upstream
 uv run meshkit audit                           # measure and score every robot, ours and candidates
 uv run meshkit convert --fork franka_description
+uv run meshkit wire --fork franka_description    # point the descriptions at the GLBs
 uv run meshkit edit path/to/link.glb             # colour a GLB; put back only if it verifies
 uv run meshkit verify --fork franka_description  # GLBs coloured by hand, against what meshkit wrote
 ```
@@ -225,7 +226,8 @@ place under that mirror. The source is never modified or
 deleted, and existing `.glb` files are skipped unless you pass `--force` -- but never one
 you coloured, `--force` or not (see *Colouring a GLB*). Every GLB written is recorded in
 a `meshkit.lock.json`: its fork's, as *Colouring a GLB* says where. Pointing the
-descriptions at the new files is a separate step, reviewed as its own PR in each fork.
+descriptions at the new files is a separate step, `wire` (below), reviewed as its own PR
+in each fork.
 A JSON report (default `out/meshkit/convert-<time>.json`) records the Blender version,
 the importer, every measurement and every problem. Blender's log for each batch sits
 next to it. If Blender is still on a batch after an hour, it is stopped, and the meshes
@@ -465,6 +467,62 @@ convert again and colour the new one.
 
 **Material names:** give the same finish the same name across a robot -- `KUKA orange`,
 `black plastic` -- so Kinema can merge them at import.
+
+## wire
+
+```
+uv run meshkit wire --fork spot_description --dry-run   # what it would change, and what not
+uv run meshkit wire --fork spot_description             # every catalog entry of the fork
+uv run meshkit wire --entry ur5e                        # one entry
+uv run meshkit wire --entry ur5e --unwire               # back to the source meshes
+```
+
+`convert` writes the GLBs and leaves the description alone, so RViz, Gazebo and Kinema
+keep loading the `.dae`, `.stl` or `.obj`. `wire` changes the description's visual
+references to `.glb`, in the fork, for the catalog entries you name:
+
+- **Only what the entry uses.** The entry is rendered with its catalog arguments, and xacro
+  reports every file it read: macros, and YAML such as Universal Robots'
+  `visual_parameters.yaml`. Only those files are changed. In them, only a `filename`
+  inside `<visual>`, or a mesh path under a `visual` key in YAML, whose mesh the rendered
+  robot shows. Other variants' files, and every collision, stay as they are.
+- **Only where the GLB is good.** The fork's `meshkit.lock.json` must record the GLB.
+  convert records only what passed the gate. The GLB must also be as recorded (else
+  `verify` it), and its source unchanged since (else convert again). A reference with
+  `${...}` in its path can mean several files, and another variant renders the same
+  text, so it changes only if every file it can mean has a good GLB. A YAML value
+  is read as YAML loads it, `<<` merge keys included, and one an anchor puts in
+  several visuals needs a good GLB in each of their packages.
+- **Only the extension.** `.dae`, `.stl` and `.obj` are four characters, as `.glb` is.
+  Nothing else in the file changes, line endings and encoding included.
+- **Checked after.** Each file is replaced whole; if one cannot be written, those
+  already written are put back. Each entry is then rendered again. If its collision
+  meshes are not exactly what they were, or it no longer renders, every file is put
+  back. An entry that fails part-way writes none of its changes.
+
+It reports each reference it changed, by file and line, and each visual it left, with
+one of these reasons:
+
+- no GLB;
+- a GLB the fork's lock doesn't record (not meshkit's, or it failed the gate), or a
+  lock that can't be read, or that isn't the fork's;
+- a GLB the lock records from another source;
+- a GLB changed since recorded (`verify` it), or a source changed since converted
+  (convert again);
+- for `--unwire`, a GLB whose source is gone or unknown, or GLBs of one reference
+  converted from different formats;
+- an extension a variable decides (xArm's `${mesh_suffix}`);
+- a mesh no reference names in full: built from macro parameters or a property;
+- a YAML value an anchor also puts in a collision, or in a package where it means no
+  file;
+- a reference in a file outside the fork, or one meaning a mesh outside it;
+- a YAML file that can't be read.
+
+`--unwire` points each reference back at the mesh its GLB's lock entry names. Both
+directions are idempotent, and entries that share a macro change it once.
+
+Nothing is committed. Review the change with `git -C src/<fork> diff`, then commit it
+on a `fix/` or `feat/` branch in the fork and open a pull request there.
 
 ## The vendored importer
 
