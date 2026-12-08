@@ -283,8 +283,16 @@ def cmd_wire(args) -> int:
     changed = changed_files(reports)
     if changed and not args.dry_run:
         forks = sorted({r.fork for r in reports if r.changed})
+
+        def here(fork: str) -> str:
+            # From wherever this was run: tools/meshkit, as the README has it, is not the root.
+            try:
+                return Path(os.path.relpath(root / "src" / fork)).as_posix()
+            except ValueError:    # another drive
+                return (root / "src" / fork).as_posix()
+
         print(f"changed {len(changed)} file(s); nothing is committed. Review with "
-              + ", ".join(f"git -C src/{fork} diff" for fork in forks)
+              + ", ".join(f'git -C "{here(fork)}" diff' for fork in forks)
               + ", then commit on a fix/ or feat/ branch there")
     return 1 if any(r.error for r in reports) else 0
 

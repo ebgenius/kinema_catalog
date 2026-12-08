@@ -69,12 +69,12 @@ def write(root: Path, relative: str, data: str | bytes) -> Path:
     return path
 
 
-def convert(root: Path, *sources: str) -> None:
+def convert(root: Path, *sources: str, package: str = ARM) -> None:
     """Stand in for convert: a GLB beside each source, recorded in the fork's lock."""
-    lock = locks.Lock.load(root / "src" / "arm_fork")
+    lock = locks.Lock.load(root / Path(package).parent)
     for relative in sources:
-        source = root / ARM / relative
-        glb = write(root, f"{ARM}/{Path(relative).with_suffix('.glb').as_posix()}",
+        source = root / package / relative
+        glb = write(root, f"{package}/{Path(relative).with_suffix('.glb').as_posix()}",
                     b"glTF" + relative.encode())
         lock.put(glb, locks.entry(source=source, lock=lock, source_sha256=sha256(source),
                                   sha256=sha256(glb), normals="smoothed", smooth_angle=30.0,
@@ -214,8 +214,19 @@ def test_a_mesh_named_through_a_property_is_reported_by_its_file(catalog):
     assert b"link1.stl" in macro(catalog)
 
 
+def with_a_visual_in_the_entry(root: Path) -> Path:
+    """The entry file names a visual of its own, so a wire changes two files."""
+    return write(root, f"{ARM}/{ENTRY}", ENTRY_TEXT.replace("</robot>", """\
+  <link name="extra"><visual><geometry>
+    <mesh filename="package://arm_description/meshes/visual/link0.dae"/>
+  </geometry></visual></link>
+</robot>"""))
+
+
 def test_a_changed_collision_puts_every_file_back(catalog, monkeypatch):
-    convert(catalog, "meshes/visual/link0.dae")
+    entry = with_a_visual_in_the_entry(catalog)
+    before = entry.read_bytes()
+    convert(catalog, "meshes/visual/link0.dae", "meshes/visual/link1.stl")
     real = wiring._collisions
 
     def collisions(scanner, row, tree=None):
@@ -223,9 +234,71 @@ def test_a_changed_collision_puts_every_file_back(catalog, monkeypatch):
         return found if tree is not None else found + ["moved"]
 
     monkeypatch.setattr(wiring, "_collisions", collisions)
-    with pytest.raises(wiring.WireError, match="put back"):
+    with pytest.raises(wiring.WireError, match="every file written was put back"):
         run(catalog)
     assert macro(catalog) == MACRO_TEXT.encode()
+    assert entry.read_bytes() == before
+
+
+def test_a_file_that_cannot_be_written_puts_back_those_that_were(catalog, monkeypatch):
+    entry = with_a_visual_in_the_entry(catalog)
+    before = entry.read_bytes()
+    convert(catalog, "meshes/visual/link0.dae")
+    real, calls = wiring._replace, []
+
+    def replace(path, data):
+        calls.append(path)
+        if len(calls) == 2:
+            raise PermissionError("read-only")
+        real(path, data)
+
+    monkeypatch.setattr(wiring, "_replace", replace)
+    with pytest.raises(wiring.WireError, match="read-only; every file written was put back"):
+        run(catalog)
+    assert macro(catalog) == MACRO_TEXT.encode()
+    assert entry.read_bytes() == before
+    assert len(calls) == 3      # two writes, the second failing; the first put back
+
+
+def test_an_entry_that_fails_part_way_writes_nothing(catalog, monkeypatch):
+    convert(catalog, "meshes/visual/link0.dae", "meshes/visual/link1.stl")
+    real, calls = wiring._Checker.problem, []
+
+    def problem(self, source, fork_root):
+        calls.append(source)
+        if len(calls) == 2:
+            raise OSError("vanished")
+        return real(self, source, fork_root)
+
+    monkeypatch.setattr(wiring._Checker, "problem", problem)
+    report = run(catalog)
+    assert report.error == "vanished"
+    assert macro(catalog) == MACRO_TEXT.encode()
+
+
+def test_a_literal_obj_is_wired_and_unwired(catalog):
+    write(catalog, f"{ARM}/{MACRO}", MACRO_TEXT.replace("link2.${ext}", "link2.obj"))
+    original = macro(catalog)
+    convert(catalog, "meshes/visual/link2.obj")
+    report = run(catalog)
+    assert [r.new.rsplit("/", 1)[-1] for r in report.changed] == ["link2.glb"]
+    assert macro(catalog) == original.replace(b"link2.obj", b"link2.glb")
+    run(catalog, undo=True)
+    assert macro(catalog) == original
+
+
+def test_a_mesh_in_another_fork_is_not_wired(catalog):
+    other = "src/other_fork/other_description"
+    write(catalog, f"{other}/package.xml", "<package><name>other_description</name></package>")
+    write(catalog, f"{other}/meshes/visual/x.dae", "mesh x")
+    convert(catalog, "meshes/visual/x.dae", package=other)
+    write(catalog, f"{ARM}/{ENTRY}", ENTRY_TEXT.replace("</robot>", """\
+  <link name="x"><visual><geometry>
+    <mesh filename="package://other_description/meshes/visual/x.dae"/>
+  </geometry></visual></link>
+</robot>"""))
+    left = [r for r in run(catalog).left if r.raw.endswith("x.dae")]
+    assert len(left) == 1 and "outside the fork src/arm_fork" in left[0].reason
 
 
 def test_the_command_line_reports_and_names_unknown_entries(catalog, capsys):
@@ -279,3 +352,51 @@ def test_a_visual_named_in_yaml_is_wired_there_and_its_collision_is_not(catalog)
         '"meshes/visual/link0.dae"', '"meshes/visual/link0.glb"').encode()
     wiring.wire(catalog, [row], undo=True)
     assert yaml_file.read_bytes() == YAML_TEXT.encode()
+
+
+ANCHORED = """\
+base:
+  visual:
+    mesh:
+      package: arm_description
+      path: &part meshes/visual/link0.dae
+  collision:
+    mesh:
+      package: arm_description
+      path: *part
+"""
+
+
+def yaml_row(catalog: Path, text: str) -> tuple[dict, Path]:
+    write(catalog, f"{ARM}/urdf/yaml.urdf.xacro", YAML_ROBOT)
+    return ({"id": "y", "fork": "arm_fork", "type": "xacro",
+             "path": f"{ARM}/urdf/yaml.urdf.xacro", "args": {}},
+            write(catalog, f"{ARM}/config/visual.yaml", text))
+
+
+def test_a_yaml_value_an_anchor_shares_with_a_collision_is_left(catalog):
+    row, yaml_file = yaml_row(catalog, ANCHORED)
+    convert(catalog, "meshes/visual/link0.dae")
+    report = wiring.wire(catalog, [row])[0]
+    assert report.changed == [] and len(report.left) == 1
+    assert "anchor" in report.left[0].reason
+    assert yaml_file.read_text(encoding="utf-8") == ANCHORED
+
+
+def test_a_yaml_value_shared_by_two_packages_needs_a_glb_in_both(catalog):
+    other = "src/arm_fork/spare_description"
+    write(catalog, f"{other}/package.xml", "<package><name>spare_description</name></package>")
+    write(catalog, f"{other}/meshes/visual/link0.dae", "mesh spare")
+    shared = ANCHORED.replace("      path: *part", "      path: meshes/visual/link1.stl") + (
+        "  spare_visual:\n"
+        "    mesh:\n"
+        "      package: spare_description\n"
+        "      path: *part\n")
+    row, yaml_file = yaml_row(catalog, shared)
+    convert(catalog, "meshes/visual/link0.dae")
+    report = wiring.wire(catalog, [row])[0]
+    assert report.error is None
+    assert len(report.left) == 1 and "link0.dae: no GLB" in report.left[0].reason
+    convert(catalog, "meshes/visual/link0.dae", package=other)
+    assert len(wiring.wire(catalog, [row])[0].changed) == 1
+    assert yaml_file.read_text(encoding="utf-8") == shared.replace("link0.dae", "link0.glb")

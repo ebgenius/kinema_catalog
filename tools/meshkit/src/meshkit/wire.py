@@ -18,22 +18,24 @@ last change, in the fork, for one catalog entry at a time:
 * **Only the extension.** ``.dae``, ``.stl`` and ``.obj`` are four bytes, as
   ``.glb`` is: nothing else in the file moves, line endings and encoding
   included.
-* **Checked after.** Once written, each entry is rendered again: its collision
-  meshes must be exactly what they were, or every file is put back.
+* **Checked after.** Each file is replaced whole, and if one cannot be written
+  the others are put back. Once written, each entry is rendered again: its
+  collision meshes must be exactly what they were, or every file is put back.
+  An entry that fails part-way leaves none of its changes to be written.
 
 ``--unwire`` is the reverse, back to the source each GLB's lock entry names.
 Both are idempotent. Neither commits: the change is the fork's, for a branch
 and a pull request there.
 
-A reference wire cannot change is reported with the reason: no GLB, a GLB that
-failed or changed, an extension decided by a variable, or a file outside the
-fork.
+A reference wire cannot change is reported with the reason (README, *wire*).
 """
 
 from __future__ import annotations
 
 import os
 import re
+import shutil
+import tempfile
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -98,6 +100,19 @@ def _inside(path: Path, directory: Path) -> bool:
     return path.resolve().is_relative_to(directory.resolve())
 
 
+def _replace(path: Path, data: bytes) -> None:
+    """``path`` replaced whole: written beside it, its mode copied, renamed over."""
+    handle, name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(handle, "wb") as stream:
+            stream.write(data)
+        shutil.copymode(path, name)
+        os.replace(name, path)
+    except BaseException:
+        Path(name).unlink(missing_ok=True)
+        raise
+
+
 class _Files:
     """The files being changed, as text, with what they were on disk."""
 
@@ -120,19 +135,45 @@ class _Files:
         self.text[path] = text[:start] + new + text[end:]
         self.swapped.add((path, start))
 
+    def checkpoint(self) -> tuple[dict[Path, str], set[tuple[Path, int]]]:
+        return dict(self.text), set(self.swapped)
+
+    def rollback(self, point: tuple[dict[Path, str], set[tuple[Path, int]]]) -> None:
+        """Back to a checkpoint: what an entry that failed part-way had changed."""
+        text, swapped = point
+        self.text.update(text)
+        for path in set(self.text) - set(text):
+            self.text[path] = _decode(self.original[path])[0]
+        self.swapped = set(swapped)
+
     def changed(self) -> list[Path]:
         return [p for p in self.text
                 if self.text[p].encode(self.codec[p]) != self.original[p]]
 
     def write(self) -> list[Path]:
-        written = self.changed()
-        for path in written:
-            path.write_bytes(self.text[path].encode(self.codec[path]))
+        """Every changed file, each replaced whole. If one cannot be, those
+        already written are put back, and it raises."""
+        written: list[Path] = []
+        for path in self.changed():
+            try:
+                _replace(path, self.text[path].encode(self.codec[path]))
+            except OSError as exc:
+                raise WireError(f"could not write {path}: {exc}; "
+                                + self.restore(written)) from None
+            written.append(path)
         return written
 
-    def restore(self, paths: list[Path]) -> None:
+    def restore(self, paths: list[Path]) -> str:
+        """Put ``paths`` back as they were read; what happened, as a clause."""
+        failed = []
         for path in paths:
-            path.write_bytes(self.original[path])
+            try:
+                _replace(path, self.original[path])
+            except OSError as exc:
+                failed.append(f"{path} ({exc})")
+        if failed:
+            return "these could NOT be put back: " + ", ".join(failed)
+        return "every file written was put back" if paths else "nothing was written"
 
 
 class _Checker:
@@ -143,12 +184,12 @@ class _Checker:
         self._sha256 = sha256
         self._seen: dict[Path, str | None] = {}
 
-    def problem(self, source: Path) -> str | None:
+    def problem(self, source: Path, fork_root: Path) -> str | None:
         if source not in self._seen:
-            self._seen[source] = self._problem(source)
+            self._seen[source] = self._problem(source, fork_root)
         return self._seen[source]
 
-    def _problem(self, source: Path) -> str | None:
+    def _problem(self, source: Path, fork_root: Path) -> str | None:
         glb = source.with_suffix(GLB)
         if not glb.is_file():
             return "no GLB: meshkit convert has not written one"
@@ -160,6 +201,8 @@ class _Checker:
             return (f"the GLB is not in {locks.LOCK_NAME}: meshkit did not write it, or it "
                     "failed the gate")
         lock, entry = found
+        if not _inside(lock.path, fork_root):
+            return f"the {locks.LOCK_NAME} that records it, {lock.path}, is not the fork's"
         if lock.source_of(entry).resolve() != source.resolve():
             return f"{locks.LOCK_NAME} records the GLB as converted from {entry['source']}"
         if self._sha256(glb) != entry["sha256"]:
@@ -222,11 +265,16 @@ class _Unreadable(ValueError):
 
 
 def _visual_references(path: Path, text: str):
-    """``(offset, text, package)`` for each visual mesh a description file names.
+    """``(offset, text, packages, problem)`` for each visual mesh a file names.
 
     In URDF and xacro, a ``filename`` inside ``<visual>``. In YAML (Universal
     Robots names its meshes in ``visual_parameters.yaml``), a mesh path under a
     ``visual`` key and none named ``collision``, with its sibling ``package:``.
+
+    A YAML anchor puts one scalar in several places, so it is given once, with
+    the package of every visual it is in -- wire checks a GLB for each. One
+    that is also in a collision, or anywhere not a visual, comes with the
+    problem that rules it out: its text is the collision's too.
     """
     name = path.name.lower()
     if name.endswith(XML_SUFFIXES):
@@ -234,17 +282,30 @@ def _visual_references(path: Path, text: str):
         for block in _BLOCK.finditer(blanked):
             if block.group(1) == "visual":
                 for found in _FILENAME.finditer(block.group(2)):
-                    yield block.start(2) + found.start(2), found.group(2), None
+                    yield block.start(2) + found.start(2), found.group(2), (None,), None
     elif name.endswith(YAML_SUFFIXES):
         try:
             documents = list(yaml.compose_all(text, Loader=yaml.SafeLoader))
         except yaml.YAMLError as exc:
             raise _Unreadable(f"YAML that could not be read: {exc}") from None
+        places: dict[int, tuple[str, list[str | None], list[bool]]] = {}
         for document in documents:
-            yield from _yaml_meshes(document, text, (), None)
+            for start, raw, package, visual in _yaml_meshes(document, text, (), None):
+                _, packages, kinds = places.setdefault(start, (raw, [], []))
+                packages.append(package)
+                kinds.append(visual)
+        for start, (raw, packages, kinds) in places.items():
+            if not any(kinds):
+                continue
+            problem = None if all(kinds) else (
+                "a YAML anchor puts this one value in a collision too, or elsewhere, so "
+                "changing it would change that as well")
+            yield (start, raw,
+                   tuple(dict.fromkeys(p for p, v in zip(packages, kinds) if v)), problem)
 
 
 def _yaml_meshes(node, text: str, keys: tuple[str, ...], package: str | None):
+    """``(offset, text, package, is_visual)`` for each mesh path in a YAML node."""
     if isinstance(node, yaml.MappingNode):
         scalars = {k.value: v for k, v in node.value if isinstance(k, yaml.ScalarNode)}
         hint = scalars.get("package")
@@ -255,13 +316,14 @@ def _yaml_meshes(node, text: str, keys: tuple[str, ...], package: str | None):
         for item in node.value:
             yield from _yaml_meshes(item, text, keys, package)
     elif isinstance(node, yaml.ScalarNode) and _EXTENSION.search(node.value.rstrip()):
-        if not any("visual" in k for k in keys) or any("collision" in k for k in keys):
-            return
-        start = node.start_mark.index + (1 if node.style in ("'", '"') else 0)
+        visual = any("visual" in k for k in keys) and not any("collision" in k for k in keys)
+        # From the end: an anchored value's start mark is its anchor's (&name).
+        end = node.end_mark.index - (1 if node.style in ("'", '"') else 0)
+        start = end - len(node.value)
         # A scalar written with escapes or folded over lines is not where its
         # value can be changed in place; it is reported as not named.
         if text[start:start + len(node.value)] == node.value:
-            yield start, node.value, package
+            yield start, node.value, package, visual
 
 
 def _entry(scanner: Scanner, files: _Files, checker: _Checker, row: dict,
@@ -284,13 +346,19 @@ def _entry(scanner: Scanner, files: _Files, checker: _Checker, row: dict,
         except _Unreadable as exc:
             report.left.append(Reference(path, 0, path.name, reason=str(exc)))
             continue
-        for start, raw, hint in found:
+        for start, raw, hints, problem in found:
             ref = Reference(path, _line(text, start), raw)
-            matches, _ = scanner.resolve(raw, path, package_hint=hint, fork=fork)
+            matches = sorted({m for hint in hints
+                              for m in scanner.resolve(raw, path, package_hint=hint,
+                                                       fork=fork)[0]})
             used = {_key(m) for m in matches} & shown.keys()
             if not used:
                 continue    # not what this entry shows: another variant's, or none
             covered |= used
+            if problem is not None:
+                ref.reason = problem
+                report.left.append(ref)
+                continue
             extension = _EXTENSION.search(raw.rstrip())
             if extension is None:
                 ref.reason = ("its extension is decided by xacro (a variable); wire "
@@ -299,6 +367,12 @@ def _entry(scanner: Scanner, files: _Files, checker: _Checker, row: dict,
                 continue
             if not _inside(path, fork_root):
                 ref.reason = f"in a file outside the fork src/{fork}"
+                report.left.append(ref)
+                continue
+            elsewhere = [m for m in matches if not _inside(m, fork_root)]
+            if elsewhere:
+                ref.reason = (f"it means {elsewhere[0]}, outside the fork src/{fork}: the "
+                              "fork would point at a GLB it does not carry")
                 report.left.append(ref)
                 continue
             current = extension.group(0)
@@ -312,7 +386,7 @@ def _entry(scanner: Scanner, files: _Files, checker: _Checker, row: dict,
             if undo:
                 new, reason = _unwire_extension(matches)
             else:
-                new, reason = GLB, _wire_problem(checker, matches)
+                new, reason = GLB, _wire_problem(checker, matches, fork_root)
             if reason is not None:
                 ref.reason = reason
                 report.left.append(ref)
@@ -335,8 +409,8 @@ def _entry(scanner: Scanner, files: _Files, checker: _Checker, row: dict,
     return report
 
 
-def _wire_problem(checker: _Checker, matches: list[Path]) -> str | None:
-    problems = [(m, checker.problem(m)) for m in matches]
+def _wire_problem(checker: _Checker, matches: list[Path], fork_root: Path) -> str | None:
+    problems = [(m, checker.problem(m, fork_root)) for m in matches]
     problems = [(m, p) for m, p in problems if p is not None]
     if not problems:
         return None
@@ -391,9 +465,12 @@ def wire(root: Path, chosen: list[dict], *, undo: bool = False,
     files, checker = _Files(), _Checker()
     reports = []
     for row in chosen:
+        point = files.checkpoint()
         try:
             reports.append(_entry(scanner, files, checker, row, undo))
         except (WireError, OSError) as exc:
+            # Nothing of a failed entry is written: it would go unchecked.
+            files.rollback(point)
             reports.append(EntryReport(row["id"], row["fork"], error=str(exc)))
     if dry_run or not files.changed():
         return reports
@@ -405,13 +482,11 @@ def wire(root: Path, chosen: list[dict], *, undo: bool = False,
         try:
             after = _collisions(scanner, row)
         except WireError as exc:
-            files.restore(written)
-            raise WireError(f"{row['id']} no longer renders once changed, so every file "
-                            f"was put back: {exc}") from None
+            raise WireError(f"{row['id']} no longer renders once changed ({exc}); "
+                            + files.restore(written)) from None
         if after != report.collisions:
-            files.restore(written)
-            raise WireError(f"{row['id']}'s collision meshes changed, so every file was put "
-                            "back: wire changes visuals only, and this is a bug in it")
+            raise WireError(f"{row['id']}'s collision meshes changed, which wire never "
+                            "means to do -- a bug in it; " + files.restore(written))
     return reports
 
 

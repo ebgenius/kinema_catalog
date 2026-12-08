@@ -493,18 +493,27 @@ references to `.glb`, in the fork, for the catalog entries you name:
   text, so it changes only if every file it can mean has a good GLB.
 - **Only the extension.** `.dae`, `.stl` and `.obj` are four characters, as `.glb` is.
   Nothing else in the file changes, line endings and encoding included.
-- **Checked after.** Each entry is rendered again once the files are written. If its
-  collision meshes are not exactly what they were, or it no longer renders, every file
-  is put back.
+- **Checked after.** Each file is replaced whole; if one cannot be written, those
+  already written are put back. Each entry is then rendered again. If its collision
+  meshes are not exactly what they were, or it no longer renders, every file is put
+  back. An entry that fails part-way writes none of its changes.
 
 It reports each reference it changed, by file and line, and each visual it left, with
-the reason:
+one of these reasons:
 
 - no GLB;
-- a GLB the lock doesn't record, or one that changed;
+- a GLB the fork's lock doesn't record (not meshkit's, or it failed the gate), or a
+  lock that can't be read, or that isn't the fork's;
+- a GLB the lock records from another source;
+- a GLB changed since recorded (`verify` it), or a source changed since converted
+  (convert again);
+- for `--unwire`, a GLB whose source is gone or unknown, or GLBs of one reference
+  converted from different formats;
 - an extension a variable decides (xArm's `${mesh_suffix}`);
-- a mesh no reference names in full;
-- a file outside the fork.
+- a mesh no reference names in full: built from macro parameters or a property;
+- a YAML value an anchor also puts in a collision;
+- a reference in a file outside the fork, or one meaning a mesh outside it;
+- a YAML file that can't be read.
 
 `--unwire` points each reference back at the mesh its GLB's lock entry names. Both
 directions are idempotent, and entries that share a macro change it once.
