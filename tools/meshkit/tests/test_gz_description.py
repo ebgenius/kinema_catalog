@@ -150,6 +150,17 @@ def test_a_world_link_below_the_root_is_renamed_and_the_root_still_fixed():
     assert gz_description.roots(robot) == ["world"]
 
 
+def test_other_roots_are_fixed_to_an_existing_world_root():
+    robot = urdf(("anchor", "fixed", "world", "base"), ("j", "revolute", "base", "arm"),
+                 ("k", "revolute", "stand", "pole"))
+    assert gz_description.fix_base(robot) == ["stand"]
+    assert len(robot.findall("link[@name='world']")) == 1
+    anchor = robot.find(f"joint[@name='{gz_description.WORLD_JOINT}']")
+    assert (anchor.find("parent").get("link"), anchor.find("child").get("link")) \
+        == ("world", "stand")
+    assert gz_description.roots(robot) == ["world"]
+
+
 def test_a_description_already_fixed_to_the_world_is_left_alone():
     robot = urdf(("anchor", "fixed", "world", "base"), ("j", "revolute", "base", "arm"))
     assert gz_description.fix_base(robot) == []

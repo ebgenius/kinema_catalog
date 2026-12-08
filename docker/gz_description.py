@@ -171,21 +171,22 @@ def _rename_link(robot: ET.Element, old: str, new: str) -> None:
 def fix_base(robot: ET.Element) -> list[str]:
     """Fix each root to the world; the roots fixed.
 
-    None when the root is ``world``: it is fixed to the world as it is. A link
-    named ``world`` anywhere else is part of the robot, not Gazebo's world, so
-    it is renamed out of the way first (``world_link``, or with a number)."""
+    A ``world`` root is Gazebo's world already: whatever hangs from it stays
+    as it is, and any other root is fixed to it. A link named ``world``
+    anywhere else is part of the robot, not Gazebo's world, so it is renamed
+    out of the way first (``world_link``, or with a number)."""
     tops = roots(robot)
-    if "world" in tops:
-        return []
-    names = {link.get("name") for link in robot.findall("link")}
-    if "world" in names:
-        new, number = "world_link", 1
-        while new in names:
-            number += 1
-            new = f"world_link_{number}"
-        _rename_link(robot, "world", new)
-        tops = roots(robot)
-    ET.SubElement(robot, "link", name="world")
+    if "world" not in tops:
+        names = {link.get("name") for link in robot.findall("link")}
+        if "world" in names:
+            new, number = "world_link", 1
+            while new in names:
+                number += 1
+                new = f"world_link_{number}"
+            _rename_link(robot, "world", new)
+            tops = roots(robot)
+        ET.SubElement(robot, "link", name="world")
+    tops = [top for top in tops if top != "world"]
     for number, top in enumerate(tops):
         joint = ET.SubElement(robot, "joint", name=WORLD_JOINT + (f"_{number}" if number else ""),
                               type="fixed")
