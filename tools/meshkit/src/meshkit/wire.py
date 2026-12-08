@@ -335,15 +335,16 @@ def _key_of(node) -> object:
     """A mapping key as PyYAML's dict holds it: ``true`` and ``"true"`` are two
     keys, and ``1`` and ``true`` one, as in Python.
 
-    A key that does not load to something hashable (a mapping, a tag only
-    xacro knows) is its own key -- it can never be overridden.
+    A key that does not load, or not to something hashable (a mapping, a tag
+    only xacro knows, a date like 2026-13-45), is its own key -- it can never
+    be overridden.
     """
     if isinstance(node, yaml.ScalarNode):
         try:
             loaded = yaml.constructor.SafeConstructor().construct_object(node)
             hash(loaded)
             return loaded
-        except (yaml.YAMLError, TypeError):
+        except Exception:  # noqa: BLE001 - each constructor raises its own types
             pass
     return (_OWN, id(node))     # a loaded scalar is never a tuple
 

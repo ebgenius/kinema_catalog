@@ -487,3 +487,11 @@ def test_a_shared_yaml_value_without_a_package_names_where_it_was_looked_for(cat
     assert "in the YAML file's own package or folder" in report.left[0].reason
     assert "None" not in report.left[0].reason
     assert yaml_file.read_text(encoding="utf-8") == text
+
+
+def test_a_yaml_key_that_does_not_load_is_its_own_key():
+    # Composes, but 2026-13-45 is a timestamp with no such month.
+    text = "other:\n  2026-13-45: x\nvisual:\n  mesh: {package: p, path: m.dae}\n"
+    found = list(wiring._visual_references(Path("visual.yaml"), text))
+    assert [(raw, hints, problem) for _, raw, hints, problem in found] == \
+        [("m.dae", ("p",), None)]
