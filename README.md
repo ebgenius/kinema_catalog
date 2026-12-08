@@ -24,13 +24,15 @@ meshes to GLB needs all of them. Nothing here needs a local ROS install.
 | Step | What it's for | Check, and where to run it |
 | --- | --- | --- |
 | 1. **WSL 2** with an Ubuntu distro (Windows only): `wsl --install -d Ubuntu` | runs the launcher; WSLg gives RViz and Gazebo a display | `wsl -l -v` in PowerShell shows the distro at version 2 |
-| 2. **Docker**: on Windows, [Docker Desktop](https://docs.docker.com/desktop/) with *Settings → Resources → WSL integration* turned on for that distro; on Linux, Docker Engine and an X or Wayland session | every viewer, and `--check` | `docker run --rm hello-world` in WSL (Windows) or a terminal (Linux) |
+| 2. **Docker**: on Windows, [Docker Desktop](https://docs.docker.com/desktop/) with *Settings → Resources → WSL integration* turned on for that distro; on Linux, Docker Engine and an X11 display (XWayland counts: `DISPLAY` must be set) | every viewer, and `--check` | `docker run --rm hello-world` in WSL (Windows) or a terminal (Linux) |
 | 3. **[uv](https://docs.astral.sh/uv/getting-started/installation/)** | runs [meshkit](tools/meshkit/README.md), which converts meshes and builds the index | `uv --version` |
-| 4. **[Blender](https://www.blender.org/download/) 5.2 or newer** | `meshkit convert`, `edit` and `verify` run it headless | `uv run --project tools/meshkit meshkit doctor` prints `ready` |
+| 4. **[Blender](https://www.blender.org/download/) 5.2 or newer** | `meshkit convert` runs it headless; `meshkit edit` opens it for you to colour a GLB. `verify` doesn't need it | `uv run --project tools/meshkit meshkit doctor` prints `ready` |
 
 You also need git to clone this repository. Inside WSL, or on Linux, the launcher
 also uses `python3` to read the catalog and git to clone each fork the first time
-you pick one of its robots. Ubuntu ships both.
+you pick one of its robots. A standard Ubuntu ships both, but a minimal install may
+not: check with `python3 --version` and `git --version` where the launcher runs, and
+install them with `sudo apt install python3 git` if missing.
 
 **Which shell runs what, on Windows:**
 
@@ -44,7 +46,11 @@ Once you have them:
 - **Steps 1 and 2** let you view any robot: see [*Quick look*](#quick-look-at-any-robot) below.
 - **Steps 3 and 4** add converting a fork's visual meshes to GLB. Run
   `uv run --project tools/meshkit meshkit convert --fork <fork>`; see
-  [`tools/meshkit/README.md`](tools/meshkit/README.md).
+  [`tools/meshkit/README.md`](tools/meshkit/README.md). The fork has to be checked
+  out first: a plain clone leaves `src/<fork>` empty, and meshkit then reports it
+  as an unknown fork. Viewing one of its robots clones it, or run
+  `git submodule update --init -- src/<fork>`. Without a GitHub SSH key, use the
+  HTTPS form in [Working with the submodules](#working-with-the-submodules).
 
 ## Quick look at any robot
 
