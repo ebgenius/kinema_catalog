@@ -128,10 +128,19 @@ def test_an_arm_is_fixed_to_the_world_at_its_root():
     assert gz_description.roots(robot) == ["world"]
 
 
-def test_a_world_link_below_the_root_is_not_duplicated():
-    robot = urdf(("j", "revolute", "base", "arm"), ("f", "fixed", "arm", "world"))
-    assert gz_description.fix_base(robot) == []
-    assert len(robot.findall("link[@name='world']")) == 1
+def test_a_world_link_below_the_root_is_renamed_and_the_root_still_fixed():
+    keep = "<gazebo reference='world'><material>Gazebo/Red</material></gazebo>"
+    robot = urdf(("j", "revolute", "base", "arm"), ("f", "fixed", "arm", "world"),
+                 extra=keep)
+    assert gz_description.fix_base(robot) == ["base"]
+    worlds = robot.findall("link[@name='world']")
+    assert len(worlds) == 1
+    assert robot.find("joint[@name='f']/child").get("link") == "world_link"
+    assert robot.find("gazebo").get("reference") == "world_link"
+    anchor = robot.find(f"joint[@name='{gz_description.WORLD_JOINT}']")
+    assert (anchor.find("parent").get("link"), anchor.find("child").get("link")) \
+        == ("world", "base")
+    assert gz_description.roots(robot) == ["world"]
 
 
 def test_a_description_already_fixed_to_the_world_is_left_alone():

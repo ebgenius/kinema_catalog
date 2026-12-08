@@ -50,7 +50,8 @@ where it's needed:
   move it, not a model to simulate.
 - **A fixed base, for arms.** An entry whose category is `arm` is fixed to the world
   at its root and spawned on the ground, so it stands where it is, not falls over.
-  A description that has a link named `world` already is left as it is.
+  A description already rooted at `world` is left as it is. A link named `world`
+  anywhere else is part of the robot, so it is renamed out of the way first.
 - **Controllers.** Each moving joint gets Gazebo's JointPositionController, commanded
   by velocity, on Gazebo's default topic `/model/<id>/joint/<joint>/0/cmd_pos`.
   `gz_joint_relay.py` turns the Joint State Publisher's `/joint_states` into those

@@ -149,7 +149,8 @@ check_all() {
   if [ -n "$GZ_CLI" ]; then gz_ok=1; fi
   while IFS=$'\t' read -r id family sub type path args mesh label; do
     [ -n "$id" ] || continue
-    if [ ! -e "$CATALOG/src/$sub/.git" ] && [ -z "$(ls -A "$CATALOG/src/$sub" 2>/dev/null)" ]; then
+    # Not cloned: empty, or initialised with nothing checked out but its .git.
+    if [ -z "$(ls -A "$CATALOG/src/$sub" 2>/dev/null | grep -vx '\.git')" ]; then
       printf '  %-14s \033[2mSKIP  submodule not cloned\033[0m\n' "$id"
       continue
     fi

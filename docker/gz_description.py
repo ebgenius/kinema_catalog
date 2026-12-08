@@ -25,7 +25,8 @@ inertia of a 0.25 m cube about its centre.
 
 **A fixed base (``--fix-base``, for arms).** The root is fixed to the world
 with a joint, so an arm stands where it is spawned instead of falling over.
-A description that has a link named ``world`` already is left as it is.
+A description whose root is already ``world`` is left as it is; a link named
+``world`` anywhere else is part of the robot, and is renamed out of the way.
 
 **Controllers (``--controllers``).** Each moving joint gets Gazebo's
 JointPositionController, commanded by velocity, so it goes where it's told
@@ -152,15 +153,37 @@ def give_inertia(link: ET.Element) -> None:
                   iyy=f"{INERTIA}", iyz="0", izz=f"{INERTIA}")
 
 
+def _rename_link(robot: ET.Element, old: str, new: str) -> None:
+    """Rename a link, and every joint and ``<gazebo>`` reference to it."""
+    for link in robot.findall("link"):
+        if link.get("name") == old:
+            link.set("name", new)
+    for joint in robot.findall("joint"):
+        for end in (joint.find("parent"), joint.find("child")):
+            if end is not None and end.get("link") == old:
+                end.set("link", new)
+    for gazebo in robot.findall("gazebo"):
+        if gazebo.get("reference") == old:
+            gazebo.set("reference", new)
+
+
 def fix_base(robot: ET.Element) -> list[str]:
     """Fix each root to the world; the roots fixed.
 
-    None when the description has a link named ``world`` already: as its root
-    it is fixed to the world as it is, and anywhere else another one would
-    collide with it, so the robot is left to stand as it was spawned."""
+    None when the root is ``world``: it is fixed to the world as it is. A link
+    named ``world`` anywhere else is part of the robot, not Gazebo's world, so
+    it is renamed out of the way first (``world_link``, or with a number)."""
     tops = roots(robot)
-    if any(link.get("name") == "world" for link in robot.findall("link")):
+    if "world" in tops:
         return []
+    names = {link.get("name") for link in robot.findall("link")}
+    if "world" in names:
+        new, number = "world_link", 1
+        while new in names:
+            number += 1
+            new = f"world_link_{number}"
+        _rename_link(robot, "world", new)
+        tops = roots(robot)
     ET.SubElement(robot, "link", name="world")
     for number, top in enumerate(tops):
         joint = ET.SubElement(robot, "joint", name=WORLD_JOINT + (f"_{number}" if number else ""),
