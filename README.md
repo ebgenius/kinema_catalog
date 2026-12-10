@@ -146,13 +146,13 @@ from [`catalog/`](catalog/).
 ### Grippers and hands
 
 They mount on an arm's flange: `kind: end_effector` or `hand` in the catalog. The
-Franka Hand and Cobot Pump come from `franka_description`, and Unitree's Dex hands
-from `unitree_ros`, above.
+Franka Hand and Cobot Pump come from `franka_description`, and Unitree's Dex1-1
+gripper and Dex hands from `unitree_ros`, above.
 
-| Package | Upstream | Branch | Robots |
+| Package | Upstream | Branch | Models |
 | --- | --- | --- | --- |
 | `robotiq-ros` | [robotiq/robotiq-ros](https://github.com/robotiq/robotiq-ros) | `main` | Robotiq 2F-85, 2F-140, Hand-E, Hand-E C10 |
-| `schunk_description` | [SCHUNK-SE-Co-KG/…](https://github.com/SCHUNK-SE-Co-KG/schunk_description) | `ros1` | SCHUNK EGP, EGU 50, PZN-plus, PZV 64 |
+| `schunk_description` | [SCHUNK-SE-Co-KG/…](https://github.com/SCHUNK-SE-Co-KG/schunk_description) | `ros1` | SCHUNK EGP, EGU 50, PZN-plus, PZV 64; the fingers are fixed and don't open |
 | `schunk_svh_ros_driver` | [SCHUNK-SE-Co-KG/…](https://github.com/SCHUNK-SE-Co-KG/schunk_svh_ros_driver) | `ros2` | SCHUNK SVH five-finger hand |
 
 ## Layout

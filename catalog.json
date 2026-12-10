@@ -3020,8 +3020,7 @@
       "family": "robotiq",
       "maker": "Robotiq",
       "tags": [
-        "gripper",
-        "parallel"
+        "gripper"
       ],
       "licence": "BSD-3-Clause",
       "submodule": "robotiq-ros",

@@ -35,7 +35,8 @@ entries:
   - id: robotiq_hand_e_c10
     name: Robotiq Hand-E C10
     kind: end_effector
-    tags: [gripper, parallel]
+    # Three concentric fingers that close toward the axis, not two jaws: no `parallel`.
+    tags: [gripper]
     submodule: robotiq-ros
     entry: src/robotiq-ros/grippers/robotiq_description/urdf/robotiq_gripper.urdf.xacro
     args:
