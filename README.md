@@ -162,7 +162,10 @@ from [`catalog/`](catalog/).
 ## Working with the submodules
 
 The launcher clones a robot's submodule the first time you pick it, over anonymous
-HTTPS: every fork is public, so no SSH key is needed, even inside WSL. `.gitmodules`
+HTTPS: every fork is public, so no SSH key is needed, even inside WSL. After that it
+never moves the checkout, which may hold work of your own. When the catalog's pin has
+moved on, the launcher and `--check` warn and show what is checked out; run
+`git submodule update -- src/<fork>` to catch up. `.gitmodules`
 keeps SSH URLs for pushing, so cloning by hand needs a GitHub SSH key, or the same
 HTTPS override:
 
