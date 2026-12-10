@@ -20,3 +20,26 @@ entries:
     submodule: franka_description
     entry: src/franka_description/robots/fer/fer.urdf.xacro
     licence: Apache-2.0
+  - id: franka_hand
+    name: Franka Hand
+    kind: end_effector
+    tags: [gripper, parallel]
+    submodule: franka_description
+    entry: src/franka_description/end_effectors/franka_hand/franka_hand.urdf.xacro
+    licence: Apache-2.0
+  - id: franka_hand_black
+    name: Franka Hand, black
+    kind: end_effector
+    tags: [gripper, parallel]
+    submodule: franka_description
+    entry: src/franka_description/end_effectors/franka_hand/franka_hand.urdf.xacro
+    args:
+      ee_color: black
+    licence: Apache-2.0
+  - id: franka_cobot_pump
+    name: Franka Cobot Pump
+    kind: end_effector
+    tags: [gripper, vacuum]
+    submodule: franka_description
+    entry: src/franka_description/end_effectors/cobot_pump/cobot_pump.urdf.xacro
+    licence: Apache-2.0

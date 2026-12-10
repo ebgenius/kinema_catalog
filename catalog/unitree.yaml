@@ -102,3 +102,67 @@ entries:
     submodule: unitree_ros
     entry: src/unitree_ros/robots/go2w_description/urdf/go2w_description.urdf
     licence: BSD-3-Clause
+  - id: dex1_1
+    name: Unitree Dex1-1 gripper
+    kind: end_effector
+    tags: [gripper, parallel]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/dexterous_hand_description/dex1_1/dex1_1.urdf
+    mesh_base: src/unitree_ros/robots/dexterous_hand_description/dex1_1
+    licence: BSD-3-Clause
+  - id: dex2_5_left
+    name: Unitree Dex2-5 hand, left
+    kind: hand
+    tags: [dexterous]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/dexterous_hand_description/dex2_5/Left_Hand.urdf
+    mesh_base: src/unitree_ros/robots/dexterous_hand_description/dex2_5
+    licence: BSD-3-Clause
+  - id: dex2_5_right
+    name: Unitree Dex2-5 hand, right
+    kind: hand
+    tags: [dexterous]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/dexterous_hand_description/dex2_5/Right_Hand.urdf
+    mesh_base: src/unitree_ros/robots/dexterous_hand_description/dex2_5
+    licence: BSD-3-Clause
+  - id: dex3_1_left
+    name: Unitree Dex3-1 hand, left
+    kind: hand
+    tags: [dexterous]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/dexterous_hand_description/dex3_1/dex3_1_l.urdf
+    mesh_base: src/unitree_ros/robots/dexterous_hand_description/dex3_1
+    licence: BSD-3-Clause
+  - id: dex3_1_right
+    name: Unitree Dex3-1 hand, right
+    kind: hand
+    tags: [dexterous]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/dexterous_hand_description/dex3_1/dex3_1_r.urdf
+    mesh_base: src/unitree_ros/robots/dexterous_hand_description/dex3_1
+    licence: BSD-3-Clause
+  - id: dex5_1_left
+    name: Unitree Dex5-1 hand, left
+    kind: hand
+    tags: [dexterous]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/dexterous_hand_description/dex5_1/Dex5-URDF-L/Dex5-URDF-L.urdf
+    mesh_base: src/unitree_ros/robots/dexterous_hand_description/dex5_1/Dex5-URDF-L
+    licence: BSD-3-Clause
+  - id: dex5_1_right
+    name: Unitree Dex5-1 hand, right
+    kind: hand
+    tags: [dexterous]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/dexterous_hand_description/dex5_1/Dex5-URDF-R/Dex5-URDF-R.urdf
+    mesh_base: src/unitree_ros/robots/dexterous_hand_description/dex5_1/Dex5-URDF-R
+    licence: BSD-3-Clause
+  - id: dex5_s
+    name: Unitree Dex5-S hand
+    kind: hand
+    tags: [dexterous]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/dexterous_hand_description/dex5_s/dex5s.urdf
+    mesh_base: src/unitree_ros/robots/dexterous_hand_description/dex5_s
+    licence: BSD-3-Clause

@@ -104,7 +104,7 @@ from [`catalog/`](catalog/).
 
 | Package | Upstream | Branch | Robots |
 | --- | --- | --- | --- |
-| `franka_description` | [frankarobotics/franka_description](https://github.com/frankarobotics/franka_description) | `main` | FR3, Panda |
+| `franka_description` | [frankarobotics/franka_description](https://github.com/frankarobotics/franka_description) | `main` | FR3, Panda; the Franka Hand and the Cobot Pump (under grippers and hands) |
 | `Universal_Robots_ROS2_Description` | [UniversalRobots/…](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description) | `rolling` | UR3/5/10 and e-Series, UR7e, UR12e, UR8LONG, UR15/18/20/30, UR10g/17g/18g |
 | `xarm_ros2` | [xArm-Developer/xarm_ros2](https://github.com/xArm-Developer/xarm_ros2) | `humble` | UFACTORY xArm 5/6/7, Lite 6 |
 | `open_manipulator` | [ROBOTIS-GIT/open_manipulator](https://github.com/ROBOTIS-GIT/open_manipulator) | `main` | OpenMANIPULATOR-X / -Y |
@@ -137,11 +137,23 @@ from [`catalog/`](catalog/).
 
 | Package | Upstream | Branch | Robots |
 | --- | --- | --- | --- |
-| `unitree_ros` | [unitreerobotics/unitree_ros](https://github.com/unitreerobotics/unitree_ros) | `master` | Go1/Go2, Go2-W, A1, A2, AS2/AS2-W, B1/B2, H1, G1, Z1 |
+| `unitree_ros` | [unitreerobotics/unitree_ros](https://github.com/unitreerobotics/unitree_ros) | `master` | Go1/Go2, Go2-W, A1, A2, AS2/AS2-W, B1/B2, H1, G1, Z1; the Dex1-1 gripper and Dex hands (under grippers and hands) |
 | `anymal_b_simple_description` | [ANYbotics/…](https://github.com/ANYbotics/anymal_b_simple_description) | `master` | ANYmal B |
 | `anymal_c_simple_description` | [ANYbotics/…](https://github.com/ANYbotics/anymal_c_simple_description) | `master` | ANYmal C |
 | `anymal_d_simple_description` | [ANYbotics/…](https://github.com/ANYbotics/anymal_d_simple_description) | `master` | ANYmal D |
 | `spot_description` | [rai-opensource/spot_description](https://github.com/rai-opensource/spot_description) | `main` | Boston Dynamics Spot |
+
+### Grippers and hands
+
+They mount on an arm's flange: `kind: end_effector` or `hand` in the catalog. The
+Franka Hand and Cobot Pump come from `franka_description`, and Unitree's Dex1-1
+gripper and Dex hands from `unitree_ros`, above.
+
+| Package | Upstream | Branch | Models |
+| --- | --- | --- | --- |
+| `robotiq-ros` | [robotiq/robotiq-ros](https://github.com/robotiq/robotiq-ros) | `main` | Robotiq 2F-85, 2F-140, Hand-E, Hand-E C10 |
+| `schunk_description` | [SCHUNK-SE-Co-KG/…](https://github.com/SCHUNK-SE-Co-KG/schunk_description) | `ros1` | SCHUNK EGP, EGU 50, PZN-plus, PZV 64; the fingers are fixed and don't open |
+| `schunk_svh_ros_driver` | [SCHUNK-SE-Co-KG/…](https://github.com/SCHUNK-SE-Co-KG/schunk_svh_ros_driver) | `ros2` | SCHUNK SVH five-finger hand |
 
 ## Layout
 

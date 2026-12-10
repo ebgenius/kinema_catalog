@@ -1,0 +1,44 @@
+# Robotiq. Hand-edited; `meshkit index` builds catalog.json from these files.
+# From Robotiq's own repository, robotiq/robotiq-ros: one description, the
+# gripper chosen by gripper_model. PickNik's ros2_robotiq_gripper has only the
+# 2F-85 and 2F-140, and scored lower on the 2F-140 (83 to 100).
+family: robotiq
+maker: Robotiq
+entries:
+  - id: robotiq_2f_85
+    name: Robotiq 2F-85
+    kind: end_effector
+    tags: [gripper, parallel]
+    submodule: robotiq-ros
+    entry: src/robotiq-ros/grippers/robotiq_description/urdf/robotiq_gripper.urdf.xacro
+    args:
+      gripper_model: 2f_85
+    licence: BSD-3-Clause
+  - id: robotiq_2f_140
+    name: Robotiq 2F-140
+    kind: end_effector
+    tags: [gripper, parallel]
+    submodule: robotiq-ros
+    entry: src/robotiq-ros/grippers/robotiq_description/urdf/robotiq_gripper.urdf.xacro
+    args:
+      gripper_model: 2f_140
+    licence: BSD-3-Clause
+  - id: robotiq_hand_e
+    name: Robotiq Hand-E
+    kind: end_effector
+    tags: [gripper, parallel]
+    submodule: robotiq-ros
+    entry: src/robotiq-ros/grippers/robotiq_description/urdf/robotiq_gripper.urdf.xacro
+    args:
+      gripper_model: hand_e
+    licence: BSD-3-Clause
+  - id: robotiq_hand_e_c10
+    name: Robotiq Hand-E C10
+    kind: end_effector
+    # Three concentric fingers that close toward the axis, not two jaws: no `parallel`.
+    tags: [gripper]
+    submodule: robotiq-ros
+    entry: src/robotiq-ros/grippers/robotiq_description/urdf/robotiq_gripper.urdf.xacro
+    args:
+      gripper_model: hand_e_c10
+    licence: BSD-3-Clause

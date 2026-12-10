@@ -110,3 +110,15 @@
 	path = src/anymal_d_simple_description
 	url = git@github.com:ebgenius/anymal_d_simple_description.git
 	branch = master
+[submodule "src/robotiq-ros"]
+	path = src/robotiq-ros
+	url = git@github.com:ebgenius/robotiq-ros.git
+	branch = main
+[submodule "src/schunk_description"]
+	path = src/schunk_description
+	url = git@github.com:ebgenius/schunk_description.git
+	branch = ros1
+[submodule "src/schunk_svh_ros_driver"]
+	path = src/schunk_svh_ros_driver
+	url = git@github.com:ebgenius/schunk_svh_ros_driver.git
+	branch = ros2
