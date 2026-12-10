@@ -270,9 +270,30 @@ ensure_image() {
   docker "${args[@]}" || die "image build failed"
 }
 
+# A checkout made earlier stays where it was when the catalog moves a pin, and the
+# viewer then renders the old files. Say so rather than move it: the checkout may
+# hold work of its own. `git submodule status` marks a checkout that is not at the
+# recorded commit with a leading '+'. Quiet when git cannot answer. The command it
+# suggests carries the first clone's HTTPS rewrite: the checkout's origin is still
+# the SSH URL from .gitmodules, which fails without a key, as under WSL.
+CATCH_UP='git -c url."https://github.com/".insteadOf=git@github.com: submodule update --'
+
+warn_if_not_pinned() {
+  local sub="$1" line
+  command -v git >/dev/null 2>&1 || return 0
+  line=$(git -C "$REPO_ROOT" submodule status -- "src/$sub" 2>/dev/null) || return 0
+  case "$line" in
+    +*) warn "src/$sub is not at the commit the catalog pins, so this shows what is checked out." \
+             "To move it: $CATCH_UP src/$sub" ;;
+  esac
+}
+
 ensure_submodule() {
   local sub="$1"
-  if [ -n "$(ls -A "$REPO_ROOT/src/$sub" 2>/dev/null)" ]; then return 0; fi
+  if [ -n "$(ls -A "$REPO_ROOT/src/$sub" 2>/dev/null)" ]; then
+    warn_if_not_pinned "$sub"
+    return 0
+  fi
   command -v git >/dev/null 2>&1 || die "git not found, cannot clone src/$sub"
   info "cloning submodule src/$sub"
   # Anonymous HTTPS first: every fork is public, and under WSL there is usually
@@ -373,6 +394,15 @@ IMAGE="$IMAGE_PREFIX:$DISTRO"
 if [ "$DO_CHECK" = 1 ]; then
   require_docker
   ensure_image "$IMAGE"
+  if command -v git >/dev/null 2>&1; then
+    # Guarded: under set -euo pipefail a failing status would end --check here.
+    off_pin=$(git -C "$REPO_ROOT" submodule status 2>/dev/null | awk '/^\+/ {print $2}') \
+      || off_pin=""
+    if [ -n "$off_pin" ]; then
+      warn "not at the commit the catalog pins, so checked as they are:" $off_pin \
+           "-- to move them: $CATCH_UP" $off_pin
+    fi
+  fi
   info "checking every catalog entry against ROS 2 $DISTRO"
   check_tty=()
   if [ -t 1 ]; then check_tty=(-t); fi

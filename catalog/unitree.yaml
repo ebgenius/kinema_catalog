@@ -73,3 +73,32 @@ entries:
     args:
       DEBUG: "false"   # robot.xacro reads $(arg DEBUG) but declares no such arg
     licence: BSD-3-Clause
+  - id: a2
+    name: Unitree A2
+    category: quadruped
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/a2_description/urdf/a2.urdf
+    mesh_base: src/unitree_ros/robots/a2_description/urdf
+    licence: BSD-3-Clause
+  - id: as2
+    name: Unitree AS2
+    category: quadruped
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/as2_description/urdf/as2.urdf
+    mesh_base: src/unitree_ros/robots/as2_description/urdf
+    licence: BSD-3-Clause
+  - id: as2w
+    name: Unitree AS2-W
+    category: quadruped
+    tags: [wheeled]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/as2w_description/as2w.urdf
+    mesh_base: src/unitree_ros/robots/as2w_description
+    licence: BSD-3-Clause
+  - id: go2w
+    name: Unitree Go2-W
+    category: quadruped
+    tags: [wheeled]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/go2w_description/urdf/go2w_description.urdf
+    licence: BSD-3-Clause

@@ -114,14 +114,14 @@ from [`catalog/`](catalog/).
 | `lbr_med7_r800_description` | [lbr-stack/…](https://github.com/lbr-stack/lbr_med7_r800_description) | `main` | KUKA LBR Med 7 R800 |
 | `lbr_med14_r820_description` | [lbr-stack/…](https://github.com/lbr-stack/lbr_med14_r820_description) | `main` | KUKA LBR Med 14 R820 |
 | `kuka_robot_descriptions` | [kuka-ros/…](https://github.com/kuka-ros/kuka_robot_descriptions) | `master` | KUKA KR AGILUS, CYBERTECH, FORTEC, IONTEC, QUANTEC; LBR iico, iisy |
-| `doosan-robot2` | [DoosanRobotics/doosan-robot2](https://github.com/DoosanRobotics/doosan-robot2) | `jazzy` | Doosan A, E, H, M and P series |
+| `doosan-robot2` | [DoosanRobotics/doosan-robot2](https://github.com/DoosanRobotics/doosan-robot2) | `jazzy` | Doosan A, E, H, M and P series; A0509, M1013, M1509 on a Clearpath Ridgeback, and M1013 on a Boxer, one arm or two |
 | `fanuc_description` | [FANUC-CORPORATION/fanuc_description](https://github.com/FANUC-CORPORATION/fanuc_description) | `main` | FANUC CRX, CR, LR Mate, M-10/20/710/800/810, P-350, R-1000, R-2000 |
-| `motoman_ros2_support_packages` | [Yaskawa-Global/…](https://github.com/Yaskawa-Global/motoman_ros2_support_packages) | `main` | Yaskawa Motoman AR, ES, GP, HC, MA, MH, MotoMINI, MPX, MS, SIA, UP |
+| `motoman_ros2_support_packages` | [Yaskawa-Global/…](https://github.com/Yaskawa-Global/motoman_ros2_support_packages) | `main` | Yaskawa Motoman AR, ES, GP, HC, MA, MH, MotoMINI, MPX, MS, SIA, UP; SDA10F and CSDA10F dual arms |
 | `COMAU-ROS2-DRIVER` | [Comau/COMAU-ROS2-DRIVER](https://github.com/Comau/COMAU-ROS2-DRIVER) | `main` | Comau AURA, e.DO, NJ, Racer |
 | `MyCo-ROS2` | [Comau/MyCo-ROS2](https://github.com/Comau/MyCo-ROS2) | `main` | Comau MyCo 3 to 15 |
 | `abb_ros2` | [PickNikRobotics/abb_ros2](https://github.com/PickNikRobotics/abb_ros2) | `rolling` | ABB IRB series |
 | `interbotix_ros_manipulators` | [Interbotix/…](https://github.com/Interbotix/interbotix_ros_manipulators) | `main` | ViperX, WidowX, PincherX |
-| `SO-ARM100` | [TheRobotStudio/SO-ARM100](https://github.com/TheRobotStudio/SO-ARM100) | `main` | SO-ARM100 / SO-101 |
+| `SO-ARM100` | [TheRobotStudio/SO-ARM100](https://github.com/TheRobotStudio/SO-ARM100) | `main` | SO-ARM100 / SO-101, follower and leader |
 
 ### Mobile bases
 
@@ -137,7 +137,7 @@ from [`catalog/`](catalog/).
 
 | Package | Upstream | Branch | Robots |
 | --- | --- | --- | --- |
-| `unitree_ros` | [unitreerobotics/unitree_ros](https://github.com/unitreerobotics/unitree_ros) | `master` | Go1/Go2, A1, B1/B2, H1, G1, Z1 |
+| `unitree_ros` | [unitreerobotics/unitree_ros](https://github.com/unitreerobotics/unitree_ros) | `master` | Go1/Go2, Go2-W, A1, A2, AS2/AS2-W, B1/B2, H1, G1, Z1 |
 | `anymal_b_simple_description` | [ANYbotics/…](https://github.com/ANYbotics/anymal_b_simple_description) | `master` | ANYmal B |
 | `anymal_c_simple_description` | [ANYbotics/…](https://github.com/ANYbotics/anymal_c_simple_description) | `master` | ANYmal C |
 | `anymal_d_simple_description` | [ANYbotics/…](https://github.com/ANYbotics/anymal_d_simple_description) | `master` | ANYmal D |
@@ -162,7 +162,11 @@ from [`catalog/`](catalog/).
 ## Working with the submodules
 
 The launcher clones a robot's submodule the first time you pick it, over anonymous
-HTTPS: every fork is public, so no SSH key is needed, even inside WSL. `.gitmodules`
+HTTPS: every fork is public, so no SSH key is needed, even inside WSL. After that it
+never moves the checkout, which may hold work of your own. When the catalog's pin has
+moved on, the launcher and `--check` warn and show what is checked out; run
+`git submodule update -- src/<fork>` to catch up, with the HTTPS override below if
+you have no SSH key. `.gitmodules`
 keeps SSH URLs for pushing, so cloning by hand needs a GitHub SSH key, or the same
 HTTPS override:
 
@@ -171,6 +175,11 @@ HTTPS override:
 git submodule update --init --recursive
 # ...or, without an SSH key
 git -c url."https://github.com/".insteadOf=git@github.com: submodule update --init --recursive
+
+# catch a checkout up with the catalog's pin
+git submodule update -- src/<fork>
+# ...or, without an SSH key
+git -c url."https://github.com/".insteadOf=git@github.com: submodule update -- src/<fork>
 
 # move every pin to the tip of its fork's tracked branch
 git submodule update --remote
