@@ -165,7 +165,8 @@ The launcher clones a robot's submodule the first time you pick it, over anonymo
 HTTPS: every fork is public, so no SSH key is needed, even inside WSL. After that it
 never moves the checkout, which may hold work of your own. When the catalog's pin has
 moved on, the launcher and `--check` warn and show what is checked out; run
-`git submodule update -- src/<fork>` to catch up. `.gitmodules`
+`git submodule update -- src/<fork>` to catch up, with the HTTPS override below if
+you have no SSH key. `.gitmodules`
 keeps SSH URLs for pushing, so cloning by hand needs a GitHub SSH key, or the same
 HTTPS override:
 
@@ -174,6 +175,11 @@ HTTPS override:
 git submodule update --init --recursive
 # ...or, without an SSH key
 git -c url."https://github.com/".insteadOf=git@github.com: submodule update --init --recursive
+
+# catch a checkout up with the catalog's pin
+git submodule update -- src/<fork>
+# ...or, without an SSH key
+git -c url."https://github.com/".insteadOf=git@github.com: submodule update -- src/<fork>
 
 # move every pin to the tip of its fork's tracked branch
 git submodule update --remote

@@ -273,14 +273,18 @@ ensure_image() {
 # A checkout made earlier stays where it was when the catalog moves a pin, and the
 # viewer then renders the old files. Say so rather than move it: the checkout may
 # hold work of its own. `git submodule status` marks a checkout that is not at the
-# recorded commit with a leading '+'. Quiet when git cannot answer.
+# recorded commit with a leading '+'. Quiet when git cannot answer. The command it
+# suggests carries the first clone's HTTPS rewrite: the checkout's origin is still
+# the SSH URL from .gitmodules, which fails without a key, as under WSL.
+CATCH_UP='git -c url."https://github.com/".insteadOf=git@github.com: submodule update --'
+
 warn_if_not_pinned() {
   local sub="$1" line
   command -v git >/dev/null 2>&1 || return 0
   line=$(git -C "$REPO_ROOT" submodule status -- "src/$sub" 2>/dev/null) || return 0
   case "$line" in
     +*) warn "src/$sub is not at the commit the catalog pins, so this shows what is checked out." \
-             "To move it: git submodule update -- src/$sub" ;;
+             "To move it: $CATCH_UP src/$sub" ;;
   esac
 }
 
@@ -391,10 +395,12 @@ if [ "$DO_CHECK" = 1 ]; then
   require_docker
   ensure_image "$IMAGE"
   if command -v git >/dev/null 2>&1; then
-    off_pin=$(git -C "$REPO_ROOT" submodule status 2>/dev/null | awk '/^\+/ {print $2}')
+    # Guarded: under set -euo pipefail a failing status would end --check here.
+    off_pin=$(git -C "$REPO_ROOT" submodule status 2>/dev/null | awk '/^\+/ {print $2}') \
+      || off_pin=""
     if [ -n "$off_pin" ]; then
       warn "not at the commit the catalog pins, so checked as they are:" $off_pin \
-           "-- git submodule update moves them"
+           "-- to move them: $CATCH_UP" $off_pin
     fi
   fi
   info "checking every catalog entry against ROS 2 $DISTRO"
