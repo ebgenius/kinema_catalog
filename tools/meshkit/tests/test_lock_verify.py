@@ -270,6 +270,45 @@ def test_a_changed_source_is_noted(tmp_path):
     assert any("has changed since it was converted" in n for n in result.notes)
 
 
+LF_DAE = b"<COLLADA>\n  <asset/>\n</COLLADA>\n"
+CRLF_DAE = LF_DAE.replace(b"\n", b"\r\n")
+
+
+def test_the_source_hash_is_the_same_on_every_checkout(tmp_path):
+    lf, crlf = tmp_path / "lf.dae", tmp_path / "crlf.dae"
+    lf.write_bytes(LF_DAE)
+    crlf.write_bytes(CRLF_DAE)
+    assert convert_module.source_sha256(lf) == convert_module.source_sha256(crlf) == sha256(lf)
+
+
+@pytest.mark.parametrize("recorded_from, checked_out", [
+    (CRLF_DAE, LF_DAE),   # a lock written on Windows (autocrlf), read on Linux (#71)
+    (LF_DAE, CRLF_DAE),   # a lock written on Linux, read on Windows
+])
+def test_a_source_checked_out_with_other_line_endings_is_unchanged(tmp_path, recorded_from,
+                                                                   checked_out):
+    """A lock from before the hash folded line endings holds the raw bytes' hash."""
+    source, glb = locked(tmp_path)
+    lock = locks.Lock.load(source.parents[1])
+    source.write_bytes(recorded_from)
+    entry = dict(lock.get(glb), source_sha256=sha256(source))
+    lock.put(glb, entry)
+    lock.save()
+    source.write_bytes(checked_out)
+    (result,) = verify([glb])
+    assert result.status == "unchanged"
+    assert not any("has changed" in n for n in result.notes), result.notes
+    assert convert_module.source_unchanged(source, entry["source_sha256"])
+
+
+def test_a_changed_source_with_other_line_endings_is_still_changed(tmp_path):
+    source = tmp_path / "a.dae"
+    source.write_bytes(CRLF_DAE)
+    recorded = sha256(source)
+    source.write_bytes(LF_DAE.replace(b"asset", b"moved"))
+    assert not convert_module.source_unchanged(source, recorded)
+
+
 # --------------------------------------------------------------------- convert
 
 def no_blender(monkeypatch):
@@ -309,14 +348,17 @@ def test_force_keeps_a_change_not_yet_recorded(tmp_path, monkeypatch):
 
 
 def unreadable(monkeypatch, module, path: Path) -> None:
-    """``module.sha256`` of ``path`` fails as a file held open by another program does."""
-    real = module.sha256
-
-    def fake(candidate):
-        if Path(candidate).resolve() == path.resolve():
-            raise PermissionError(13, "Permission denied")
-        return real(candidate)
-    monkeypatch.setattr(module, "sha256", fake)
+    """Hashing ``path`` in ``module`` fails as a file held open by another program does:
+    ``sha256``, and the source hashers where the module has them."""
+    def failing(real):
+        def fake(candidate, *rest):
+            if Path(candidate).resolve() == path.resolve():
+                raise PermissionError(13, "Permission denied")
+            return real(candidate, *rest)
+        return fake
+    for name in ("sha256", "source_sha256", "source_unchanged"):
+        if hasattr(module, name):
+            monkeypatch.setattr(module, name, failing(getattr(module, name)))
 
 
 @pytest.mark.parametrize("materials, which", [(locks.USER, "source"),

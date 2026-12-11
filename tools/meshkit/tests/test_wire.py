@@ -187,6 +187,17 @@ def test_a_glb_that_is_missing_unrecorded_or_stale_is_not_wired(catalog, spoil, 
     assert b"link1.stl" in macro(catalog)
 
 
+def test_a_source_converted_on_a_crlf_checkout_is_wired_on_an_lf_one(catalog):
+    """A lock written on Windows (autocrlf) records the CRLF bytes' hash; on a
+    Linux checkout the same source has LF, and is still the one converted (#71)."""
+    source = catalog / ARM / "meshes/visual/link0.dae"
+    source.write_bytes(b"<COLLADA>\r\n</COLLADA>\r\n")
+    convert(catalog, "meshes/visual/link0.dae")
+    source.write_bytes(b"<COLLADA>\n</COLLADA>\n")
+    report = run(catalog)
+    assert [r.new.rsplit("/", 1)[-1] for r in report.changed] == ["link0.glb"]
+
+
 def test_a_reference_that_can_mean_a_file_without_a_glb_is_left(catalog):
     # The same text renders every visual of the folder for some variant, so
     # all of them must qualify.

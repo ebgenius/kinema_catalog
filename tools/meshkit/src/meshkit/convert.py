@@ -73,10 +73,34 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def source_sha256(path: Path) -> str:
+    """The hash a lock records for a source mesh: sha256 with CRLF folded to LF.
+
+    Git stores a text ``.dae`` or ASCII ``.stl`` with LF, and a Windows checkout
+    (``core.autocrlf``) writes it with CRLF, so the bytes on disk depend on where
+    the fork was checked out. Folding makes the hash the content's, the same on
+    every checkout."""
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def source_unchanged(path: Path, recorded: str | None) -> bool:
+    """Whether a source mesh is the one a lock recorded as ``recorded``.
+
+    A lock written before ``source_sha256`` folded line endings holds the hash of
+    the bytes as they were on disk, and those were CRLF on a Windows checkout. So
+    the same content as stored (LF), as a Windows checkout writes it (CRLF), and
+    as it is on disk all count as the recorded source."""
+    data = path.read_bytes()
+    lf = data.replace(b"\r\n", b"\n")
+    return recorded in {hashlib.sha256(form).hexdigest()
+                        for form in (data, lf, lf.replace(b"\n", b"\r\n"))}
+
+
 def _hash_or_none(path: Path) -> str | None:
-    """``sha256``, or None for a file gone or unreadable: one source must not end the run."""
+    """``source_sha256``, or None for a file gone or unreadable: one source must not end
+    the run."""
     try:
-        return sha256(path)
+        return source_sha256(path)
     except OSError:
         return None
 
@@ -153,7 +177,7 @@ def _yours(target: Target, recorded: dict | None) -> str | None:
     if recorded.get("materials") == locks.USER:
         reason = f"coloured by hand ({locks.LOCK_NAME}); convert never replaces it"
         try:
-            changed = recorded.get("source_sha256") != sha256(target.source)
+            changed = not source_unchanged(target.source, recorded.get("source_sha256"))
         except OSError as exc:
             return reason + f"; its source could not be read: {exc}"
         if changed:

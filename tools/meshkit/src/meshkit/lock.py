@@ -5,7 +5,9 @@ at the root's mirror there), so a fork carries its record with its GLBs. For
 each GLB it holds:
 
 * ``source`` and ``source_sha256``: the mesh it was converted from, relative
-  to the lock, and that file's hash at the time;
+  to the lock, and that file's hash at the time, with CRLF folded to LF so it
+  is the same on every checkout (``convert.source_sha256``; a lock from before
+  that holds the hash of a CRLF checkout, which still counts);
 * ``sha256``: the GLB as it was last written or verified;
 * ``materials``: ``meshkit`` when the GLB is as meshkit wrote it, ``user`` once
   ``meshkit verify`` or ``meshkit edit`` has recorded a change of yours;
