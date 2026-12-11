@@ -52,6 +52,7 @@ from meshkit import __version__
 from meshkit._vendor import VENDORED_FILE, importer_provenance
 from meshkit.blender import TIMED_OUT, Blender, run_script
 from meshkit import lock as locks
+from meshkit.split import SplitError, primitive_problem, split_primitives
 from meshkit.external import (dae_stats, glb_geometry, glb_stats, plain_loader, plain_stats,
                               smoothing_error)
 from meshkit.gate import (DEFAULT, SMOOTH_ANGLE, Tolerance, check_smoothed, compare,
@@ -167,6 +168,7 @@ class Item:
     smooth_angle: float | None = None
     welded_vertices: int | None = None
     joined_parts: int | None = None         # a .dae's material parts made one object
+    split_primitives: int | None = None     # primitives over split.LIMIT faces, split (#68)
     doubled_faces: int | None = None        # triangles, dropped as repeats of earlier ones
     collapsed_triangles: int | None = None  # removed by the weld: collapsed, or split off a polygon
     dropped_normals: bool | None = None     # the file's own, replaced by the smoothing
@@ -266,17 +268,31 @@ def _same_file(path: Path) -> str:
 
 
 def _judge(result: dict, tolerance: Tolerance) -> tuple[list[str], dict | None]:
-    """The checks for one Blender result: problems found, and the outside numbers."""
+    """The checks for one Blender result: problems found, and the outside numbers.
+
+    First the staged GLB's primitives over ``split.LIMIT`` faces are split (#68),
+    so that every check reads the GLB that would go in; how many is put in
+    ``result["split_primitives"]``."""
     if not result.get("ok"):
         return [result.get("error", "Blender job failed without a message")], None
     problems = [f"round trip: {p}" for p in
                 compare(result["source_stats"], result["roundtrip_stats"], tolerance)]
+    staged = Path(result["staged"])
+    # A staged GLB that is not there fails below, where trimesh reads it.
+    if staged.is_file():
+        try:
+            result["split_primitives"] = split_primitives(staged)
+        except (SplitError, OSError, KeyError, TypeError, ValueError) as exc:
+            problems.append(f"primitives: could not split them: {type(exc).__name__}: {exc}")
     external = None
     try:
         external = glb_stats(Path(result["staged"]))
     except Exception as exc:  # noqa: BLE001 - an unreadable GLB is a failure, not a crash
         problems.append(f"trimesh could not read the GLB: {type(exc).__name__}: {exc}")
         return problems, external
+    # RViz on Jazzy before 14.1.25 crashes on a larger primitive (#68).
+    if staged.is_file() and (too_large := primitive_problem(staged)):
+        problems.append(too_large)
     try:
         # What the lock records, and meshkit verify holds an edit to. Its
         # centroid and bounds are where the GLB sits: Z-up, in the link frame,
@@ -526,6 +542,7 @@ def convert(
                     item.seconds = result.get("seconds")
 
                     problems, external = _judge(result, tolerance)
+                    item.split_primitives = result.get("split_primitives")
                     item.external_stats = external
                     item.problems = problems
                     if problems:

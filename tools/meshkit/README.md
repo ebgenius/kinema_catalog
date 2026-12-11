@@ -255,6 +255,19 @@ Every check reads the GLB's own normals: a triangle primitive with no `NORMAL` a
 fails the mesh, since trimesh would make up normals for it, and a viewer shades it flat.
 Tolerances are flags: `--tolerance-position`, `--tolerance-area`, `--tolerance-normals`.
 
+**No primitive over 65,535 faces.** RViz on Jazzy up to 14.1.24 (Kilted up to 15.0.16)
+crashes on a primitive with more faces than that and fewer than 65,536 vertices: it counted
+faces in 16 bits, the count wrapped, and the buffer overflowed
+([ros2/rviz#1914](https://github.com/ros2/rviz/pull/1914)). A welded mesh has about half
+as many vertices as faces, so a visual of 65,536 to about 131,000 faces lands there once it
+is a GLB, even when its STL loads. Before the checks, convert splits each such primitive
+into consecutive runs of at most 65,535 faces (`split.py`), each its own primitive of the
+same mesh, with the same material and only the vertices its faces use. No triangle is
+added, dropped or moved, and every vertex keeps its normal, so the digest, the counts and
+the shading are as before: on the Hand-E 100 base (77,680 faces) every number the gate
+reads is identical, and Jazzy's RViz 14.1.22, which segfaults on the unsplit GLB, loads it.
+The gate then fails a GLB that still has such a primitive.
+
 **Axes: the GLB is Z-up,** not glTF's Y-up: it holds the link frame's own coordinates, as
 an STL does (Blender's glTF export with *+Y Up* off). No one way is read the same
 everywhere:
@@ -459,6 +472,9 @@ recorded one: a change not yet recorded may be yours too. `verify` records it.
   against the conversion's, for every mesh. Blender stores normals compressed, so a
   round trip turns them by up to 0.03 degrees. Shading a mesh flat fails.
 - **Every triangle primitive stores normals.** One with none is shaded flat by any viewer.
+- **No primitive over 65,535 faces,** the gate's rule (above). Blender's glTF importer
+  joins a mesh's primitives, and its exporter writes one per material, so `edit` splits
+  the export again before it checks it.
 
 Materials, UVs and names are not checked. No Blender is needed: trimesh reads the GLB.
 
