@@ -260,8 +260,8 @@ crashes on a primitive with more faces than that and fewer than 65,536 vertices:
 faces in 16 bits, the count wrapped, and the buffer overflowed
 ([ros2/rviz#1914](https://github.com/ros2/rviz/pull/1914)). A welded mesh has about half
 as many vertices as faces, so a visual of 65,536 to about 131,000 faces lands there once it
-is a GLB, even when its STL loads. Before the checks, convert splits each such primitive
-into consecutive runs of at most 65,535 faces (`split.py`), each its own primitive of the
+is a GLB, even when its STL loads. Before the checks, convert splits each such triangle
+list into consecutive runs of at most 65,535 faces (`split.py`), each its own primitive of the
 same mesh, with the same material and only the vertices its faces use. No triangle is
 added, dropped or moved, and every vertex keeps its normal, so the geometry and the
 shading are as before; only the number of primitives grows. On the Hand-E 100 base
