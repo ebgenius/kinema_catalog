@@ -191,16 +191,18 @@ check_all() {
   # Flattening alone never touches a viewer, which is how #1 shipped. Run the
   # exact sequence main() uses — no subshell — so a value that fails to cross a
   # scope boundary fails here instead of at launch.
+  local viewer_ok=1
   if [ -n "${first_ok:-}" ]; then
     lookup "$first_ok"
     KINEMA_ROBOT=$first_ok
     generate_urdf >/dev/null
     render_rviz_config >/dev/null
-    if ! rviz_urdf "$GEN_URDF" >/dev/null; then
+    if rviz_urdf "$GEN_URDF" >/dev/null; then
+      printf '\n  viewer path ok (%s, fixed frame "%s")\n' "$first_ok" "$ROOT_LINK"
+    else
       printf '\n  viewer path FAILED (%s): no copy of the description for RViz\n' "$first_ok"
-      return 1
+      viewer_ok=0
     fi
-    printf '\n  viewer path ok (%s, fixed frame "%s")\n' "$first_ok" "$ROOT_LINK"
   fi
 
   printf '\n%d ok, %d failed\n' "$pass" "$fail"
@@ -218,6 +220,7 @@ check_all() {
     printf 'rerun one for the error:  ./kinema_catalog.sh %s --viewer none\n' "${failed[0]}"
     return 1
   fi
+  [ "$viewer_ok" = 1 ] || return 1
   return 0
 }
 
