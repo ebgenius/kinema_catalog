@@ -26,6 +26,7 @@ from meshkit.blender import Blender, run_script
 from meshkit.convert import _publish, sha256, source_unchanged
 from meshkit.external import glb_geometry, glb_stats, primitives_without_normals, smoothing_error
 from meshkit.gate import DEFAULT, Tolerance, check_smoothed, compare, compare_normals
+from meshkit.split import SplitError, primitive_problem, split_primitives
 
 EDIT_SCRIPT = Path(__file__).parent / "blender_side" / "edit.py"
 
@@ -60,6 +61,8 @@ def check(glb: Path, entry: dict, tolerance: Tolerance = DEFAULT) -> list[str]:
     if missing:
         problems.append(f"normals: {missing} of {primitives} triangle primitives store no "
                         f"NORMAL; a viewer shades them flat")
+    if (too_large := primitive_problem(glb)):
+        problems.append(too_large)
     problems += [f"shading: {p}" for p in compare_normals(
         entry.get("normal_deviation"), stats["normal_deviation"], tolerance,
         reference="the conversion's")]
@@ -129,8 +132,12 @@ def _verify_one(glb: Path, record: bool, tolerance: Tolerance) -> Checked:
     if not glb.is_file():
         result.problems.append("the GLB is not there")
     elif (digest := sha256(glb)) == entry.get("sha256"):
-        # Byte for byte what passed the gate, or a check like this one.
-        result.status = "unchanged"
+        # Byte for byte what passed the gate, or a check like this one -- but a
+        # gate from before the face limit (#68) passed GLBs that crash RViz.
+        if (too_large := primitive_problem(glb)):
+            result.problems.append(too_large)
+        else:
+            result.status = "unchanged"
     else:
         result.problems = check(glb, entry, tolerance)
         if not result.problems:
@@ -241,6 +248,12 @@ def edit(glb: Path, blender: Blender, *, workdir: Path, script: Path | None = No
                         f"{_said(workdir / 'export.log')}; see {workdir / 'export.log'}. "
                         f"Your work is in {blend}")
 
+    # Blender's glTF importer joins a mesh's primitives, and its exporter writes
+    # one per material: a GLB split by convert comes back whole (#68).
+    try:
+        split_primitives(staged)
+    except (SplitError, OSError, KeyError, TypeError, ValueError):
+        pass  # check() says so: primitive_problem cannot count, or counts too many
     result = Checked(str(glb), "failed", problems=check(staged, entry, tolerance),
                      notes=window_notes + _source_notes(lock, entry), lock=str(lock.path))
     # Blender may have been open for an hour: whatever changed the GLB since
