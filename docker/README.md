@@ -35,8 +35,9 @@ tooling, and the fix is to fork the repository that has it into the catalog: Tur
 ## What Gazebo gets
 
 `-v gz` doesn't spawn from `robot_description`. It spawns from a copy that
-`gz_description.py` writes for Gazebo alone. The description itself, and what RViz
-and Kinema read, stays as it is. The copy differs in up to four ways, each only
+`gz_description.py` writes for Gazebo alone. The description itself, and what Kinema
+reads, stays as it is, and so does what RViz reads up to Kilted (from Lyrical on, RViz
+gets a copy of its own: see *What RViz gets*). The copy differs in up to four ways, each only
 where it's needed:
 
 - **Mass.** When Gazebo turns a URDF into SDF, sdformat first merges each link on a
@@ -95,7 +96,8 @@ GLBs are Z-up, like the STLs they replace (`tools/meshkit/README.md`, *Axes*), s
 there they would show lying on their side. `rviz_description.py` writes a copy for
 RViz in which each such mesh is turned back. Its `<origin>` rotation is composed
 with the inverse turn, and a non-uniform `scale` swaps its y and z, because RViz turns
-the mesh before scaling and placing it. The launcher prints how many meshes it turned.
+the mesh before scaling and placing it. When it turns any, the launcher prints how many. `--check` writes the copy for each
+entry that flattens, and warns about any it cannot write.
 Gazebo, Kinema and `--export` get the description unchanged.
 
 ## ROS 2 / Gazebo pairings

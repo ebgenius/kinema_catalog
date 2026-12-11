@@ -4,7 +4,8 @@
     gz_description.py robot.urdf robot_gz.urdf [--fix-base] [--controllers]
 
 Writes a copy of a flattened URDF for Gazebo alone. The description itself,
-and what RViz and Kinema read, is left as it is. The copy differs in three
+and what Kinema reads, is left as it is, as is what RViz reads up to Kilted
+(rviz_description.py writes RViz's own copy from Lyrical on). The copy differs in three
 ways, each only where needed.
 
 **Mass (always).** When sdformat turns a URDF into SDF, it first lumps every
