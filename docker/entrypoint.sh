@@ -277,8 +277,20 @@ render_rviz_config() {
 
 view_rviz() {
   local urdf="$1"
-  local cfg
+  local cfg turned
   cfg=$(render_rviz_config)
+  # RViz from Lyrical on turns every .glb 90 degrees about X, taking it for
+  # glTF's Y-up (ros2/rviz#1482); the catalog's GLBs are Z-up. RViz gets a copy
+  # with those meshes turned back. Humble to Kilted read them as they are.
+  case "$ROS_DISTRO" in
+    humble|iron|jazzy|kilted) ;;
+    *)
+      turned=$(python3 "$CATALOG/docker/rviz_description.py" "$urdf" "$GEN_DIR/robot_rviz.urdf") \
+        || die "could not write RViz's copy of the description"
+      [ "$turned" = 0 ] || info "$turned glTF meshes turned back for RViz on $ROS_DISTRO"
+      urdf="$GEN_DIR/robot_rviz.urdf"
+      ;;
+  esac
   start_state_publishers "$urdf"
   info "launching rviz2 — close the window to stop"
   rviz2 -d "$cfg"
