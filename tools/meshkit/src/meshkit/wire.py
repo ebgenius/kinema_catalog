@@ -180,8 +180,9 @@ class _Checker:
     """Whether a source mesh has a GLB wire may point at, and why not; cached."""
 
     def __init__(self):
-        from meshkit.convert import sha256
+        from meshkit.convert import sha256, source_unchanged
         self._sha256 = sha256
+        self._source_unchanged = source_unchanged
         self._seen: dict[Path, str | None] = {}
 
     def problem(self, source: Path, fork_root: Path) -> str | None:
@@ -207,7 +208,7 @@ class _Checker:
             return f"{locks.LOCK_NAME} records the GLB as converted from {entry['source']}"
         if self._sha256(glb) != entry["sha256"]:
             return "the GLB changed since it was recorded: meshkit verify it first"
-        if self._sha256(source) != entry["source_sha256"]:
+        if not self._source_unchanged(source, entry["source_sha256"]):
             return "the source changed since it was converted: convert it again"
         return None
 

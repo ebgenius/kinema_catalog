@@ -23,7 +23,7 @@ from pathlib import Path
 
 from meshkit import lock as locks
 from meshkit.blender import Blender, run_script
-from meshkit.convert import _publish, sha256
+from meshkit.convert import _publish, sha256, source_unchanged
 from meshkit.external import glb_geometry, glb_stats, primitives_without_normals, smoothing_error
 from meshkit.gate import DEFAULT, Tolerance, check_smoothed, compare, compare_normals
 
@@ -80,7 +80,7 @@ def _source_notes(lock: locks.Lock, entry: dict) -> list[str]:
     if not source.is_file():
         return [f"its source {entry.get('source')} is not there: checked against the "
                 f"conversion the lock records"]
-    if sha256(source) != entry.get("source_sha256"):
+    if not source_unchanged(source, entry.get("source_sha256")):
         return [f"its source {entry.get('source')} has changed since it was converted: "
                 f"the GLB holds the old mesh"]
     return []

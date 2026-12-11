@@ -137,7 +137,7 @@ generate_urdf() {
 # Flatten every catalog entry and report what breaks. One index build for
 # the whole run, so this is cheap enough to use as a CI check on the catalog.
 check_all() {
-  local id family sub type path args mesh label pass=0 fail=0 first_ok="" said line
+  local id family sub type path args mesh label pass=0 fail=0 first_ok="" said line turned
   local -a failed=() doubted=() massless=()
   # Gazebo's half of the viewer path, when this image has Gazebo: what the
   # launcher would spawn, converted to SDF the way Gazebo converts it (#53).
@@ -165,6 +165,12 @@ check_all() {
       # the rules have honest exceptions. A check that can't run says so.
       said=$(python3 "$CATALOG/docker/label_check.py" "$CATALOG/catalog.json" "$id" \
                "$GEN_DIR/robot.urdf" 2>&1) || said="label not checked: $said"
+      # The copy RViz would load, where RViz turns glTF meshes: one it cannot
+      # write would stop the launch.
+      if rviz_turns_gltf && ! turned=$(python3 "$CATALOG/docker/rviz_description.py" \
+           "$GEN_DIR/robot.urdf" "$GEN_DIR/robot_rviz.urdf" 2>&1); then
+        said="${said:+$said$'\n'}RViz's copy not written: $turned"
+      fi
       if [ "$gz_ok" = 1 ]; then
         gz_check "$id"
         if [ -n "$GZ_SAID" ]; then said="${said:+$said$'\n'}$GZ_SAID"; fi
@@ -185,12 +191,18 @@ check_all() {
   # Flattening alone never touches a viewer, which is how #1 shipped. Run the
   # exact sequence main() uses — no subshell — so a value that fails to cross a
   # scope boundary fails here instead of at launch.
+  local viewer_ok=1
   if [ -n "${first_ok:-}" ]; then
     lookup "$first_ok"
     KINEMA_ROBOT=$first_ok
     generate_urdf >/dev/null
     render_rviz_config >/dev/null
-    printf '\n  viewer path ok (%s, fixed frame "%s")\n' "$first_ok" "$ROOT_LINK"
+    if rviz_urdf "$GEN_URDF" >/dev/null; then
+      printf '\n  viewer path ok (%s, fixed frame "%s")\n' "$first_ok" "$ROOT_LINK"
+    else
+      printf '\n  viewer path FAILED (%s): no copy of the description for RViz\n' "$first_ok"
+      viewer_ok=0
+    fi
   fi
 
   printf '\n%d ok, %d failed\n' "$pass" "$fail"
@@ -208,6 +220,7 @@ check_all() {
     printf 'rerun one for the error:  ./kinema_catalog.sh %s --viewer none\n' "${failed[0]}"
     return 1
   fi
+  [ "$viewer_ok" = 1 ] || return 1
   return 0
 }
 
@@ -275,10 +288,30 @@ render_rviz_config() {
   printf '%s' "$cfg"
 }
 
+# RViz from Lyrical on turns every .glb, .gltf and .vrm 90 degrees about X,
+# taking it for glTF's Y-up (ros2/rviz#1482); the catalog's GLBs are Z-up.
+# Humble to Kilted read them as they are.
+rviz_turns_gltf() {
+  case "$ROS_DISTRO" in humble|iron|jazzy|kilted) return 1 ;; esac
+}
+
+# The description RViz loads: where RViz turns glTF meshes, a copy with them
+# turned back (rviz_description.py); elsewhere the description itself. Prints
+# its path, and says on stderr how many meshes it turned.
+rviz_urdf() {
+  local urdf="$1" turned
+  if ! rviz_turns_gltf; then printf '%s' "$urdf"; return 0; fi
+  turned=$(python3 "$CATALOG/docker/rviz_description.py" "$urdf" "$GEN_DIR/robot_rviz.urdf") \
+    || return 1
+  [ "$turned" = 0 ] || info "$turned glTF meshes turned back for RViz on $ROS_DISTRO"
+  printf '%s' "$GEN_DIR/robot_rviz.urdf"
+}
+
 view_rviz() {
-  local urdf="$1"
+  local urdf
   local cfg
   cfg=$(render_rviz_config)
+  urdf=$(rviz_urdf "$1") || die "could not write RViz's copy of the description"
   start_state_publishers "$urdf"
   info "launching rviz2 — close the window to stop"
   rviz2 -d "$cfg"

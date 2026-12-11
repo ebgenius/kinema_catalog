@@ -73,10 +73,69 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+#: How much of a file git reads to call it binary: a NUL anywhere in it.
+GIT_TEXT_PROBE = 8000
+
+
+@dataclass(frozen=True)
+class _SourceHashes:
+    raw: str     # the bytes as they are on disk
+    lf: str      # with CRLF folded to LF
+    crlf: str    # with every LF of the folded form as CRLF: a Windows checkout's
+    text: bool   # whether git takes it for text, and so converts its line endings
+
+
+def _source_hashes(path: Path) -> _SourceHashes:
+    """Every form of a source's hash, in one pass over it, a chunk at a time."""
+    raw, lf, crlf = hashlib.sha256(), hashlib.sha256(), hashlib.sha256()
+    text, carry, first = True, b"", True
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            if first:
+                text, first = b"\0" not in chunk[:GIT_TEXT_PROBE], False
+            raw.update(chunk)
+            data = carry + chunk
+            # A CR at the end may be the first half of a CRLF split across chunks.
+            carry, data = (b"\r", data[:-1]) if data.endswith(b"\r") else (b"", data)
+            folded = data.replace(b"\r\n", b"\n")
+            lf.update(folded)
+            crlf.update(folded.replace(b"\n", b"\r\n"))
+    lf.update(carry)
+    crlf.update(carry)
+    return _SourceHashes(raw.hexdigest(), lf.hexdigest(), crlf.hexdigest(), text)
+
+
+def source_sha256(path: Path) -> str:
+    """The hash a lock records for a source mesh.
+
+    Git stores a text ``.dae`` or ASCII ``.stl`` with LF, and a Windows checkout
+    (``core.autocrlf``) writes it with CRLF, so the bytes on disk depend on where
+    the fork was checked out. For a file git takes for text, the hash is of its
+    content with CRLF folded to LF, the same on every checkout. A binary file
+    (a NUL in its first 8000 bytes, as git decides it), such as a binary STL, is
+    never converted, and its CR and LF bytes are data: it is hashed as it is."""
+    hashes = _source_hashes(path)
+    return hashes.lf if hashes.text else hashes.raw
+
+
+def source_unchanged(path: Path, recorded: str | None) -> bool:
+    """Whether a source mesh is the one a lock recorded as ``recorded``.
+
+    A lock written before ``source_sha256`` folded line endings holds the hash of
+    the bytes as they were on disk, and those were CRLF on a Windows checkout. So
+    a text source counts as the recorded one when its content as stored (LF), as
+    a Windows checkout writes it (CRLF), or as it is on disk has that hash. A
+    binary source counts only as it is on disk."""
+    hashes = _source_hashes(path)
+    forms = {hashes.raw, hashes.lf, hashes.crlf} if hashes.text else {hashes.raw}
+    return recorded in forms
+
+
 def _hash_or_none(path: Path) -> str | None:
-    """``sha256``, or None for a file gone or unreadable: one source must not end the run."""
+    """``source_sha256``, or None for a file gone or unreadable: one source must not end
+    the run."""
     try:
-        return sha256(path)
+        return source_sha256(path)
     except OSError:
         return None
 
@@ -153,7 +212,7 @@ def _yours(target: Target, recorded: dict | None) -> str | None:
     if recorded.get("materials") == locks.USER:
         reason = f"coloured by hand ({locks.LOCK_NAME}); convert never replaces it"
         try:
-            changed = recorded.get("source_sha256") != sha256(target.source)
+            changed = not source_unchanged(target.source, recorded.get("source_sha256"))
         except OSError as exc:
             return reason + f"; its source could not be read: {exc}"
         if changed:

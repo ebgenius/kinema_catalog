@@ -263,7 +263,7 @@ everywhere:
 |---|---|
 | RViz on Jazzy and Kilted, Gazebo on every release | as it is: right |
 | kinema (glTF Up Axis *Z*, its default) | right |
-| RViz from Lyrical on ([ros2/rviz#1482](https://github.com/ros2/rviz/pull/1482)) | turned 90° about X, as it turns every GLB |
+| RViz from Lyrical on ([ros2/rviz#1482](https://github.com/ros2/rviz/pull/1482)) | turned 90° about X, as it turns every GLB; the launcher turns them back in RViz's copy of the description (`docker/rviz_description.py`) |
 
 Blender's glTF importer always turns a file from Y-up, with no option not to, so the round
 trip and `edit` turn it back (`job.unturn`). A lock written before this (schema 1)
@@ -438,7 +438,8 @@ of the GLB's fork (`src/<fork>/`); under `--out`, at that root's mirror there
 (`<out>/src/<fork>/`); and for a `--file` outside every fork, beside the GLB. `verify`
 and `edit` take the nearest one above the GLB that records it; one above it that cannot
 be read stops them, rather than being passed over for another. For each GLB it holds
-its source and that file's hash, the GLB's own hash, whose materials it has (`meshkit`,
+its source and that file's hash (with CRLF read as LF, so a Windows checkout and a
+Linux one agree; a lock from before that, written on Windows, still counts), the GLB's own hash, whose materials it has (`meshkit`,
 or `user` once you coloured it), and what an edit is held to. `convert`
 never replaces a GLB whose materials are `user`, nor one whose hash is no longer the
 recorded one: a change not yet recorded may be yours too. `verify` records it.

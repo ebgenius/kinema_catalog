@@ -10,6 +10,7 @@ directly; the launcher builds and drives it for you.
 | `catalog_rows.py` | Reads `../catalog.json` and prints one tab-separated line per entry, so neither shell script parses JSON. Standard library only; on the host it needs `python3`. |
 | `label_check.py` | Run by `--check` on every entry that flattens; an entry whose submodule isn't cloned is skipped. It warns when an entry's kind and category don't match its structure. |
 | `gz_description.py` | Writes the copy of the description that Gazebo spawns: default masses, a fixed base for arms, joint controllers. See *What Gazebo gets* below. |
+| `rviz_description.py` | Writes the copy of the description that RViz loads from Lyrical on: GLB meshes turned back upright. See *What RViz gets* below. |
 | `gz_joint_relay.py` | Relays the Joint State Publisher's sliders to the joint controllers in Gazebo, and writes the `ros_gz_bridge` config for that. |
 | `rviz/robot.rviz` | RViz layout (RobotModel + grid + TF). `__FIXED_FRAME__` is substituted per robot at launch. |
 
@@ -34,8 +35,9 @@ tooling, and the fix is to fork the repository that has it into the catalog: Tur
 ## What Gazebo gets
 
 `-v gz` doesn't spawn from `robot_description`. It spawns from a copy that
-`gz_description.py` writes for Gazebo alone. The description itself, and what RViz
-and Kinema read, stays as it is. The copy differs in up to four ways, each only
+`gz_description.py` writes for Gazebo alone. The description itself, and what Kinema
+reads, stays as it is, and so does what RViz reads up to Kilted (from Lyrical on, RViz
+gets a copy of its own: see *What RViz gets*). The copy differs in up to four ways, each only
 where it's needed:
 
 - **Mass.** When Gazebo turns a URDF into SDF, sdformat first merges each link on a
@@ -84,6 +86,19 @@ the copy gets mass and a fixed base, but no controllers, so:
 warns about any entry whose SDF still loses links, and ends with a list of the
 entries that needed a default mass, which are the descriptions worth giving real
 inertials.
+
+## What RViz gets
+
+On Humble to Kilted, RViz loads the description as it is. From Lyrical on, RViz's
+mesh loader assumes every `.glb`, `.gltf` and `.vrm` is glTF's Y-up and turns it 90°
+about X ([ros2/rviz#1482](https://github.com/ros2/rviz/pull/1482)). The catalog's
+GLBs are Z-up, like the STLs they replace (`tools/meshkit/README.md`, *Axes*), so
+there they would show lying on their side. `rviz_description.py` writes a copy for
+RViz in which each such mesh is turned back. Its `<origin>` rotation is composed
+with the inverse turn, and a non-uniform `scale` swaps its y and z, because RViz turns
+the mesh before scaling and placing it. When it turns any, the launcher prints how many. `--check` writes the copy for each
+entry that flattens, and warns about any it cannot write.
+Gazebo, Kinema and `--export` get the description unchanged.
 
 ## ROS 2 / Gazebo pairings
 
