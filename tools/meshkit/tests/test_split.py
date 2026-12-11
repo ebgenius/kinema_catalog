@@ -178,13 +178,53 @@ def test_a_sparse_accessor_is_refused_not_split(big):
         S.split_primitives(big)
 
 
-def test_a_compressed_glb_is_refused_not_split(big):
-    def draco(doc, binary):
-        doc["extensionsUsed"] = ["KHR_draco_mesh_compression"]
+@pytest.mark.parametrize("extension", ["KHR_draco_mesh_compression", "EXT_meshopt_compression",
+                                       "EXT_mesh_gpu_instancing", "SOMEONE_new_thing"])
+def test_a_glb_with_an_extension_that_may_point_at_buffers_is_refused(big, extension):
+    """Instancing points at accessors from a node, compression at buffer views from
+    an extension: a repack that knows neither would lose them."""
+    def uses(doc, binary):
+        doc["extensionsUsed"] = [extension]
         return binary
-    rewrite(big, draco)
-    with pytest.raises(S.SplitError, match="compressed"):
+    rewrite(big, uses)
+    before = big.read_bytes()
+    with pytest.raises(S.SplitError, match=extension):
         S.split_primitives(big)
+    assert big.read_bytes() == before
+
+
+def test_material_extensions_are_split_through(big):
+    def uses(doc, binary):
+        doc["extensionsUsed"] = ["KHR_materials_emissive_strength", "KHR_texture_transform"]
+        return binary
+    rewrite(big, uses)
+    assert S.split_primitives(big) == 1
+    assert document(big)["extensionsUsed"] == ["KHR_materials_emissive_strength",
+                                               "KHR_texture_transform"]
+
+
+def test_an_extension_does_not_stop_a_glb_with_nothing_to_split(tmp_path):
+    glb = write_glb(tmp_path / "small.glb", grid(40))
+
+    def uses(doc, binary):
+        doc["extensionsUsed"] = ["EXT_mesh_gpu_instancing"]
+        return binary
+    rewrite(glb, uses)
+    assert S.split_primitives(glb) == 0
+
+
+@pytest.mark.parametrize("mode, faces", [(5, 69938 * 3 - 2), (6, 69938 * 3 - 2)])
+def test_a_large_strip_or_fan_counts_and_is_refused(big, mode, faces):
+    """A strip's or fan's faces are its indices less two: the gate counts them, and
+    the split, which cuts lists, refuses them -- so the gate fails the GLB."""
+    def as_strip(doc, binary):
+        doc["meshes"][0]["primitives"][0]["mode"] = mode
+        return binary
+    rewrite(big, as_strip)
+    assert S.largest_primitive(big) == faces
+    with pytest.raises(S.SplitError, match="strip or fan"):
+        S.split_primitives(big)
+    assert f"{faces:,} faces" in S.primitive_problem(big)
 
 
 def test_a_non_indexed_primitive_is_split_too(tmp_path):
@@ -232,6 +272,27 @@ def test_the_gate_fails_a_glb_it_could_not_split(big, monkeypatch):
     result["roundtrip_stats"] = result["source_stats"]
     problems, _ = convert_module._judge(result, convert_module.DEFAULT)
     assert any("69,938 faces" in p for p in problems), problems
+
+
+def test_verify_fails_a_recorded_glb_from_before_the_rule(tmp_path):
+    """Byte for byte what the lock records, but converted before the gate counted
+    faces: verify does not take the hash's word for it."""
+    from meshkit import lock as locks
+    from meshkit.convert import sha256
+    from meshkit.verify import verify
+    fork = tmp_path / "fork"
+    source = fork / "meshes" / "big.stl"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"solid big\nendsolid big\n")
+    glb = write_glb(fork / "meshes" / "big.glb", grid())
+    lock = locks.Lock(fork / locks.LOCK_NAME)
+    lock.put(glb, locks.entry(source=source, lock=lock, source_sha256=sha256(source),
+                              sha256=sha256(glb), normals="kept", smooth_angle=None,
+                              geometry=glb_geometry(glb), normal_deviation=None, meshkit="test"))
+    lock.save()
+    (result,) = verify([glb])
+    assert result.status == "failed"
+    assert any("69,938 faces" in p and "convert splits them" in p for p in result.problems)
 
 
 def test_verify_holds_a_glb_to_the_rule(big):

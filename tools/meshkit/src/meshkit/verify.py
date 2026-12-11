@@ -132,8 +132,12 @@ def _verify_one(glb: Path, record: bool, tolerance: Tolerance) -> Checked:
     if not glb.is_file():
         result.problems.append("the GLB is not there")
     elif (digest := sha256(glb)) == entry.get("sha256"):
-        # Byte for byte what passed the gate, or a check like this one.
-        result.status = "unchanged"
+        # Byte for byte what passed the gate, or a check like this one -- but a
+        # gate from before the face limit (#68) passed GLBs that crash RViz.
+        if (too_large := primitive_problem(glb)):
+            result.problems.append(too_large)
+        else:
+            result.status = "unchanged"
     else:
         result.problems = check(glb, entry, tolerance)
         if not result.problems:

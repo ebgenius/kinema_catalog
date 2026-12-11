@@ -16,8 +16,10 @@ checks that hold a GLB to its source (``glb_geometry``'s digest is over the
 triangles as a set, and ``smoothing_error`` joins a mesh's primitives) read it
 the same. The buffer is rewritten with only what is still used.
 
-Standard glTF 2.0, as Blender writes it: no sparse accessors or morph targets
-on a primitive to split (one that has either is refused, not split).
+Standard glTF 2.0, as Blender writes it: triangle lists, no sparse accessors or
+morph targets on a primitive to split, and no extension that can point at
+buffer data (``SAFE_EXTENSIONS``). Anything else is refused, not split, and
+the gate fails it.
 """
 
 from __future__ import annotations
@@ -32,7 +34,12 @@ import numpy as np
 
 #: The most faces a triangle primitive may have: RViz's 16-bit face counter.
 LIMIT = 65535
-TRIANGLES = 4
+#: glTF's triangle modes: a list, a strip and a fan.
+TRIANGLES, STRIP, FAN = 4, 5, 6
+#: Extensions that never point at an accessor or buffer view: the materials' and
+#: texture transforms. Any other (instancing, compression, ...) may, and the
+#: repack, which keeps only what it knows is used, would drop or misnumber it.
+SAFE_EXTENSIONS = ("KHR_materials_", "KHR_texture_transform")
 
 _DTYPE = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16,
           5125: np.uint32, 5126: np.float32}
@@ -66,19 +73,28 @@ def _read(path: Path) -> tuple[dict, bytes]:
 
 
 def _faces(document: dict, primitive: dict) -> int:
+    """A triangle primitive's faces: a third of a list's indices, two fewer than a
+    strip's or fan's."""
     if "indices" in primitive:
         count = document["accessors"][primitive["indices"]]["count"]
     else:
         count = document["accessors"][primitive["attributes"]["POSITION"]]["count"]
-    return count // 3
+    if primitive.get("mode", TRIANGLES) == TRIANGLES:
+        return count // 3
+    return max(count - 2, 0)
+
+
+def _triangle_primitives(document: dict):
+    for mesh in document.get("meshes", []):
+        for primitive in mesh.get("primitives", []):
+            if primitive.get("mode", TRIANGLES) in (TRIANGLES, STRIP, FAN):
+                yield primitive
 
 
 def largest_primitive(path: Path) -> int:
-    """The most faces in any triangle primitive of the GLB at ``path``."""
+    """The most faces in any triangle primitive -- list, strip or fan -- of the GLB."""
     document, _ = _read(path)
-    return max((_faces(document, p) for mesh in document.get("meshes", [])
-                for p in mesh.get("primitives", []) if p.get("mode", TRIANGLES) == TRIANGLES),
-               default=0)
+    return max((_faces(document, p) for p in _triangle_primitives(document)), default=0)
 
 
 def primitive_problem(path: Path) -> str | None:
@@ -258,12 +274,16 @@ def split_primitives(path: Path) -> int:
     """Split each triangle primitive of the GLB at ``path`` over ``LIMIT`` faces, in
     place. Returns how many it split; a GLB with none is left untouched."""
     document, binary = _read(path)
-    # Compression keeps its data in buffer views only an extension points at,
-    # which the repack would drop.
-    compressed = {"KHR_draco_mesh_compression", "EXT_meshopt_compression",
-                  "KHR_meshopt_compression"} & set(document.get("extensionsUsed", []))
-    if compressed:
-        raise SplitError(f"{path.name} is compressed ({', '.join(sorted(compressed))})")
+    oversized = [p for p in _triangle_primitives(document) if _faces(document, p) > LIMIT]
+    if not oversized:
+        return 0
+    unknown = sorted(e for e in document.get("extensionsUsed", [])
+                     if not e.startswith(SAFE_EXTENSIONS))
+    if unknown:
+        raise SplitError(f"{path.name} uses {', '.join(unknown)}, which may point at buffer "
+                         f"data the repack would lose")
+    if any(p.get("mode", TRIANGLES) != TRIANGLES for p in oversized):
+        raise SplitError(f"{path.name} has a triangle strip or fan over {LIMIT:,} faces")
     if len(document.get("buffers", [])) > 1 or any(
             "uri" in b for b in document.get("buffers", [])):
         raise SplitError(f"{path.name} has a buffer outside the file")
@@ -272,8 +292,7 @@ def split_primitives(path: Path) -> int:
     for mesh in document.get("meshes", []):
         primitives = []
         for primitive in mesh.get("primitives", []):
-            if (primitive.get("mode", TRIANGLES) == TRIANGLES
-                    and _faces(document, primitive) > LIMIT):
+            if any(primitive is p for p in oversized):
                 primitives += _split_primitive(document, binary, chunks, primitive)
                 count += 1
             else:
