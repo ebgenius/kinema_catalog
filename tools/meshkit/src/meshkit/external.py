@@ -26,8 +26,10 @@ import copy
 import hashlib
 import io
 import json
+import os
 import struct
 from pathlib import Path
+from urllib.parse import unquote
 
 import numpy as np
 import trimesh
@@ -868,8 +870,120 @@ def dae_stats(path: Path) -> dict:
     if not triangles:
         return {"triangles": 0, "normal_deviation": None, "loader": loader}
     tri = np.concatenate(triangles)
+    # Where it sits, as RViz and Gazebo place it: in metres by <unit meter>,
+    # through its nodes, and never turned for its <up_axis>.
+    unit = float(getattr(document.assetInfo, "unitmeter", 1.0) or 1.0)
+    placed = tri * unit
+    a, b, c = placed[:, 0], placed[:, 1], placed[:, 2]
+    area_each = 0.5 * np.linalg.norm(np.cross(b - a, c - a), axis=1)
+    area = float(area_each.sum())
+    points = placed.reshape(-1, 3)
+    centroid = ((area_each[:, None] * (a + b + c) / 3.0).sum(axis=0) / area if area > 0
+                else points.mean(axis=0))
     return {
         "triangles": int(len(tri)),
         "normal_deviation": normal_deviation(tri, np.concatenate(normals)),
+        "area": area,
+        "centroid": [float(v) for v in centroid],
+        "aabb_min": [float(v) for v in points.min(axis=0)],
+        "aabb_max": [float(v) for v in points.max(axis=0)],
         "loader": loader,
     }
+
+
+def _image_path(reference: str, folder: Path) -> Path:
+    """The file an ``<image><init_from>`` names, resolved exactly as kinema's
+    importer resolves it (``_image_file``): a ``file:`` URI by its own
+    ``file_uri_path`` (UNC and drive authorities kept), anything else relative
+    to the .dae's folder unless absolute, percent-escapes undone."""
+    if reference.lower().startswith("file:"):
+        from meshkit.blender_side.kinema_io.resolve import file_uri_path
+        return folder / file_uri_path(reference)
+    return folder / unquote(reference)
+
+
+#: Image files the GLB exporter embeds byte for byte (measured: the 26
+#: textured UR20 and ANYmal C meshes). Another format it re-encodes, so only
+#: its count can be held, not its bytes.
+_EMBEDDED_AS_IS = (".png", ".jpg", ".jpeg")
+
+
+def dae_textures(path: Path) -> dict:
+    """The images the .dae's placed geometry takes its diffuse from (#45).
+
+    ``found``: the files on disk, one per distinct file however the file
+    spells it, by the reference first seen; ``digests``: sha256 of those of
+    them the exporter embeds as they are (``_EMBEDDED_AS_IS``); ``missing``:
+    references to files that are not there, which import grey. Only materials
+    on primitives the importer builds count -- bound to geometry in the scene,
+    and not ``<lines>`` -- as only those show.
+    """
+    document = _read_dae(path)
+    found: dict[str, str] = {}      # normalised file -> reference
+    digests, missing = set(), set()
+    bound_geometry = document.scene.objects("geometry") if document.scene is not None else ()
+    for bound in bound_geometry:
+        for primitive in _triangle_sets(bound.primitives()):
+            if "line" in type(primitive).__name__.lower():
+                continue
+            material = getattr(primitive, "material", None)
+            diffuse = getattr(getattr(material, "effect", None), "diffuse", None)
+            image = getattr(getattr(getattr(diffuse, "sampler", None), "surface", None),
+                            "image", None)
+            if not getattr(image, "path", None):
+                continue
+            file = _image_path(image.path, path.parent)
+            if not file.is_file():
+                missing.add(image.path)
+                continue
+            key = os.path.normcase(os.path.realpath(file))
+            if key not in found:
+                found[key] = image.path
+                if file.suffix.lower() in _EMBEDDED_AS_IS:
+                    digests.add(hashlib.sha256(file.read_bytes()).hexdigest())
+    return {"found": sorted(found.values()), "digests": sorted(digests),
+            "missing": sorted(missing)}
+
+
+def _is_image(data: bytes) -> bool:
+    return (data.startswith(b"\x89PNG\r\n\x1a\n") or data.startswith(b"\xff\xd8\xff")
+            or (data.startswith(b"RIFF") and data[8:12] == b"WEBP"))
+
+
+def glb_base_colour(path: Path) -> dict:
+    """What a GLB's materials take their base colour from, counting only images
+    embedded in the file with the start of a PNG, JPEG or WebP.
+
+    ``materials``: how many materials have such an image as base colour;
+    ``images``: how many distinct images they use; ``digests``: sha256 of each;
+    ``by_material``: each such material's name and its image's sha256.
+    """
+    data = path.read_bytes()
+    length = struct.unpack_from("<I", data, 12)[0]
+    document = json.loads(data[20:20 + length])
+    binary_start = 20 + length + 8
+    textures, images = document.get("textures", []), document.get("images", [])
+    used: dict[int, str] = {}
+    by_material: dict[str, str] = {}
+    materials = 0
+    for number, material in enumerate(document.get("materials", [])):
+        info = material.get("pbrMetallicRoughness", {}).get("baseColorTexture")
+        if info is None:
+            continue
+        texture = textures[info["index"]]
+        source = texture.get("source")
+        if source is None:   # an extension's image (WebP, KTX2) only
+            source = next((e.get("source") for e in texture.get("extensions", {}).values()
+                           if isinstance(e, dict) and "source" in e), None)
+        if source is None or "bufferView" not in images[source]:
+            continue
+        view = document["bufferViews"][images[source]["bufferView"]]
+        start = binary_start + view.get("byteOffset", 0)
+        picture = data[start:start + view.get("byteLength", 0)]
+        if not _is_image(picture[:12]):
+            continue
+        materials += 1
+        used[source] = hashlib.sha256(picture).hexdigest()
+        by_material[material.get("name", f"#{number}")] = used[source]
+    return {"materials": materials, "images": len(used), "digests": sorted(set(used.values())),
+            "by_material": by_material}

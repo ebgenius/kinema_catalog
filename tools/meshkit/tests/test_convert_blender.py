@@ -1,6 +1,8 @@
 """End to end through a real Blender: skipped where none is installed."""
 
 import re
+import struct
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -9,22 +11,44 @@ import collada
 from collada import source, geometry, material, scene
 
 from meshkit.convert import convert, plan
-from meshkit.external import glb_stats
+from meshkit.external import dae_stats, glb_base_colour, glb_geometry, glb_stats
 
 pytestmark = pytest.mark.blender
 
 
-def flat_box_dae(path, *, offset_z=0.192, unit_meter=0.01):
+def png(path, size=4):
+    """A small RGB checker PNG, written without an imaging library."""
+    rows = b"".join(b"\0" + bytes(c for x in range(size)
+                                   for c in ((220, 40, 40) if (x + y) % 2 else (30, 30, 200)))
+                    for y in range(size))
+
+    def chunk(kind, data):
+        return (struct.pack(">I", len(data)) + kind + data
+                + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+                     + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
+def flat_box_dae(path, *, offset_z=0.192, unit_meter=0.01, up_axis="Z_UP", texture=None):
     """A 10 x 10 x 20 cm box in centimetres, flat-shaded, placed by its node.
 
     Three things a careless conversion loses: the node transform (the OBJ
     failure), the unit, and per-face normals (the kinema importer bug).
+    ``texture`` names an image for the diffuse, with UVs on every face (#45).
     """
     mesh = collada.Collada()
     mesh.assetInfo.unitmeter = unit_meter
     mesh.assetInfo.unitname = "centimeter"  # pycollada writes no <unit> without a name
-    mesh.assetInfo.upaxis = "Z_UP"
-    effect = material.Effect("fx", [], "phong", diffuse=(0.25, 0.25, 0.25))
+    mesh.assetInfo.upaxis = up_axis
+    if texture is None:
+        effect = material.Effect("fx", [], "phong", diffuse=(0.25, 0.25, 0.25))
+    else:
+        image = material.CImage("img", texture)
+        surface = material.Surface("surf", image)
+        sampler = material.Sampler2D("samp", surface)
+        mesh.images.append(image)
+        effect = material.Effect("fx", [surface, sampler], "phong",
+                                 diffuse=material.Map(sampler, "UVMap"))
     mat = material.Material("mat", "mat", effect)
     mesh.effects.append(effect)
     mesh.materials.append(mat)
@@ -35,18 +59,24 @@ def flat_box_dae(path, *, offset_z=0.192, unit_meter=0.01):
     faces = [((0, 1, 3, 2), (-1, 0, 0)), ((4, 6, 7, 5), (1, 0, 0)), ((0, 4, 5, 1), (0, -1, 0)),
              ((2, 3, 7, 6), (0, 1, 0)), ((0, 2, 6, 4), (0, 0, -1)), ((1, 5, 7, 3), (0, 0, 1))]
     normals = np.array([n for _, n in faces], dtype=float)
+    uvs = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
     index = []
     for f, (quad, _) in enumerate(faces):
         a, b, c, d = quad
-        for tri in ((a, b, c), (a, c, d)):
-            for v in tri:
-                index += [v, f]
+        for tri, corners_uv in (((a, b, c), (0, 1, 2)), ((a, c, d), (0, 2, 3))):
+            for v, uv in zip(tri, corners_uv):
+                index += [v, f] + ([uv] if texture else [])
     verts = source.FloatSource("v", corners.ravel(), ("X", "Y", "Z"))
     norms = source.FloatSource("n", normals.ravel(), ("X", "Y", "Z"))
-    geom = geometry.Geometry(mesh, "box", "box", [verts, norms])
+    sources = [verts, norms]
+    if texture:
+        sources.append(source.FloatSource("uv", uvs.ravel(), ("S", "T")))
+    geom = geometry.Geometry(mesh, "box", "box", sources)
     inputs = source.InputList()
     inputs.addInput(0, "VERTEX", "#v")
     inputs.addInput(1, "NORMAL", "#n")
+    if texture:
+        inputs.addInput(2, "TEXCOORD", "#uv", set="0")
     geom.primitives.append(geom.createTriangleSet(np.array(index), inputs, "m"))
     mesh.geometries.append(geom)
     node = scene.Node("box", children=[scene.GeometryNode(geom, [scene.MaterialNode("m", mat, [])])],
@@ -285,3 +315,61 @@ def test_faces_blender_drops_change_nothing(tmp_path, blender, flipped):
     assert item["status"] == "converted", item["problems"]
     assert item["source_stats"]["triangles"] == 12
     assert max(glb_stats(Path(item["output"]))["normal_deviation"]) < 1.0  # still flat-shaded
+
+
+def _convert_one(tmp_path, blender, dae):
+    out = tmp_path / "out"
+    report = convert(plan([dae], tmp_path / "catalog", out), blender,
+                     report_path=tmp_path / "report.json", progress=lambda _: None)
+    (item,) = report["items"]
+    return item, out / dae.relative_to(tmp_path / "catalog").with_suffix(".glb")
+
+
+def test_a_y_up_dae_is_placed_as_rviz_places_it(tmp_path, blender):
+    """RViz and Gazebo ignore <up_axis>, and so does the conversion (kinema#187).
+    Before, a Y_UP file came out turned 90 degrees about X, off its link."""
+    dae = tmp_path / "catalog" / "src" / "fork" / "box.dae"
+    dae.parent.mkdir(parents=True)
+    flat_box_dae(dae, up_axis="Y_UP")
+    item, glb = _convert_one(tmp_path, blender, dae)
+    assert item["status"] == "converted", item["problems"]
+    assert item["up_axis"] == "Y_UP"
+    read = dae_stats(dae)
+    geometry_ = glb_geometry(glb)
+    for key in ("aabb_min", "aabb_max", "centroid"):
+        assert geometry_[key] == pytest.approx(read[key], abs=1e-6)
+    assert geometry_["aabb_max"][2] == pytest.approx(0.192 + 0.20, abs=1e-6)   # up is Z
+
+
+def test_a_textured_dae_keeps_its_image(tmp_path, blender):
+    """The diffuse's image goes into the GLB as its base colour (#45)."""
+    dae = tmp_path / "catalog" / "src" / "fork" / "box.dae"
+    dae.parent.mkdir(parents=True)
+    png(dae.parent / "checker.png")
+    flat_box_dae(dae, texture="checker.png")
+    item, glb = _convert_one(tmp_path, blender, dae)
+    assert item["status"] == "converted", item["problems"]
+    import hashlib
+    digest = hashlib.sha256((dae.parent / "checker.png").read_bytes()).hexdigest()
+    colour = glb_base_colour(glb)
+    assert (colour["materials"], colour["images"], colour["digests"]) == (1, 1, [digest])
+    assert list(colour["by_material"].values()) == [digest]
+    for stats in ("imported_stats", "roundtrip_stats"):
+        assert (item[stats]["textures"], item[stats]["textured_materials"]) == (1, 1)
+    # kinema's import loaded the file; the GLB's own image is packed, so has none.
+    (files,) = item["imported_stats"]["texture_files"].values()
+    assert [Path(f).name for f in files] == ["checker.png"]
+    assert item["roundtrip_stats"]["texture_files"] == {}
+    assert list(colour["by_material"]) == list(item["imported_stats"]["texture_files"])
+
+
+def test_a_textured_dae_whose_image_is_missing_converts_grey(tmp_path, blender):
+    """As kinema imports it: grey, with a warning, and the gate does not fail it."""
+    dae = tmp_path / "catalog" / "src" / "fork" / "box.dae"
+    dae.parent.mkdir(parents=True)
+    flat_box_dae(dae, texture="not_here.png")
+    item, glb = _convert_one(tmp_path, blender, dae)
+    assert item["status"] == "converted", item["problems"]
+    assert glb_base_colour(glb)["images"] == 0
+    assert any("not_here.png" in w for w in item["importer_warnings"])
+    assert item["external_stats"]["textures"]["missing"] == ["not_here.png"]

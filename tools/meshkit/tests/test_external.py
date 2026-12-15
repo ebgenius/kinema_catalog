@@ -1,4 +1,8 @@
 import ast
+import json
+import struct
+import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import collada
@@ -9,7 +13,7 @@ import meshkit.external
 from meshkit._vendor import VENDORED_FILE
 from meshkit.external import (_corners, _kept_faces, dae_stats, normal_deviation, plain_stats,
                               smoothing_error)
-from test_convert_blender import (flat_box_dae, with_broken_texture,
+from test_convert_blender import (flat_box_dae, png, with_broken_texture,
                                   with_degenerate_and_duplicate_faces, with_lines,
                                   with_prefixed_bindings, with_second_instance)
 
@@ -635,3 +639,107 @@ def test_a_fan_whose_weights_float32_cannot_settle_is_not_checked(tmp_path):
     measured = smoothing_error(corner_glb(tri, normals, tmp_path / "hinge.glb"), 30.0)
     assert measured["unchecked"] == 2
     assert measured["corners"] == 4 and measured["max"] < 0.01
+
+
+def test_dae_textures_finds_the_images_beside_the_file(tmp_path):
+    sys.path.insert(0, str(Path(__file__).parent))
+    from test_convert_blender import flat_box_dae, png
+
+    from meshkit.external import dae_textures
+
+    import hashlib
+    there, absent = tmp_path / "there.dae", tmp_path / "absent.dae"
+    png(tmp_path / "checker with space.png")
+    digest = hashlib.sha256((tmp_path / "checker with space.png").read_bytes()).hexdigest()
+    flat_box_dae(there, texture="checker%20with%20space.png")
+    flat_box_dae(absent, texture="sub/none.png")
+    assert dae_textures(there) == {"found": ["checker%20with%20space.png"], "digests": [digest],
+                                   "missing": []}
+    assert dae_textures(absent) == {"found": [], "digests": [], "missing": ["sub/none.png"]}
+    plain = tmp_path / "plain.dae"
+    flat_box_dae(plain)
+    assert dae_textures(plain) == {"found": [], "digests": [], "missing": []}
+
+
+def test_one_file_spelt_two_ways_is_one_image(tmp_path):
+    """The importer loads one image per file: the count is of files, not spellings."""
+    from collada import material, scene
+    from meshkit.external import dae_textures
+
+    png(tmp_path / "checker.png")
+    two = tmp_path / "two.dae"
+    flat_box_dae(two, texture="checker.png")
+    document = collada.Collada(str(two))
+    image = material.CImage("img2", "./%63hecker.png")
+    surface = material.Surface("surf2", image)
+    sampler = material.Sampler2D("samp2", surface)
+    effect = material.Effect("fx2", [surface, sampler], "phong",
+                             diffuse=material.Map(sampler, "UVMap"))
+    second = material.Material("mat2", "mat2", effect)
+    document.images.append(image)
+    document.effects.append(effect)
+    document.materials.append(second)
+    document.scene.nodes.append(scene.Node("box2", children=[scene.GeometryNode(
+        document.geometries[0], [scene.MaterialNode("m", second, [])])],
+        transforms=[scene.TranslateTransform(100, 0, 0)]))
+    document.write(str(two))
+    assert len(collada.Collada(str(two)).images) == 2
+    assert dae_textures(two)["found"] == ["checker.png"]
+
+
+@pytest.mark.parametrize("uri", ["file://server/share/tex.png", "file:///C:/pkg/tex.png",
+                                 "file://C:/pkg/tex.png", "file:tex%20a.png"])
+def test_the_gate_resolves_a_texture_s_file_uri_as_the_importer_does(tmp_path, uri):
+    from meshkit.blender_side.kinema_io import resolve
+    assert meshkit.external._image_path(uri, tmp_path) == tmp_path / resolve.file_uri_path(uri)
+
+
+def test_the_dae_is_placed_without_a_turn_for_its_up_axis(tmp_path):
+    sys.path.insert(0, str(Path(__file__).parent))
+    from test_convert_blender import flat_box_dae
+
+    z_up, y_up = tmp_path / "z.dae", tmp_path / "y.dae"
+    flat_box_dae(z_up)
+    flat_box_dae(y_up, up_axis="Y_UP")
+    a, b = dae_stats(z_up), dae_stats(y_up)
+    for key in ("centroid", "aabb_min", "aabb_max", "area"):
+        assert a[key] == pytest.approx(b[key])
+    assert a["aabb_max"] == pytest.approx([0.05, 0.05, 0.392])   # metres, by its node
+
+
+def _glb_with_image(path, image_bytes):
+    """A GLB of one material whose base colour is an embedded image, and no mesh."""
+    document = {"asset": {"version": "2.0"},
+                "buffers": [{"byteLength": len(image_bytes)}],
+                "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": len(image_bytes)}],
+                "images": [{"bufferView": 0, "mimeType": "image/png"}],
+                "textures": [{"source": 0}],
+                "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}},
+                              {"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}]}
+    text = json.dumps(document).encode()
+    text += b" " * (-len(text) % 4)
+    binary = image_bytes + b"\0" * (-len(image_bytes) % 4)
+    path.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(binary))
+                     + struct.pack("<I4s", len(text), b"JSON") + text
+                     + struct.pack("<I4s", len(binary), b"BIN\0") + binary)
+
+
+def test_glb_base_colour_counts_materials_and_embedded_pictures(tmp_path):
+    import hashlib
+    from meshkit.external import glb_base_colour
+
+    sys.path.insert(0, str(Path(__file__).parent))
+    from test_convert_blender import png
+    png(tmp_path / "c.png")
+    picture = (tmp_path / "c.png").read_bytes()
+    _glb_with_image(tmp_path / "ok.glb", picture)
+    _glb_with_image(tmp_path / "junk.glb", b"not a picture at all")
+    _glb_with_image(tmp_path / "wave.glb", b"RIFF\x10\0\0\0WAVEfmt ")       # RIFF, not WebP
+    _glb_with_image(tmp_path / "webp.glb", b"RIFF\x10\0\0\0WEBPVP8 ")
+    digest = hashlib.sha256(picture).hexdigest()
+    assert glb_base_colour(tmp_path / "ok.glb") == {   # two materials, one image
+        "materials": 2, "images": 1, "digests": [digest],
+        "by_material": {"#0": digest, "#1": digest}}
+    assert glb_base_colour(tmp_path / "junk.glb")["images"] == 0
+    assert glb_base_colour(tmp_path / "wave.glb")["images"] == 0
+    assert glb_base_colour(tmp_path / "webp.glb")["images"] == 1

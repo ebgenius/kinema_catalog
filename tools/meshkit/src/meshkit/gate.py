@@ -112,6 +112,41 @@ def _diagonal(stats: dict) -> float:
     return math.dist(lo, hi)
 
 
+#: How far, as a fraction of the diagonal, pycollada's area-weighted centroid of
+#: a .dae may sit from Blender's or trimesh's. The two triangulate a non-planar
+#: polygon differently, which moves the centroid but not the bounds: across the
+#: 1,330 .dae files the catalog had converted, the bounds agreed exactly and the
+#: centroid by up to 3.4e-4.
+PLACEMENT_CENTROID = 1e-3
+
+
+def placement(file: dict, candidate: dict, tolerance: Tolerance = DEFAULT,
+              *, centroid: bool = True) -> list[str]:
+    """Reasons ``candidate`` is not where a .dae, read raw (``file``), puts its
+    geometry (#45): the bounds at the position tolerance, the centroid within
+    ``PLACEMENT_CENTROID``. A turn or a move shows in one or the other -- not a
+    turn that maps both onto themselves, as a part symmetric about the axis.
+    Without ``centroid``, the bounds alone: for a ``candidate`` the weld took
+    doubled faces from, which takes their area, and so the centroid, with them."""
+    diagonal = _diagonal(file)
+    if not diagonal > 0:      # empty, or NaN: nothing to hold the candidate to
+        return ["the .dae's bounding box is empty or not a number"]
+    problems = []
+    held = [("aabb_min", tolerance.position), ("aabb_max", tolerance.position)]
+    if centroid:
+        held.append(("centroid", max(tolerance.position, PLACEMENT_CENTROID)))
+    for key, limit in held:
+        a, b = file.get(key), candidate.get(key)
+        if a is None or b is None:
+            problems.append(f"{key} missing")
+            continue
+        offset = math.dist(a, b)
+        if not offset <= limit * diagonal:     # NaN fails too
+            problems.append(f"{key} moved by {offset:.3e} m ({offset / diagonal:.2e} of the "
+                            f"diagonal, limit {limit:.0e})")
+    return problems
+
+
 def compare(source: dict, candidate: dict, tolerance: Tolerance = DEFAULT,
             *, check_frame: bool = True) -> list[str]:
     """Return the reasons ``candidate`` does not match ``source``; empty means it does.
@@ -133,7 +168,9 @@ def compare(source: dict, candidate: dict, tolerance: Tolerance = DEFAULT,
         )
 
     src_area, cand_area = source.get("area") or 0.0, candidate.get("area") or 0.0
-    if src_area > 0:
+    if not (math.isfinite(src_area) and math.isfinite(cand_area)):
+        problems.append(f"surface area is not a number ({src_area} against {cand_area})")
+    elif src_area > 0:
         rel = abs(cand_area - src_area) / src_area
         if rel > tolerance.area:
             problems.append(f"surface area differs by {rel:.2e} (limit {tolerance.area:.0e})")
@@ -144,8 +181,8 @@ def compare(source: dict, candidate: dict, tolerance: Tolerance = DEFAULT,
         return problems
 
     diagonal = _diagonal(source)
-    if diagonal <= 0:
-        problems.append("source bounding box is empty")
+    if not diagonal > 0:      # empty, or NaN
+        problems.append("source bounding box is empty or not a number")
         return problems
     limit = tolerance.position * diagonal
 
@@ -155,7 +192,7 @@ def compare(source: dict, candidate: dict, tolerance: Tolerance = DEFAULT,
             problems.append(f"{key} missing")
             continue
         offset = math.dist(a, b)
-        if offset > limit:
+        if not offset <= limit:     # NaN fails too
             problems.append(
                 f"{key} moved by {offset:.3e} m ({offset / diagonal:.2e} of the diagonal, "
                 f"limit {tolerance.position:.0e})"

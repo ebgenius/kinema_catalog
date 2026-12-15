@@ -53,10 +53,11 @@ from meshkit._vendor import VENDORED_FILE, importer_provenance
 from meshkit.blender import TIMED_OUT, Blender, run_script
 from meshkit import lock as locks
 from meshkit.split import SplitError, primitive_problem, split_primitives
-from meshkit.external import (dae_stats, glb_geometry, glb_stats, plain_loader, plain_stats,
+from meshkit.external import (_EMBEDDED_AS_IS, dae_stats, dae_textures, glb_base_colour,
+                              glb_geometry, glb_stats, plain_loader, plain_stats,
                               smoothing_error)
 from meshkit.gate import (DEFAULT, SMOOTH_ANGLE, Tolerance, check_smoothed, compare,
-                          compare_normals)
+                          compare_normals, placement)
 
 JOB_SCRIPT = Path(__file__).parent / "blender_side" / "job.py"
 
@@ -327,15 +328,87 @@ def _judge(result: dict, tolerance: Tolerance) -> tuple[list[str], dict | None]:
         if source["triangles"] != imported:
             problems.append(f"import: the .dae holds {source['triangles']} triangles, "
                             f"kinema's import {imported}")
+        # Where RViz and Gazebo put it: its units and nodes, no turn for its
+        # <up_axis>. Every other check starts from the import, so only this one
+        # sees an import that turned the file (as kinema's did before #187).
+        if result.get("imported_stats") and source["triangles"]:
+            problems += [f"placement: {p}" for p in placement(
+                source, result["imported_stats"], tolerance)]
         if not smoothed:
             problems += [f"shading: {p}" for p in compare_normals(
                 source["normal_deviation"], external["normal_deviation"], tolerance)]
     except Exception as exc:  # noqa: BLE001
         problems.append(f"pycollada could not read the .dae: {type(exc).__name__}: {exc}")
+    problems += _texture_problems(result, external)
     if smoothed:
         problems += [f"weld: {p}" for p in _weld_changes(result, tolerance)]
         problems += _judge_smoothing(result, external, tolerance)
     return problems, external
+
+
+def _texture_problems(result: dict, external: dict) -> list[str]:
+    """Reasons a .dae's texture diffuse did not reach its GLB (#45).
+
+    Each step held against the one before it, like with like:
+
+    * the .dae, read by pycollada with its image files resolved as kinema's
+      importer resolves them, against kinema's import, both before the weld:
+      the same number of image files as base colour;
+    * the welded mesh (``source_stats``) against the GLB and Blender's reading
+      of it back: the same number of images, and of materials with one --
+      counting only materials that keep a face, as the exporter writes no
+      other -- so that a material losing an image another one still uses is
+      seen;
+    * each welded material's image file, by the material's name -- which the
+      exporter keeps -- against the image the GLB gives that material, by its
+      bytes, where the exporter embeds it as it is (PNG and JPEG), so that a
+      swapped image, or two materials exchanging theirs, is seen.
+
+    An image the file names but that is not there imports grey, as in kinema,
+    and is recorded, not failed.
+    """
+    try:
+        textures = dae_textures(Path(result["source"]))
+    except Exception as exc:  # noqa: BLE001
+        return [f"textures: pycollada could not read the .dae's materials: "
+                f"{type(exc).__name__}: {exc}"]
+    external["textures"] = textures
+    if not Path(result["staged"]).is_file():
+        return []   # a GLB that is not there fails where trimesh reads it
+    try:
+        in_glb = glb_base_colour(Path(result["staged"]))
+    except Exception as exc:  # noqa: BLE001
+        return [f"textures: could not read the GLB's images: {type(exc).__name__}: {exc}"]
+    external["base_colour"] = in_glb
+    imported = result.get("imported_stats") or {}
+    welded = result.get("source_stats") or {}
+    roundtrip = result.get("roundtrip_stats") or {}
+    problems = []
+    wanted = len(textures["found"])
+    if imported.get("textures") != wanted:
+        problems.append(f"textures: the .dae takes its diffuse from {wanted} image file(s) "
+                        f"beside it; kinema's import has {imported.get('textures')} as base "
+                        f"colour")
+    for what, key, glb_count in (("images as base colour", "textures", in_glb["images"]),
+                                 ("materials with an image as base colour",
+                                  "textured_materials", in_glb["materials"])):
+        counts = {"the welded import": welded.get(key), "the GLB": glb_count,
+                  "Blender's reading of the GLB": roundtrip.get(key)}
+        if len(set(counts.values())) > 1:
+            problems.append(f"textures: {what}: " + ", ".join(
+                f"{count} in {reading}" for reading, count in counts.items()))
+    swapped = []
+    for name, files in sorted((welded.get("texture_files") or {}).items()):
+        embedded = [f for f in files if Path(f).suffix.lower() in _EMBEDDED_AS_IS]
+        if len(embedded) != 1 or not Path(embedded[0]).is_file():
+            continue   # held by the counts above
+        digest = hashlib.sha256(Path(embedded[0]).read_bytes()).hexdigest()
+        if in_glb["by_material"].get(name) != digest:
+            swapped.append(name)
+    if swapped:
+        problems.append(f"textures: {len(swapped)} material(s) do not have, in the GLB, the "
+                        f"image file the import gave them: {', '.join(swapped)}")
+    return problems
 
 
 def _weld_changes(result: dict, tolerance: Tolerance) -> list[str]:

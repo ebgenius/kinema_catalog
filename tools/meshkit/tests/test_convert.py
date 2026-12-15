@@ -279,7 +279,8 @@ def test_a_glb_trimesh_reads_but_cannot_fingerprint_says_so(tmp_path, monkeypatc
     assert problems == ["trimesh could not fingerprint the GLB: MemoryError: too big"]
 
 
-def smoothed_dae_result(tmp_path, monkeypatch, *, welded=None, p99_9=0.0, deviation=(40.0, 50.0, 54.7)):
+def smoothed_dae_result(tmp_path, monkeypatch, *, moved=None, p99_9=0.0,
+                        deviation=(40.0, 50.0, 54.7)):
     """A Blender result for a box .dae that was welded and smoothed at 30 deg.
 
     The GLB's normals are far from the file's flat ones (``deviation``): the
@@ -292,7 +293,12 @@ def smoothed_dae_result(tmp_path, monkeypatch, *, welded=None, p99_9=0.0, deviat
     dae = tmp_path / "src" / "fork" / "box.dae"
     dae.parent.mkdir(parents=True)
     flat_box_dae(dae)                                    # 12 triangles in the file
-    box = dict(STATS, triangles=12)
+    # The import, where the file says the box is: the placement check holds it there.
+    read = convert_module.dae_stats(dae)
+    box = {key: read[key] for key in ("triangles", "area", "centroid", "aabb_min", "aabb_max")}
+    welded = None
+    if moved is not None:
+        welded = dict(box, centroid=[c + d for c, d in zip(box["centroid"], moved)])
     # trimesh reads the GLB, which holds the welded mesh.
     monkeypatch.setattr(convert_module, "glb_stats", lambda path: dict(
         welded or box, normal_deviation=list(deviation), primitives=1,
@@ -321,9 +327,8 @@ def test_a_smoothed_dae_off_the_rule_fails_the_shading(tmp_path, monkeypatch):
 def test_a_weld_that_moved_the_dae_fails(tmp_path, monkeypatch):
     # The round trip and trimesh agree with the welded mesh; the import
     # before the weld is what shows it moved.
-    moved = dict(STATS, triangles=12, centroid=[0.0, 0.0, 0.3])
-    problems, _ = convert_module._judge(smoothed_dae_result(tmp_path, monkeypatch, welded=moved),
-                                        convert_module.DEFAULT)
+    problems, _ = convert_module._judge(
+        smoothed_dae_result(tmp_path, monkeypatch, moved=(0.0, 0.0, 0.3)), convert_module.DEFAULT)
     assert problems and all(p.startswith("weld: centroid moved") for p in problems)
 
 
@@ -332,3 +337,136 @@ def test_a_dae_that_keeps_its_normals_is_held_to_the_files(tmp_path, monkeypatch
     result.update(normals="kept", smooth_angle=None, doubled_faces=None)
     problems, _ = convert_module._judge(result, convert_module.DEFAULT)
     assert problems and all(p.startswith("shading: normals: p") for p in problems)
+
+
+def test_an_import_turned_for_its_up_axis_fails_the_placement(tmp_path, monkeypatch):
+    """Every other check starts from the import, so only the file's own placement,
+    read as RViz reads it, sees an import turned 90 degrees about X (#45)."""
+    result = smoothed_dae_result(tmp_path, monkeypatch)
+
+    def turned(point):
+        x, y, z = point
+        return [x, -z, y]
+    box = result["imported_stats"]
+    lo, hi = turned(box["aabb_min"]), turned(box["aabb_max"])
+    turned_box = dict(box, centroid=turned(box["centroid"]),
+                      aabb_min=[min(a, b) for a, b in zip(lo, hi)],
+                      aabb_max=[max(a, b) for a, b in zip(lo, hi)])
+    result.update(imported_stats=turned_box, source_stats=turned_box, roundtrip_stats=turned_box)
+    monkeypatch.setattr(convert_module, "glb_stats", lambda path: dict(
+        turned_box, normal_deviation=[40.0, 50.0, 54.7], primitives=1,
+        primitives_without_normals=0))
+    problems, _ = convert_module._judge(result, convert_module.DEFAULT)
+    assert any(p.startswith("placement: centroid moved") for p in problems), problems
+
+
+def _picture(path: Path, colour: str) -> str:
+    import hashlib
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + colour.encode())
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _textured(tmp_path, monkeypatch, *, found=("checker.png",), imported=1, welded=None,
+              glb=None, roundtrip=(1, 1)):
+    """A .dae result whose ``found`` image files kinema's import took ``imported``
+    of; ``welded``: material -> image file after the weld (``checker.png`` on
+    ``paint`` by default); ``glb``: material -> image digest in the GLB (each
+    welded material's own by default); ``roundtrip``: (images, materials) in
+    Blender's reading of the GLB."""
+    result = smoothed_dae_result(tmp_path, monkeypatch)
+    Path(result["staged"]).write_bytes(b"stand-in")
+    digests = {name: _picture(tmp_path / name, name) for name in found}
+    welded = {"paint": "checker.png"} if welded is None else welded
+    glb = {m: digests[f] for m, f in welded.items()} if glb is None else glb
+    monkeypatch.setattr(convert_module, "dae_textures", lambda path: {
+        "found": list(found), "digests": sorted(digests.values()), "missing": []})
+    monkeypatch.setattr(convert_module, "glb_base_colour", lambda path: {
+        "materials": len(glb), "images": len(set(glb.values())),
+        "digests": sorted(set(glb.values())), "by_material": glb})
+    result["imported_stats"] = dict(result["imported_stats"], textures=imported)
+    result["source_stats"] = dict(result["source_stats"], textures=len(set(welded.values())),
+                                  textured_materials=len(welded), texture_files={
+                                      m: [str(tmp_path / f)] for m, f in welded.items()})
+    result["roundtrip_stats"] = dict(result["roundtrip_stats"], textures=roundtrip[0],
+                                     textured_materials=roundtrip[1])
+    return result
+
+
+def _texture_problems(result):
+    problems, _ = convert_module._judge(result, convert_module.DEFAULT)
+    return [p for p in problems if p.startswith("textures:")]
+
+
+def test_a_texture_carried_through_passes(tmp_path, monkeypatch):
+    assert _texture_problems(_textured(tmp_path, monkeypatch)) == []
+
+
+def test_a_texture_the_import_lost_fails(tmp_path, monkeypatch):
+    assert _texture_problems(_textured(tmp_path, monkeypatch, imported=0)) == [
+        "textures: the .dae takes its diffuse from 1 image file(s) beside it; kinema's "
+        "import has 0 as base colour"]
+
+
+def test_a_texture_lost_on_the_way_fails(tmp_path, monkeypatch):
+    result = _textured(tmp_path, monkeypatch, glb={}, roundtrip=(0, 0))
+    assert _texture_problems(result) == [
+        "textures: images as base colour: 1 in the welded import, 0 in the GLB, 0 in "
+        "Blender's reading of the GLB",
+        "textures: materials with an image as base colour: 1 in the welded import, 0 in the "
+        "GLB, 0 in Blender's reading of the GLB",
+        "textures: 1 material(s) do not have, in the GLB, the image file the import gave "
+        "them: paint"]
+
+
+def test_another_image_in_the_glb_fails(tmp_path, monkeypatch):
+    """Counts alone pass a GLB whose one image is not the file's: the bytes do not."""
+    result = _textured(tmp_path, monkeypatch, glb={"paint": "5ca1ab1e"})
+    assert _texture_problems(result) == [
+        "textures: 1 material(s) do not have, in the GLB, the image file the import gave "
+        "them: paint"]
+
+
+def test_a_material_that_lost_a_shared_image_fails(tmp_path, monkeypatch):
+    """Two materials share one image; the GLB keeps it on one: one image either way."""
+    result = _textured(tmp_path, monkeypatch,
+                       welded={"paint": "checker.png", "trim": "checker.png"},
+                       glb=None, roundtrip=(1, 1))
+    result["source_stats"]["texture_files"].pop("trim")   # its file read as packed
+    by_material = {"paint": _picture(tmp_path / "checker.png", "checker.png")}
+    monkeypatch.setattr(convert_module, "glb_base_colour", lambda path: {
+        "materials": 1, "images": 1, "digests": list(by_material.values()),
+        "by_material": by_material})
+    assert _texture_problems(result) == [
+        "textures: materials with an image as base colour: 2 in the welded import, 1 in the "
+        "GLB, 1 in Blender's reading of the GLB"]
+
+
+def test_a_textured_material_the_weld_emptied_is_not_a_texture_lost(tmp_path, monkeypatch):
+    """Its faces were all doubles: kinema's import had it, the welded mesh and
+    the GLB do not, and nothing is missing from what shows."""
+    result = _textured(tmp_path, monkeypatch, found=("checker.png", "decal.png"), imported=2)
+    assert _texture_problems(result) == []
+
+
+def test_a_missing_image_is_recorded_not_failed(tmp_path, monkeypatch):
+    result = _textured(tmp_path, monkeypatch, found=(), imported=0, welded={},
+                       roundtrip=(0, 0))
+    monkeypatch.setattr(convert_module, "dae_textures",
+                        lambda path: {"found": [], "digests": [], "missing": ["logo.jpg"]})
+    problems, external = convert_module._judge(result, convert_module.DEFAULT)
+    assert not [p for p in problems if p.startswith("textures:")]
+    assert external["textures"]["missing"] == ["logo.jpg"]
+
+
+def test_two_materials_that_exchanged_their_images_fail(tmp_path, monkeypatch):
+    """Every count and every image is right; only which material has which is not."""
+    result = _textured(tmp_path, monkeypatch, found=("red.png", "blue.png"), imported=2,
+                       welded={"paint": "red.png", "trim": "blue.png"}, roundtrip=(2, 2))
+    red, blue = (_picture(tmp_path / n, n) for n in ("red.png", "blue.png"))
+    swapped = {"paint": blue, "trim": red}
+    monkeypatch.setattr(convert_module, "glb_base_colour", lambda path: {
+        "materials": 2, "images": 2, "digests": sorted(swapped.values()),
+        "by_material": swapped})
+    assert _texture_problems(result) == [
+        "textures: 2 material(s) do not have, in the GLB, the image file the import gave "
+        "them: paint, trim"]

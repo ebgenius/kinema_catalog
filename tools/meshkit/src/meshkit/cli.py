@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 
 from meshkit import __version__
-from meshkit._vendor import COMMIT, SHA256, importer_provenance
+from meshkit._vendor import COMMIT, FILES, importer_provenance
 from meshkit.blender import ENV_VAR, BlenderNotFound, find_blender, run_script
 from meshkit.gate import SMOOTH_ANGLE, Tolerance
 
@@ -63,6 +63,12 @@ def cmd_index(args) -> int:
     for problem in problems:
         print(f"  {problem}")
     return 1 if problems else 0
+
+
+def _drifted(provenance: dict) -> list[str]:
+    """The vendored files, by upstream path, that differ from their pinned copy."""
+    return [upstream for upstream, pinned in FILES.values()
+            if provenance["files"].get(upstream) != pinned]
 
 
 # ----------------------------------------------------------------------- doctor
@@ -216,7 +222,7 @@ def cmd_convert(args) -> int:
     if not provenance["matches_pinned"] and not args.allow_importer_drift:
         raise SystemExit(
             f"meshkit: the vendored importer no longer matches kinema {COMMIT[:12]} "
-            f"(sha256 {provenance['sha256'][:12]} != {SHA256[:12]}). Re-vendor it, or pass "
+            f"({', '.join(sorted(_drifted(provenance)))} changed). Re-vendor it, or pass "
             "--allow-importer-drift to convert with the modified copy knowingly.")
 
     out_dir = args.out.resolve() if args.out else None
