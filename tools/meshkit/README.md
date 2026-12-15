@@ -75,6 +75,18 @@ third of the catalog's `.dae` files live under a `visual/` directory. Two passes
 - **Rendered:** every entry in `catalog.json` is evaluated with xacrodoc, the
   engine kinema uses, and gives exact references.
 
+A relative path in a URDF or xacro, with no `package://` or `$(find)`, is read from a
+folder, each leading `../` climbing one, and a path with no `../` is tried from the
+package's root too. That folder is the one the launcher rewrites it against:
+
+- in a rendered robot, the entry's `mesh_base` in the catalog, else its entry
+  point's folder, whichever file declared the path;
+- statically, the folder of the file that names it.
+
+Unitree's `a2` and `as2` name their meshes `../meshes/…` from `urdf/` (#76). A
+YAML reference with a `package:` key resolves from that package, and an absolute
+path is never read relative to anything.
+
 ```
 uv run meshkit scan                       # table per fork
 uv run meshkit scan --unresolved          # plus every reference it could not pin down

@@ -320,11 +320,14 @@ class Scanner:
         return cached
 
     def resolve(self, raw: str, source: Path, *, package_hint: str | None = None,
-                fork: str | None = None) -> tuple[list[Path], str | None]:
+                fork: str | None = None, base: Path | None = None
+                ) -> tuple[list[Path], str | None]:
         """Files a reference can mean, or the reason it cannot be pinned down.
 
         ``fork`` is the submodule the reference is read in; by default the one
-        ``source`` sits in.
+        ``source`` sits in. ``base``: the folder a relative path is read from,
+        if not ``source``'s -- for a rendered robot, its ``mesh_base``
+        (``mesh_base``), as the launcher reads it whichever file declared it.
         """
         text = raw.strip()
         fork = fork or fork_of(self.root, source)
@@ -383,11 +386,21 @@ class Scanner:
         elif text.startswith("/") or _WIN_DRIVE.match(text):
             return [], "absolute path outside any package"
         else:
+            # Relative to the file that names it, or to ``base`` (#76): each
+            # leading ../ climbs a folder from there. The owning package's
+            # root is tried too, for a path written from it, but not for one
+            # that climbs: ../ from a package root leaves the package.
+            relative = text.replace("\\", "/")
+            base = (base or source.parent).resolve()
+            climbed = False
+            while relative.startswith(("./", "../")):
+                if relative.startswith("../"):
+                    base, climbed = base.parent, True
+                relative = relative.split("/", 1)[1]
+            bases = [base]
             owner = self._owning_package(source)
-            bases = [source.parent.resolve()]
-            if owner is not None and owner.root not in bases:
+            if not climbed and owner is not None and owner.root not in bases:
                 bases.append(owner.root)
-            relative = text
 
         relative = relative.replace("\\", "/")
         if _is_too_broad(relative):
@@ -405,9 +418,10 @@ class Scanner:
 
     def _record(self, source: Path, line: int, raw: str, role: str,
                 package_hint: str | None = None, via: str = "static",
-                fork: str | None = None) -> None:
+                fork: str | None = None, base: Path | None = None) -> None:
         fork = fork or fork_of(self.root, source)
-        matches, problem = self.resolve(raw, source, package_hint=package_hint, fork=fork)
+        matches, problem = self.resolve(raw, source, package_hint=package_hint, fork=fork,
+                                        base=base)
         if not matches and problem is None:
             return  # a non-.dae reference
         self.refs.append(MeshRef(source, line, raw, role, matches, problem, via, fork))
@@ -484,7 +498,8 @@ class Scanner:
         # vanish without a word and their meshes read as unreferenced.
         for entry in load_catalog(self.root):
             yield {"id": entry["id"], "fork": entry["submodule"], "type": entry["format"],
-                   "path": entry["entry"], "args": entry["args"]}
+                   "path": entry["entry"], "args": entry["args"],
+                   "mesh_base": entry.get("mesh_base")}
 
     def _render(self, row: dict, includes: list[Path] | None = None) -> str:
         """The robot's URDF, with xacro evaluated.
@@ -524,7 +539,8 @@ class Scanner:
                     for mesh in block.iter("mesh"):
                         filename = mesh.get("filename")
                         if filename:
-                            self._record(source, 0, filename, role, via=via, fork=row["fork"])
+                            self._record(source, 0, filename, role, via=via, fork=row["fork"],
+                                         base=mesh_base(self.root, row))
 
     def run(self, *, render: bool = True) -> Inventory:
         self.index()
@@ -538,6 +554,15 @@ class Scanner:
         if render:
             self.scan_rendered()
         return Inventory(self.root, self.packages, self.meshes, self.refs)
+
+
+def mesh_base(root: Path, row: dict) -> Path:
+    """The folder a rendered robot's relative mesh paths are read from: its
+    catalog ``mesh_base``, else its entry point's folder -- what the launcher
+    rewrites them against, whichever file declared them."""
+    if row.get("mesh_base"):
+        return (root / row["mesh_base"]).resolve()
+    return (root / row["path"]).resolve().parent
 
 
 def render_xacro(path: Path, args: dict[str, str], mapping: dict[str, str], *,

@@ -45,7 +45,7 @@ import yaml
 from meshkit import lock as locks
 from meshkit.catalog import load as load_catalog
 from meshkit.scan import (_BLOCK, _COMMENT, _FILENAME, MESH_SUFFIXES, XML_SUFFIXES,
-                          YAML_SUFFIXES, Scanner, strip_file_uri)
+                          YAML_SUFFIXES, Scanner, mesh_base, strip_file_uri)
 
 GLB = ".glb"
 _EXTENSION = re.compile(r"\.(dae|stl|obj|glb)$", re.IGNORECASE)
@@ -236,15 +236,16 @@ def _rendered(scanner: Scanner, row: dict, includes: list[Path]) -> ET.Element:
 
 
 def _meshes(scanner: Scanner, tree: ET.Element, role: str, source: Path,
-            fork: str) -> list[Path]:
-    """The mesh files a rendered robot uses in ``role``, in order."""
+            fork: str, base: Path | None = None) -> list[Path]:
+    """The mesh files a rendered robot uses in ``role``, in order; a relative
+    path read from ``base`` (``scan.mesh_base``)."""
     found = []
     for block in tree.iter(role):
         for mesh in block.iter("mesh"):
             name = mesh.get("filename")
             if not name:
                 continue
-            matches, _ = scanner.resolve(name, source, fork=fork)
+            matches, _ = scanner.resolve(name, source, fork=fork, base=base)
             found.extend(matches or [Path(strip_file_uri(name))])
     return found
 
@@ -254,7 +255,8 @@ def _collisions(scanner: Scanner, row: dict, tree: ET.Element | None = None) -> 
     if tree is None:
         tree = _rendered(scanner, row, [])
     return [os.path.normcase(str(p)) for p in
-            _meshes(scanner, tree, "collision", source, row["fork"])]
+            _meshes(scanner, tree, "collision", source, row["fork"],
+                    mesh_base(scanner.root, row))]
 
 
 def _line(text: str, position: int) -> int:
@@ -388,7 +390,8 @@ def _entry(scanner: Scanner, files: _Files, checker: _Checker, row: dict,
     includes: list[Path] = []
     tree = _rendered(scanner, row, includes)
     report.collisions = _collisions(scanner, row, tree)
-    shown = {_key(p): p for p in _meshes(scanner, tree, "visual", source, fork)}
+    shown = {_key(p): p for p in _meshes(scanner, tree, "visual", source, fork,
+                                         mesh_base(root, row))}
     covered: set[str] = set()
 
     for path in [source, *includes]:
@@ -515,7 +518,8 @@ def rows(root: Path, *, entries: list[str] | None = None,
         if missing:
             raise WireError("no catalog entry in: " + ", ".join(sorted(missing)))
     return [{"id": e["id"], "fork": e["submodule"], "type": e["format"],
-             "path": e["entry"], "args": e["args"]} for e in chosen]
+             "path": e["entry"], "args": e["args"], "mesh_base": e.get("mesh_base")}
+            for e in chosen]
 
 
 def wire(root: Path, chosen: list[dict], *, undo: bool = False,
