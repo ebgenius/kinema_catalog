@@ -1,11 +1,12 @@
 """Provenance of the vendored COLLADA importer.
 
-``blender_side/kinema_dae.py`` is kinema's ``src/kinema/io/dae.py`` at a pinned
-commit, unchanged. It is vendored rather than depended on because kinema is
-never pip-installed (``package = false``), and importing it as a package would
-run ``kinema/__init__.py``, which registers the whole add-on. The file itself
-only needs ``bpy``, ``mathutils`` and ``collada``, so it is loaded by path
-inside Blender instead.
+``blender_side/kinema_io/`` holds kinema's ``src/kinema/io/dae.py`` and the
+``resolve.py`` it imports from, at a pinned commit, unchanged. They are
+vendored rather than depended on because kinema is never pip-installed
+(``package = false``), and importing kinema as a package would run
+``kinema/__init__.py``, which registers the whole add-on. The two files only
+need ``bpy``, ``mathutils``, ``collada`` and each other, so inside Blender
+they are loaded by path as a package of their own (``job.load_importer``).
 
 Converting through kinema's own importer is the point: a GLB made here should
 look like the robot kinema imports. So a fix to the importer goes to kinema
@@ -20,15 +21,26 @@ from pathlib import Path
 
 REPOSITORY = "https://github.com/ebgenius/kinema"
 UPSTREAM_PATH = "src/kinema/io/dae.py"
-# The COLLADA importer fixes from ebgenius/kinema#126: authored normals kept,
-# instances whose material failed to bind kept where their nodes put them,
-# <lines> skipped, and corners kept on the faces Blender keeps.
-COMMIT = "fac9fcae5e17b4affae251133c31a07ac754fe8a"
-# COMMIT's file, with line endings normalised to LF so that a CRLF checkout on
-# Windows does not read as drift.
-SHA256 = "0ddb7af279755eaa0c782503b0d8fac6d8192cc922695742059097355b246669"
+# The merge of ebgenius/kinema#189: a texture diffuse wired to Base Color, with
+# its image loaded from beside the file (#45). It brings kinema#187 too: a mesh
+# a robot description points at is read without a turn for its <up_axis>, as
+# RViz and Gazebo read it (``apply_up_axis=False``), and kinema#176, one
+# material per finish. Before them the pin was kinema#126's fac9fcae5e.
+COMMIT = "72d37497e635d732ac001bdcddbccc84e5be3636"
 
-VENDORED_FILE = Path(__file__).parent / "blender_side" / "kinema_dae.py"
+_FOLDER = Path(__file__).parent / "blender_side" / "kinema_io"
+# Each file at COMMIT, its path upstream and its sha256 with line endings
+# normalised to LF, so that a CRLF checkout on Windows does not read as drift.
+FILES = {
+    _FOLDER / "dae.py": (
+        "src/kinema/io/dae.py",
+        "1469ab7ef6791330684646577948ebd845fcc81de01cd59da1555808e1232823"),
+    _FOLDER / "resolve.py": (
+        "src/kinema/io/resolve.py",
+        "26883259550ecf42934d4b613b084e3b89389b92dada5fb5160bcc32fb88e7a5"),
+}
+#: The importer itself; the job loads it, and it imports ``resolve.py`` beside it.
+VENDORED_FILE = _FOLDER / "dae.py"
 
 
 def normalised_sha256(path: Path) -> str:
@@ -38,11 +50,12 @@ def normalised_sha256(path: Path) -> str:
 
 def importer_provenance() -> dict:
     """What the report records about the importer that produced a GLB."""
-    actual = normalised_sha256(VENDORED_FILE)
+    files = {upstream: normalised_sha256(path) for path, (upstream, _) in FILES.items()}
     return {
         "repository": REPOSITORY,
         "path": UPSTREAM_PATH,
         "commit": COMMIT,
-        "sha256": actual,
-        "matches_pinned": actual == SHA256,
+        "sha256": files[UPSTREAM_PATH],
+        "files": files,
+        "matches_pinned": all(files[upstream] == pinned for upstream, pinned in FILES.values()),
     }

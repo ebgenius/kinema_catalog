@@ -674,3 +674,36 @@ def test_a_tolerance_must_be_a_finite_number_not_below_zero(value):
     with pytest.raises(SystemExit) as exit_:
         main(["verify", "--tolerance-normals", value, "x.glb"])
     assert exit_.value.code == 2
+
+
+def _turned(box):
+    """A box's measurements turned 90 degrees about X, as the old import turned a Y_UP file."""
+    lo, hi = [[x, -z, y] for x, y, z in (box["aabb_min"], box["aabb_max"])]
+    return dict(box, aabb_min=[min(a, b) for a, b in zip(lo, hi)],
+                aabb_max=[max(a, b) for a, b in zip(lo, hi)])
+
+
+def test_verify_holds_a_y_up_dae_s_glb_where_rviz_puts_the_dae(tmp_path):
+    """Converted before kinema#187, a Y_UP file's GLB was turned off its link (#45);
+    its bytes still match the lock, so only the source can show it."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).parent))
+    from test_convert_blender import flat_box_dae
+    from meshkit.external import dae_stats
+    from meshkit.verify import placement_problem
+
+    y_up, z_up, untagged = tmp_path / "y.dae", tmp_path / "z.dae", tmp_path / "none.dae"
+    flat_box_dae(y_up, up_axis="Y_UP")
+    flat_box_dae(z_up)
+    flat_box_dae(untagged, up_axis="Y_UP")
+    untagged.write_text(untagged.read_text(encoding="utf-8").replace(
+        "<up_axis>Y_UP</up_axis>", ""), encoding="utf-8")
+    right = dae_stats(y_up)
+    assert placement_problem(y_up, right) is None
+    problem = placement_problem(y_up, _turned(right))
+    assert problem.startswith("placement: not where RViz and Gazebo put y.dae, which declares "
+                              "Y_UP: aabb_min moved")
+    assert problem.endswith("convert it again")
+    assert placement_problem(untagged, _turned(right)).startswith("placement:")   # COLLADA's default
+    assert placement_problem(z_up, _turned(right)) is None    # never turned: not read
+    assert placement_problem(tmp_path / "x.stl", _turned(right)) is None

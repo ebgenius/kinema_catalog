@@ -50,9 +50,14 @@ def test_doctor_reports_drift_without_running_the_importer(tmp_path, monkeypatch
     # The probe only reports the environment. It has no use for the importer,
     # and must not execute one that doctor is about to report as drifted.
     marker = tmp_path / "importer-ran"
-    drifted = tmp_path / "kinema_dae.py"
+    drifted = tmp_path / "dae.py"
     drifted.write_text(f"from pathlib import Path\nPath({str(marker)!r}).write_text('ran')\n",
                        encoding="utf-8")
+    pinned = meshkit._vendor.FILES[meshkit._vendor.VENDORED_FILE]
+    files = {drifted if path == meshkit._vendor.VENDORED_FILE else path: pins
+             for path, pins in meshkit._vendor.FILES.items()}
+    assert files[drifted] == pinned
+    monkeypatch.setattr(meshkit._vendor, "FILES", files)
     monkeypatch.setattr(meshkit._vendor, "VENDORED_FILE", drifted)
 
     assert main(["doctor"]) == 1

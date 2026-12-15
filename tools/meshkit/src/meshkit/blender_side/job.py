@@ -1,7 +1,7 @@
 """meshkit's Blender-side job. Runs inside a headless Blender, never outside it.
 
     blender --background --factory-startup --python job.py -- \\
-        --importer kinema_dae.py --site <meshkit site-packages> \\
+        --importer kinema_io/dae.py --site <meshkit site-packages> \\
         (--probe | --jobs jobs.json) --results results.json
 
 For every job it:
@@ -37,6 +37,7 @@ import json
 import sys
 import time
 import traceback
+import types
 from pathlib import Path
 
 import bpy
@@ -87,8 +88,17 @@ def load_pinned_collada(site: Path):
 
 
 def load_importer(path: Path):
-    """Load kinema's dae.py by path, without importing the kinema package."""
-    spec = importlib.util.spec_from_file_location("meshkit_kinema_dae", path)
+    """Load kinema's dae.py by path, without importing the kinema package.
+
+    It imports ``resolve.py`` beside it (``from .resolve import ...``), so its
+    folder is registered as a package of its own first, whose modules the
+    import system then finds there by name.
+    """
+    package = "meshkit_kinema_io"
+    folder = types.ModuleType(package)
+    folder.__path__ = [str(path.parent)]
+    sys.modules[package] = folder
+    spec = importlib.util.spec_from_file_location(f"{package}.{path.stem}", path)
     if spec is None or spec.loader is None:
         raise RuntimeError(f"cannot load importer from {path}")
     module = importlib.util.module_from_spec(spec)
@@ -123,6 +133,33 @@ def mesh_objects() -> list[bpy.types.Object]:
     return [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
 
 
+def base_colour_images(material) -> set[str]:
+    """The images with pixels feeding ``material``'s Base Color through an Image
+    Texture node: how kinema shows a texture diffuse (#45), and how Blender's
+    glTF importer reads a ``baseColorTexture`` back."""
+    if not material.use_nodes or material.node_tree is None:
+        return set()
+    links = material.node_tree.links
+    # Upstream of Base Color, through any node between: Blender's glTF
+    # importer puts a multiply there when the material has a colour factor.
+    sockets = [node.inputs["Base Color"] for node in material.node_tree.nodes
+               if node.type == "BSDF_PRINCIPLED"]
+    found, seen = set(), set()
+    while sockets:
+        socket = sockets.pop()
+        for link in links:
+            if link.to_socket != socket or link.from_node.name in seen:
+                continue
+            node = link.from_node
+            seen.add(node.name)
+            if node.type == "TEX_IMAGE":
+                if node.image is not None and node.image.size[0] > 0 and node.image.size[1] > 0:
+                    found.add(node.image.name)
+            else:
+                sockets.extend(node.inputs)
+    return found
+
+
 def world_stats(objects: list[bpy.types.Object]) -> dict:
     """Triangle count, surface area, area-weighted centroid and AABB, in world space.
 
@@ -134,6 +171,7 @@ def world_stats(objects: list[bpy.types.Object]) -> dict:
     depsgraph = bpy.context.evaluated_depsgraph_get()
     triangles: list[np.ndarray] = []
     materials: set[str] = set()
+    textures: set[str] = set()
     for obj in objects:
         evaluated = obj.evaluated_get(depsgraph)
         mesh = evaluated.to_mesh()
@@ -155,11 +193,12 @@ def world_stats(objects: list[bpy.types.Object]) -> dict:
         for slot in obj.material_slots:
             if slot.material is not None:
                 materials.add(slot.material.name)
+                textures.update(base_colour_images(slot.material))
 
     if not triangles:
         return {"objects": len(objects), "triangles": 0, "area": 0.0,
                 "centroid": None, "aabb_min": None, "aabb_max": None,
-                "materials": sorted(materials)}
+                "materials": sorted(materials), "textures": len(textures)}
 
     tris = np.concatenate(triangles)
     a, b, c = tris[:, 0], tris[:, 1], tris[:, 2]
@@ -177,6 +216,7 @@ def world_stats(objects: list[bpy.types.Object]) -> dict:
     return {
         "objects": len(objects),
         "triangles": int(len(tris)),
+        "textures": len(textures),
         "area": area,
         "centroid": [float(v) for v in centroid],
         "aabb_min": [float(v) for v in points.min(axis=0)],
@@ -593,7 +633,9 @@ def run_one(importer, job: dict) -> dict:
     try:
         reset_scene()
         if source.suffix.lower() == ".dae":
-            imported = importer.import_dae(source)
+            # As RViz and Gazebo read a mesh a description points at: its
+            # units and node transforms, but no turn for its <up_axis>.
+            imported = importer.import_dae(source, apply_up_axis=False)
             result["importer_warnings"] = list(imported.warnings)
             result["unit_meter"] = imported.unit_meter
             result["up_axis"] = imported.up_axis

@@ -28,6 +28,7 @@ import io
 import json
 import struct
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 import numpy as np
 import trimesh
@@ -868,8 +869,86 @@ def dae_stats(path: Path) -> dict:
     if not triangles:
         return {"triangles": 0, "normal_deviation": None, "loader": loader}
     tri = np.concatenate(triangles)
+    # Where it sits, as RViz and Gazebo place it: in metres by <unit meter>,
+    # through its nodes, and never turned for its <up_axis>.
+    unit = float(getattr(document.assetInfo, "unitmeter", 1.0) or 1.0)
+    placed = tri * unit
+    a, b, c = placed[:, 0], placed[:, 1], placed[:, 2]
+    area_each = 0.5 * np.linalg.norm(np.cross(b - a, c - a), axis=1)
+    area = float(area_each.sum())
+    points = placed.reshape(-1, 3)
+    centroid = ((area_each[:, None] * (a + b + c) / 3.0).sum(axis=0) / area if area > 0
+                else points.mean(axis=0))
     return {
         "triangles": int(len(tri)),
         "normal_deviation": normal_deviation(tri, np.concatenate(normals)),
+        "area": area,
+        "centroid": [float(v) for v in centroid],
+        "aabb_min": [float(v) for v in points.min(axis=0)],
+        "aabb_max": [float(v) for v in points.max(axis=0)],
         "loader": loader,
     }
+
+
+def _image_path(reference: str, folder: Path) -> Path:
+    """The file an ``<image><init_from>`` names, as kinema's importer reads it:
+    relative to the .dae's folder unless absolute, percent-escapes undone."""
+    if reference.lower().startswith("file:"):
+        parsed = urlparse(reference)
+        reference = unquote(parsed.path)
+        if len(reference) > 2 and reference[0] == "/" and reference[2] == ":":
+            reference = reference[1:]   # file:///C:/... on Windows
+        return folder / reference
+    return folder / unquote(reference)
+
+
+def dae_textures(path: Path) -> dict:
+    """The images the .dae's placed geometry takes its diffuse from (#45).
+
+    ``found``: distinct image files on disk, by name relative to the .dae's
+    folder; ``missing``: those it names that are not there, which import grey.
+    Only materials bound to geometry in the scene count, as only those show.
+    """
+    document = _read_dae(path)
+    found, missing = set(), set()
+    for bound in document.scene.objects("geometry") if document.scene is not None else ():
+        for primitive in bound.primitives():
+            material = getattr(primitive, "material", None)
+            diffuse = getattr(getattr(material, "effect", None), "diffuse", None)
+            image = getattr(getattr(getattr(diffuse, "sampler", None), "surface", None),
+                            "image", None)
+            if not getattr(image, "path", None):
+                continue
+            file = _image_path(image.path, path.parent)
+            (found if file.is_file() else missing).add(image.path)
+    return {"found": sorted(found), "missing": sorted(missing)}
+
+
+_IMAGE_SIGNATURES = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"RIFF")
+
+
+def glb_base_colour_images(path: Path) -> int:
+    """Distinct images a GLB's materials take their base colour from, counting
+    only those embedded in the file with the start of a PNG, JPEG or WebP."""
+    data = path.read_bytes()
+    length = struct.unpack_from("<I", data, 12)[0]
+    document = json.loads(data[20:20 + length])
+    binary_start = 20 + length + 8
+    textures, images = document.get("textures", []), document.get("images", [])
+    used = set()
+    for material in document.get("materials", []):
+        info = material.get("pbrMetallicRoughness", {}).get("baseColorTexture")
+        if info is None:
+            continue
+        texture = textures[info["index"]]
+        source = texture.get("source")
+        if source is None:   # an extension's image (WebP, KTX2) only
+            source = next((e.get("source") for e in texture.get("extensions", {}).values()
+                           if isinstance(e, dict) and "source" in e), None)
+        if source is None or "bufferView" not in images[source]:
+            continue
+        view = document["bufferViews"][images[source]["bufferView"]]
+        start = binary_start + view.get("byteOffset", 0)
+        if view.get("byteLength", 0) and data[start:start + 12].startswith(_IMAGE_SIGNATURES):
+            used.add(source)
+    return len(used)

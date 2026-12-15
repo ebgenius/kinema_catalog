@@ -24,8 +24,10 @@ from pathlib import Path
 from meshkit import lock as locks
 from meshkit.blender import Blender, run_script
 from meshkit.convert import _publish, sha256, source_unchanged
-from meshkit.external import glb_geometry, glb_stats, primitives_without_normals, smoothing_error
+from meshkit.external import (dae_stats, glb_geometry, glb_stats, primitives_without_normals,
+                              smoothing_error)
 from meshkit.gate import DEFAULT, Tolerance, check_smoothed, compare, compare_normals
+from meshkit.scan import _up_axis
 from meshkit.split import SplitError, primitive_problem, split_primitives
 
 EDIT_SCRIPT = Path(__file__).parent / "blender_side" / "edit.py"
@@ -76,6 +78,35 @@ def check(glb: Path, entry: dict, tolerance: Tolerance = DEFAULT) -> list[str]:
         else:
             problems += [f"shading: {p}" for p in check_smoothed(smoothing, angle, tolerance)]
     return problems
+
+
+def placement_problem(source: Path, recorded: dict,
+                      tolerance: Tolerance = DEFAULT) -> str | None:
+    """Why a .dae's GLB, as its lock records it, is not where RViz and Gazebo put
+    the .dae, or None.
+
+    Only a file that declares an up axis other than Z_UP (none declared is
+    COLLADA's Y_UP) can be off: the importer before kinema#187 turned those 90
+    degrees about X, and every check then started from the turned import (#45).
+    The bounds are held, which a weld keeps. A source pycollada cannot read
+    is not checked: the GLB is still held to its lock.
+    """
+    if source.suffix.lower() != ".dae" or not source.is_file():
+        return None
+    axis = _up_axis(source) or "Y_UP"
+    if axis == "Z_UP":
+        return None
+    try:
+        read = dae_stats(source)
+    except Exception:  # noqa: BLE001 - a cross-check: a source it cannot read is not one
+        return None
+    if not read["triangles"] or not recorded:
+        return None
+    moved = [p for p in compare(read, recorded, tolerance) if p.startswith(("aabb_min", "aabb_max"))]
+    if not moved:
+        return None
+    return (f"placement: not where RViz and Gazebo put {source.name}, which declares {axis}: "
+            + "; ".join(moved) + "; convert it again")
 
 
 def _source_notes(lock: locks.Lock, entry: dict) -> list[str]:
@@ -129,6 +160,11 @@ def _verify_one(glb: Path, record: bool, tolerance: Tolerance) -> Checked:
     lock, entry = found
     result = Checked(str(glb), "failed", notes=_source_notes(lock, entry),
                      lock=str(lock.path))
+    # A gate from before the placement check (#45) passed GLBs turned off their
+    # link. Held against the source as it is, so not when it has changed.
+    source = lock.source_of(entry)
+    misplaced = None if result.notes else placement_problem(
+        source, entry.get("geometry") or {}, tolerance)
     if not glb.is_file():
         result.problems.append("the GLB is not there")
     elif (digest := sha256(glb)) == entry.get("sha256"):
@@ -136,10 +172,12 @@ def _verify_one(glb: Path, record: bool, tolerance: Tolerance) -> Checked:
         # gate from before the face limit (#68) passed GLBs that crash RViz.
         if (too_large := primitive_problem(glb)):
             result.problems.append(too_large)
-        else:
+        if misplaced:
+            result.problems.append(misplaced)
+        if not result.problems:
             result.status = "unchanged"
     else:
-        result.problems = check(glb, entry, tolerance)
+        result.problems = check(glb, entry, tolerance) + ([misplaced] if misplaced else [])
         if not result.problems:
             # The hash recorded is the one checked: read again here, so a
             # GLB replaced during the check is not recorded as the one

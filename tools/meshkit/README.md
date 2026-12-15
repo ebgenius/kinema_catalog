@@ -235,14 +235,16 @@ it hadn't finished are reported as failed.
 
 ### The gate
 
-A GLB is promoted out of staging only if every check below passes: five for a smoothed
-`.dae`, four for one kept with `--keep-dae-normals`, which is not welded:
+A GLB is promoted out of staging only if every check below passes: seven for a smoothed
+`.dae`, six for one kept with `--keep-dae-normals`, which is not welded:
 
 | check | compares | catches |
 |---|---|---|
 | round trip | kinema's import of the `.dae`, after the weld, against Blender's re-import of the `.glb`: triangles (exact), area, centroid, bounds | lost node transforms, units, axis rotations, dropped primitives |
 | trimesh | the `.glb` read by trimesh, no Blender, against kinema's import after the weld: triangles, area, centroid, bounds | an exporter bug that Blender's own importer would mirror, and a GLB that is not Z-up -- unless the turn leaves the mesh's centroid and bounds where they were, as for a part symmetric about X |
 | count | the raw `.dae` read by pycollada against kinema's import, before the weld: triangles, counted as Blender keeps them | geometry the import loses or invents, which every other check inherits |
+| placement | the raw `.dae` read by pycollada, placed as RViz and Gazebo place it (its `<unit>` and nodes, no turn for its `<up_axis>`), against kinema's import: area, centroid, bounds | an import that turned or moved the file, which every other check inherits |
+| textures | the images the `.dae`'s placed materials take their diffuse from, found beside it, against the base-colour images in kinema's import, in the `.glb` as written, and in Blender's reading of it back | a texture lost anywhere on the way, leaving the part grey |
 | weld | kinema's import before the weld against after: triangles (less those the weld dropped as doubled or collapsed), bounds (of the faces with area, if one collapsed: it can reach past the surface), and area and centroid unless a doubled face was dropped, whose copy takes its area with it | a weld that moved or lost geometry |
 | shading | the `.glb`'s corner normals against what smoothing by angle makes of its own triangles, as for an STL (below) | normals averaged across sharp edges, and smoothing lost |
 
@@ -250,6 +252,19 @@ With `--keep-dae-normals` there is no weld, and the shading check is the one fro
 smoothing: the raw `.dae` read by pycollada against the `.glb` read by trimesh, the spread
 of angles between each corner normal and its face. It exists because the geometry checks
 passed while kinema's importer was averaging away every file's normals (see below).
+
+**Up axis.** RViz loads a description's meshes through Assimp with the up direction
+ignored, and Gazebo reads no up axis at all, so a `Y_UP`-tagged `.dae` is shown as its
+numbers say, as URDF authors placed it. `convert` imports it the same way
+(`import_dae(..., apply_up_axis=False)`, kinema#187). Before that it was turned 90°
+about X, and the placement check is what would have caught it: every other check starts
+from the import.
+
+**Textures** (#45). A diffuse that is a texture comes through kinema's import as an Image
+Texture on Base Color, with the image loaded from beside the `.dae`; the exporter embeds
+it in the GLB as `baseColorTexture`, so RViz and Gazebo need no file beside the GLB. An
+image the `.dae` names but that is not there imports grey, with an importer warning; the
+report records it under `textures.missing`, and the gate does not fail it.
 
 Every check reads the GLB's own normals: a triangle primitive with no `NORMAL` attribute
 fails the mesh, since trimesh would make up normals for it, and a viewer shades it flat.
@@ -476,7 +491,11 @@ recorded one: a change not yet recorded may be yours too. `verify` records it.
   round trip turns them by up to 0.03 degrees. Shading a mesh flat fails.
 - **Every triangle primitive stores normals.** One with none is shaded flat by any viewer.
 - **No triangle primitive over 65,535 faces,** the gate's rule (above), even in a GLB
-  that is byte for byte as recorded: one converted before the rule may have one. Blender's glTF importer
+  that is byte for byte as recorded: one converted before the rule may have one.
+- **Placed where RViz and Gazebo put its `.dae`,** for a `.dae` that declares an up axis
+  other than `Z_UP` (none declared is COLLADA's `Y_UP`), even when the GLB is byte for
+  byte as recorded: one converted before the placement check was turned 90° about X.
+  Its bounds, as the lock records them, are held against the file read by pycollada. Blender's glTF importer
   joins a mesh's primitives, and its exporter writes one per material, so `edit` splits
   the export again before it checks it.
 
@@ -547,13 +566,21 @@ on a `fix/` or `feat/` branch in the fork and open a pull request there.
 
 ## The vendored importer
 
-`src/meshkit/blender_side/kinema_dae.py` is kinema's `src/kinema/io/dae.py` at the
-commit pinned in `_vendor.py`, unchanged. `convert` refuses to run if the file differs
-from the pin (`--allow-importer-drift` overrides). A fix to the importer goes to kinema
-first; then re-vendor from the commit that has it and update `COMMIT` and `SHA256`.
+`src/meshkit/blender_side/kinema_io/` holds kinema's `src/kinema/io/dae.py` and the
+`resolve.py` it imports from, at the commit pinned in `_vendor.py`, unchanged. Inside
+Blender they are loaded by path as a package of their own. `convert` refuses to run if
+either differs from the pin (`--allow-importer-drift` overrides). A fix to the importer
+goes to kinema first; then re-vendor from the commit that has it and update `COMMIT` and
+`FILES`.
 
-The pin is the merge of [kinema#126](https://github.com/ebgenius/kinema/pull/126),
-which fixed four importer bugs that meshkit's checks found. Until then meshkit carried
+The pin is the merge of [kinema#189](https://github.com/ebgenius/kinema/pull/189), which
+wires a texture diffuse to Base Color (#45). Since the previous pin it also brings
+[kinema#187](https://github.com/ebgenius/kinema/pull/187), the switch to read a mesh
+without its up-axis turn, and [kinema#176](https://github.com/ebgenius/kinema/pull/176),
+one material per finish.
+
+The pin before, the merge of [kinema#126](https://github.com/ebgenius/kinema/pull/126),
+fixed four importer bugs that meshkit's checks found. Until then meshkit carried
 them as patches:
 
 - **Normals averaged away.** kinema set each mesh's custom normals and *then* marked
