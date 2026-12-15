@@ -165,13 +165,18 @@ def base_colour_images(material, files: bool = False) -> set[str]:
     return found
 
 
-def world_stats(objects: list[bpy.types.Object]) -> dict:
+def world_stats(objects: list[bpy.types.Object], *, every_slot: bool = False) -> dict:
     """Triangle count, surface area, area-weighted centroid and AABB, in world space.
 
     Measured on the evaluated mesh with each object's world matrix applied, so a
     transform lost anywhere between import and re-import shows up as a moved
     centroid or a shifted box -- which is how the scattered-links failure of a
     naive OBJ conversion would have been caught.
+
+    Textures are counted on the materials that own a face, as the glTF
+    exporter writes no other; with ``every_slot``, on every material slot, as
+    the .dae binds them -- for the import before the weld, held against the
+    file, where a primitive whose faces the importer dropped still has its slot.
     """
     depsgraph = bpy.context.evaluated_depsgraph_get()
     triangles: list[np.ndarray] = []
@@ -205,7 +210,7 @@ def world_stats(objects: list[bpy.types.Object]) -> dict:
         for number, slot in enumerate(obj.material_slots):
             if slot.material is not None:
                 materials.add(slot.material.name)
-                if number not in shown:
+                if number not in shown and not every_slot:
                     continue
                 if (images := base_colour_images(slot.material)):
                     textures.update(images)
@@ -664,7 +669,7 @@ def run_one(importer, job: dict) -> dict:
             objects = list(imported.objects)
             if not objects:
                 raise RuntimeError("the importer produced no geometry")
-            result["imported_stats"] = world_stats(objects)   # what kinema shows
+            result["imported_stats"] = world_stats(objects, every_slot=True)   # what kinema shows
             if job.get("keep_dae_normals"):
                 # Shading the file meant: the GLB carries it as imported.
                 result["normals"] = "kept"
@@ -674,7 +679,7 @@ def run_one(importer, job: dict) -> dict:
             objects = import_plain(source)
             if not objects:
                 raise RuntimeError("the importer produced no geometry")
-            result["imported_stats"] = world_stats(objects)   # the file, as read
+            result["imported_stats"] = world_stats(objects, every_slot=True)   # the file, as read
             objects = smooth(objects, job["smooth_angle"], result)
             result["neutral_material"] = give_neutral_material(objects)
         # What the GLB must hold: the welded mesh, which only lost the
