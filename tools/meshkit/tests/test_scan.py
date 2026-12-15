@@ -253,3 +253,24 @@ def test_a_path_relative_to_the_urdf_climbs_from_its_folder(catalog):
     assert wrong == [] and "no" in problem
     missing, problem = scanner.resolve("../nowhere/link0.dae", urdf, fork="arm_fork")
     assert missing == [] and "no" in problem
+
+
+def test_a_rendered_relative_path_is_read_from_the_mesh_base(catalog):
+    """The launcher rewrites a rendered robot's relative mesh paths against its
+    catalog mesh_base, whichever file declared them (#76)."""
+    from meshkit.scan import Scanner, mesh_base
+    arm = catalog / "src/arm_fork/arm_description"
+    row = {"path": "src/arm_fork/arm_description/urdf/arm.urdf.xacro",
+           "mesh_base": "src/arm_fork/arm_description/meshes"}
+    assert mesh_base(catalog, row) == (arm / "meshes").resolve()
+    assert mesh_base(catalog, dict(row, mesh_base=None)) == (arm / "urdf").resolve()
+    scanner = Scanner(catalog, MESH_SUFFIXES)
+    scanner.index()
+    # Declared in an include two folders down, read from the mesh base all the same.
+    include = arm / "urdf/parts/legs/leg.xacro"
+    found, _ = scanner.resolve("visual/link0.dae", include, fork="arm_fork",
+                               base=mesh_base(catalog, row))
+    assert found == [(arm / "meshes/visual/link0.dae").resolve()]
+    climbed, _ = scanner.resolve("../meshes/visual/link1.dae", include, fork="arm_fork",
+                                 base=mesh_base(catalog, dict(row, mesh_base=None)))
+    assert climbed == [(arm / "meshes/visual/link1.dae").resolve()]
