@@ -163,7 +163,9 @@ def compare(source: dict, candidate: dict, tolerance: Tolerance = DEFAULT,
         )
 
     src_area, cand_area = source.get("area") or 0.0, candidate.get("area") or 0.0
-    if src_area > 0:
+    if not (math.isfinite(src_area) and math.isfinite(cand_area)):
+        problems.append(f"surface area is not a number ({src_area} against {cand_area})")
+    elif src_area > 0:
         rel = abs(cand_area - src_area) / src_area
         if rel > tolerance.area:
             problems.append(f"surface area differs by {rel:.2e} (limit {tolerance.area:.0e})")
@@ -174,8 +176,8 @@ def compare(source: dict, candidate: dict, tolerance: Tolerance = DEFAULT,
         return problems
 
     diagonal = _diagonal(source)
-    if diagonal <= 0:
-        problems.append("source bounding box is empty")
+    if not diagonal > 0:      # empty, or NaN
+        problems.append("source bounding box is empty or not a number")
         return problems
     limit = tolerance.position * diagonal
 
@@ -185,7 +187,7 @@ def compare(source: dict, candidate: dict, tolerance: Tolerance = DEFAULT,
             problems.append(f"{key} missing")
             continue
         offset = math.dist(a, b)
-        if offset > limit:
+        if not offset <= limit:     # NaN fails too
             problems.append(
                 f"{key} moved by {offset:.3e} m ({offset / diagonal:.2e} of the diagonal, "
                 f"limit {tolerance.position:.0e})"

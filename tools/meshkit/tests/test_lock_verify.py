@@ -776,3 +776,15 @@ def test_placement_fails_a_box_it_cannot_measure():
     assert placement(unknown, unknown) == ["the .dae's bounding box is empty or not a number"]
     box = {"aabb_min": [0.0, 0.0, 0.0], "aabb_max": [1.0, 1.0, 1.0], "centroid": [0.5] * 3}
     assert [p[:8] for p in placement(box, dict(box, centroid=[nan, 0.5, 0.5]))] == ["centroid"]
+
+
+def test_compare_fails_what_it_cannot_measure():
+    from meshkit.gate import compare
+    nan = float("nan")
+    box = {"triangles": 12, "area": 6.0, "aabb_min": [0.0, 0.0, 0.0],
+           "aabb_max": [1.0, 1.0, 1.0], "centroid": [0.5] * 3}
+    assert compare(box, box) == []
+    assert [p[:24] for p in compare(box, dict(box, area=nan))] == ["surface area is not a nu"]
+    assert compare(dict(box, aabb_max=[nan, 1.0, 1.0]), box) == [
+        "source bounding box is empty or not a number"]
+    assert [p[:8] for p in compare(box, dict(box, centroid=[nan, 0.5, 0.5]))] == ["centroid"]
