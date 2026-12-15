@@ -91,9 +91,13 @@ def placement_problem(source: Path, recorded: dict, tolerance: Tolerance = DEFAU
     Held by the gate's placement rule (``gate.placement``), against the
     geometry the lock records: the welded mesh, whose bounds a weld keeps --
     across the 1,330 .dae files converted, the raw file's bounds and the lock's
-    agreed exactly. A source pycollada cannot read is not checked: the GLB is
-    still held to its lock. ``coloured``: the GLB is yours, which ``convert``
-    keeps, so the advice is to start again from a new conversion.
+    agreed exactly. The centroid is held too, unless the weld dropped
+    triangles: a doubled face's copy takes its area with it, which moves the
+    centroid however the GLB sits (as ``convert``'s weld check allows). A
+    source pycollada cannot read is not checked: the GLB is still held to its
+    lock. ``coloured``: the GLB is yours, or has changed since it was recorded,
+    both of which ``convert`` keeps, so the advice is to start again from a new
+    conversion.
     """
     if source.suffix.lower() != ".dae" or not source.is_file():
         return None
@@ -106,13 +110,26 @@ def placement_problem(source: Path, recorded: dict, tolerance: Tolerance = DEFAU
         return None
     if not read["triangles"] or not recorded:
         return None
-    moved = placement(read, recorded, tolerance)
+    moved = placement(read, recorded, tolerance,
+                      centroid=read["triangles"] == recorded.get("triangles"))
     if not moved:
         return None
-    advice = ("convert keeps a GLB you coloured, so delete it, convert it again and colour "
-              "the new one" if coloured else "convert it again with --force")
+    advice = ("convert keeps a GLB that is yours or has changed since it was recorded, so "
+              "delete it, convert it again and colour the new one" if coloured
+              else "convert it again with --force")
     return (f"placement: not where RViz and Gazebo put {source.name}, which declares {axis}: "
             + "; ".join(moved) + f"; {advice}")
+
+
+def _kept_by_convert(glb: Path, entry: dict) -> bool:
+    """Whether ``convert --force`` would leave ``glb`` as it is: one recorded as
+    yours, or one whose bytes are not the lock's."""
+    if entry.get("materials") == locks.USER:
+        return True
+    try:
+        return glb.is_file() and sha256(glb) != entry.get("sha256")
+    except OSError:
+        return False
 
 
 def _source_notes(lock: locks.Lock, entry: dict) -> list[str]:
@@ -170,8 +187,7 @@ def _verify_one(glb: Path, record: bool, tolerance: Tolerance) -> Checked:
     # link. Held against the source as it is, so not when it has changed.
     source = lock.source_of(entry)
     misplaced = None if result.notes else placement_problem(
-        source, entry.get("geometry") or {}, tolerance,
-        coloured=entry.get("materials") == locks.USER)
+        source, entry.get("geometry") or {}, tolerance, coloured=_kept_by_convert(glb, entry))
     if not glb.is_file():
         result.problems.append("the GLB is not there")
     elif (digest := sha256(glb)) == entry.get("sha256"):
@@ -255,7 +271,7 @@ def edit(glb: Path, blender: Blender, *, workdir: Path, script: Path | None = No
     # keeps it then, and the next verify fails it.
     if not _source_notes(lock, entry) and (misplaced := placement_problem(
             lock.source_of(entry), entry.get("geometry") or {}, tolerance,
-            coloured=entry.get("materials") == locks.USER)):
+            coloured=_kept_by_convert(glb, entry))):
         raise EditError(misplaced)
     original = sha256(glb)
     workdir.mkdir(parents=True, exist_ok=True)

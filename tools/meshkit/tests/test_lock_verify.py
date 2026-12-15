@@ -788,3 +788,24 @@ def test_compare_fails_what_it_cannot_measure():
     assert compare(dict(box, aabb_max=[nan, 1.0, 1.0]), box) == [
         "source bounding box is empty or not a number"]
     assert [p[:8] for p in compare(box, dict(box, centroid=[nan, 0.5, 0.5]))] == ["centroid"]
+
+
+def test_verify_advises_deleting_a_turned_glb_changed_since_it_was_recorded(tmp_path):
+    """convert --force keeps a GLB whose bytes are not the lock's: re-running it
+    would change nothing."""
+    glb = _turned_box_glb(tmp_path)
+    glb.write_bytes(glb.read_bytes() + b"\0" * 4)     # recoloured outside meshkit, say
+    (result,) = verify([glb], record=False)
+    (placed,) = [p for p in result.problems if p.startswith("placement:")]
+    assert placed.endswith("delete it, convert it again and colour the new one")
+
+
+def test_placement_after_a_weld_that_dropped_faces_holds_the_bounds_alone():
+    """A doubled face's copy takes its area, so the centroid, with it."""
+    from meshkit.gate import placement
+    file = {"aabb_min": [0.0, 0.0, 0.0], "aabb_max": [1.0, 0.0, 0.0], "centroid": [0.5, 0, 0]}
+    welded = dict(file, centroid=[0.7, 0, 0])
+    assert [p[:8] for p in placement(file, welded)] == ["centroid"]
+    assert placement(file, welded, centroid=False) == []
+    assert [p[:8] for p in placement(file, dict(welded, aabb_max=[1.1, 0, 0]),
+                                     centroid=False)] == ["aabb_max"]

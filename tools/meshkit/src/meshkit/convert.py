@@ -349,18 +349,20 @@ def _judge(result: dict, tolerance: Tolerance) -> tuple[list[str], dict | None]:
 def _texture_problems(result: dict, external: dict) -> list[str]:
     """Reasons a .dae's texture diffuse did not reach its GLB (#45).
 
-    The files the .dae's placed materials take their diffuse from, read by
-    pycollada and resolved as kinema's importer resolves them, against:
+    Each step held against the one before it, like with like:
 
-    * the images feeding a base colour in kinema's import, and in the GLB --
-      the same files, held by their bytes where the exporter embeds them as
-      they are (PNG and JPEG), by count otherwise;
-    * the materials with such an image, the same number in kinema's import, in
-      the GLB, and in Blender's reading of it back, so that a material losing
-      an image another one still uses is seen;
-    * each material's image, by name -- which the exporter keeps -- the file
-      kinema's import loaded against the image the GLB gives that material, by
-      its bytes (PNG and JPEG), so that two materials exchanging theirs is seen.
+    * the .dae, read by pycollada with its image files resolved as kinema's
+      importer resolves them, against kinema's import, both before the weld:
+      the same number of image files as base colour;
+    * the welded mesh (``source_stats``) against the GLB and Blender's reading
+      of it back: the same number of images, and of materials with one --
+      counting only materials that keep a face, as the exporter writes no
+      other -- so that a material losing an image another one still uses is
+      seen;
+    * each welded material's image file, by the material's name -- which the
+      exporter keeps -- against the image the GLB gives that material, by its
+      bytes, where the exporter embeds it as it is (PNG and JPEG), so that a
+      swapped image, or two materials exchanging theirs, is seen.
 
     An image the file names but that is not there imports grey, as in kinema,
     and is recorded, not failed.
@@ -379,27 +381,24 @@ def _texture_problems(result: dict, external: dict) -> list[str]:
         return [f"textures: could not read the GLB's images: {type(exc).__name__}: {exc}"]
     external["base_colour"] = in_glb
     imported = result.get("imported_stats") or {}
+    welded = result.get("source_stats") or {}
+    roundtrip = result.get("roundtrip_stats") or {}
+    problems = []
     wanted = len(textures["found"])
-    problems = [(f"textures: the .dae takes its diffuse from {wanted} image file(s) beside "
-                 f"it; {reading} has {count} as base colour")
-                for reading, count in (
-                    ("kinema's import", imported.get("textures")),
-                    ("the GLB", in_glb["images"]),
-                    ("Blender's reading of the GLB",
-                     (result.get("roundtrip_stats") or {}).get("textures")))
-                if count != wanted]
-    if not set(textures["digests"]) <= set(in_glb["digests"]):
-        problems.append(f"textures: {len(set(textures['digests']) - set(in_glb['digests']))} "
-                        f"of the .dae's images are not in the GLB as they are on disk")
-    materials = {"kinema's import": imported.get("textured_materials"),
-                 "the GLB": in_glb["materials"],
-                 "Blender's reading of the GLB":
-                     (result.get("roundtrip_stats") or {}).get("textured_materials")}
-    if len(set(materials.values())) > 1:
-        problems.append("textures: materials with an image as base colour: " + ", ".join(
-            f"{count} in {reading}" for reading, count in materials.items()))
+    if imported.get("textures") != wanted:
+        problems.append(f"textures: the .dae takes its diffuse from {wanted} image file(s) "
+                        f"beside it; kinema's import has {imported.get('textures')} as base "
+                        f"colour")
+    for what, key, glb_count in (("images as base colour", "textures", in_glb["images"]),
+                                 ("materials with an image as base colour",
+                                  "textured_materials", in_glb["materials"])):
+        counts = {"the welded import": welded.get(key), "the GLB": glb_count,
+                  "Blender's reading of the GLB": roundtrip.get(key)}
+        if len(set(counts.values())) > 1:
+            problems.append(f"textures: {what}: " + ", ".join(
+                f"{count} in {reading}" for reading, count in counts.items()))
     swapped = []
-    for name, files in sorted((imported.get("texture_files") or {}).items()):
+    for name, files in sorted((welded.get("texture_files") or {}).items()):
         embedded = [f for f in files if Path(f).suffix.lower() in _EMBEDDED_AS_IS]
         if len(embedded) != 1 or not Path(embedded[0]).is_file():
             continue   # held by the counts above
@@ -408,7 +407,7 @@ def _texture_problems(result: dict, external: dict) -> list[str]:
             swapped.append(name)
     if swapped:
         problems.append(f"textures: {len(swapped)} material(s) do not have, in the GLB, the "
-                        f"image kinema's import gave them: {', '.join(swapped)}")
+                        f"image file the import gave them: {', '.join(swapped)}")
     return problems
 
 

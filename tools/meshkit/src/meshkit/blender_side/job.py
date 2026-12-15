@@ -195,11 +195,18 @@ def world_stats(objects: list[bpy.types.Object]) -> dict:
             mesh.loop_triangles.foreach_get("vertices", indices)
             if tri_count:
                 triangles.append(world[indices.reshape(-1, 3)])
+            slots = np.empty(len(mesh.polygons), dtype=np.int32)
+            mesh.polygons.foreach_get("material_index", slots)
+            # Slots with a face: the glTF exporter writes no other, so a
+            # material the weld emptied is not counted as a texture lost.
+            shown = set(slots.tolist())
         finally:
             evaluated.to_mesh_clear()
-        for slot in obj.material_slots:
+        for number, slot in enumerate(obj.material_slots):
             if slot.material is not None:
                 materials.add(slot.material.name)
+                if number not in shown:
+                    continue
                 if (images := base_colour_images(slot.material)):
                     textures.update(images)
                     textured.add(slot.material.name)

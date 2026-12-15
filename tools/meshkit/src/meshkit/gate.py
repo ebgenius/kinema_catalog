@@ -120,17 +120,22 @@ def _diagonal(stats: dict) -> float:
 PLACEMENT_CENTROID = 1e-3
 
 
-def placement(file: dict, candidate: dict, tolerance: Tolerance = DEFAULT) -> list[str]:
+def placement(file: dict, candidate: dict, tolerance: Tolerance = DEFAULT,
+              *, centroid: bool = True) -> list[str]:
     """Reasons ``candidate`` is not where a .dae, read raw (``file``), puts its
     geometry (#45): the bounds at the position tolerance, the centroid within
     ``PLACEMENT_CENTROID``. A turn or a move shows in one or the other -- not a
-    turn that maps both onto themselves, as a part symmetric about the axis."""
+    turn that maps both onto themselves, as a part symmetric about the axis.
+    Without ``centroid``, the bounds alone: for a ``candidate`` the weld took
+    doubled faces from, which takes their area, and so the centroid, with them."""
     diagonal = _diagonal(file)
     if not diagonal > 0:      # empty, or NaN: nothing to hold the candidate to
         return ["the .dae's bounding box is empty or not a number"]
     problems = []
-    for key, limit in (("aabb_min", tolerance.position), ("aabb_max", tolerance.position),
-                       ("centroid", max(tolerance.position, PLACEMENT_CENTROID))):
+    held = [("aabb_min", tolerance.position), ("aabb_max", tolerance.position)]
+    if centroid:
+        held.append(("centroid", max(tolerance.position, PLACEMENT_CENTROID)))
+    for key, limit in held:
         a, b = file.get(key), candidate.get(key)
         if a is None or b is None:
             problems.append(f"{key} missing")
