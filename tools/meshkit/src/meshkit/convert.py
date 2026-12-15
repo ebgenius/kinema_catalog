@@ -53,8 +53,8 @@ from meshkit._vendor import VENDORED_FILE, importer_provenance
 from meshkit.blender import TIMED_OUT, Blender, run_script
 from meshkit import lock as locks
 from meshkit.split import SplitError, primitive_problem, split_primitives
-from meshkit.external import (dae_stats, dae_textures, glb_base_colour, glb_geometry, glb_stats,
-                              plain_loader, plain_stats,
+from meshkit.external import (_EMBEDDED_AS_IS, dae_stats, dae_textures, glb_base_colour,
+                              glb_geometry, glb_stats, plain_loader, plain_stats,
                               smoothing_error)
 from meshkit.gate import (DEFAULT, SMOOTH_ANGLE, Tolerance, check_smoothed, compare,
                           compare_normals, placement)
@@ -357,7 +357,10 @@ def _texture_problems(result: dict, external: dict) -> list[str]:
       they are (PNG and JPEG), by count otherwise;
     * the materials with such an image, the same number in kinema's import, in
       the GLB, and in Blender's reading of it back, so that a material losing
-      an image another one still uses is seen.
+      an image another one still uses is seen;
+    * each material's image, by name -- which the exporter keeps -- the file
+      kinema's import loaded against the image the GLB gives that material, by
+      its bytes (PNG and JPEG), so that two materials exchanging theirs is seen.
 
     An image the file names but that is not there imports grey, as in kinema,
     and is recorded, not failed.
@@ -395,6 +398,17 @@ def _texture_problems(result: dict, external: dict) -> list[str]:
     if len(set(materials.values())) > 1:
         problems.append("textures: materials with an image as base colour: " + ", ".join(
             f"{count} in {reading}" for reading, count in materials.items()))
+    swapped = []
+    for name, files in sorted((imported.get("texture_files") or {}).items()):
+        embedded = [f for f in files if Path(f).suffix.lower() in _EMBEDDED_AS_IS]
+        if len(embedded) != 1 or not Path(embedded[0]).is_file():
+            continue   # held by the counts above
+        digest = hashlib.sha256(Path(embedded[0]).read_bytes()).hexdigest()
+        if in_glb["by_material"].get(name) != digest:
+            swapped.append(name)
+    if swapped:
+        problems.append(f"textures: {len(swapped)} material(s) do not have, in the GLB, the "
+                        f"image kinema's import gave them: {', '.join(swapped)}")
     return problems
 
 

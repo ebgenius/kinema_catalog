@@ -955,7 +955,8 @@ def glb_base_colour(path: Path) -> dict:
     embedded in the file with the start of a PNG, JPEG or WebP.
 
     ``materials``: how many materials have such an image as base colour;
-    ``images``: how many distinct images they use; ``digests``: sha256 of each.
+    ``images``: how many distinct images they use; ``digests``: sha256 of each;
+    ``by_material``: each such material's name and its image's sha256.
     """
     data = path.read_bytes()
     length = struct.unpack_from("<I", data, 12)[0]
@@ -963,8 +964,9 @@ def glb_base_colour(path: Path) -> dict:
     binary_start = 20 + length + 8
     textures, images = document.get("textures", []), document.get("images", [])
     used: dict[int, str] = {}
+    by_material: dict[str, str] = {}
     materials = 0
-    for material in document.get("materials", []):
+    for number, material in enumerate(document.get("materials", [])):
         info = material.get("pbrMetallicRoughness", {}).get("baseColorTexture")
         if info is None:
             continue
@@ -982,4 +984,6 @@ def glb_base_colour(path: Path) -> dict:
             continue
         materials += 1
         used[source] = hashlib.sha256(picture).hexdigest()
-    return {"materials": materials, "images": len(used), "digests": sorted(set(used.values()))}
+        by_material[material.get("name", f"#{number}")] = used[source]
+    return {"materials": materials, "images": len(used), "digests": sorted(set(used.values())),
+            "by_material": by_material}

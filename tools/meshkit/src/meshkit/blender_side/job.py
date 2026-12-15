@@ -133,10 +133,11 @@ def mesh_objects() -> list[bpy.types.Object]:
     return [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
 
 
-def base_colour_images(material) -> set[str]:
+def base_colour_images(material, files: bool = False) -> set[str]:
     """The images with pixels feeding ``material``'s Base Color through an Image
     Texture node: how kinema shows a texture diffuse (#45), and how Blender's
-    glTF importer reads a ``baseColorTexture`` back."""
+    glTF importer reads a ``baseColorTexture`` back. By name, or with ``files``,
+    by the file each was loaded from (none for one packed, as from a GLB)."""
     if not material.use_nodes or material.node_tree is None:
         return set()
     links = material.node_tree.links
@@ -153,8 +154,12 @@ def base_colour_images(material) -> set[str]:
             node = link.from_node
             seen.add(node.name)
             if node.type == "TEX_IMAGE":
-                if node.image is not None and node.image.size[0] > 0 and node.image.size[1] > 0:
-                    found.add(node.image.name)
+                image = node.image
+                if image is not None and image.size[0] > 0 and image.size[1] > 0:
+                    if not files:
+                        found.add(image.name)
+                    elif image.source == "FILE" and image.packed_file is None:
+                        found.add(bpy.path.abspath(image.filepath))
             else:
                 sockets.extend(node.inputs)
     return found
@@ -173,6 +178,7 @@ def world_stats(objects: list[bpy.types.Object]) -> dict:
     materials: set[str] = set()
     textures: set[str] = set()
     textured: set[str] = set()      # materials with an image as base colour
+    texture_files: dict[str, list[str]] = {}   # material -> the files it was loaded from
     for obj in objects:
         evaluated = obj.evaluated_get(depsgraph)
         mesh = evaluated.to_mesh()
@@ -197,12 +203,15 @@ def world_stats(objects: list[bpy.types.Object]) -> dict:
                 if (images := base_colour_images(slot.material)):
                     textures.update(images)
                     textured.add(slot.material.name)
+                    files = base_colour_images(slot.material, files=True)
+                    if files:
+                        texture_files[slot.material.name] = sorted(files)
 
     if not triangles:
         return {"objects": len(objects), "triangles": 0, "area": 0.0,
                 "centroid": None, "aabb_min": None, "aabb_max": None,
                 "materials": sorted(materials), "textures": len(textures),
-                "textured_materials": len(textured)}
+                "textured_materials": len(textured), "texture_files": texture_files}
 
     tris = np.concatenate(triangles)
     a, b, c = tris[:, 0], tris[:, 1], tris[:, 2]
@@ -222,6 +231,7 @@ def world_stats(objects: list[bpy.types.Object]) -> dict:
         "triangles": int(len(tris)),
         "textures": len(textures),
         "textured_materials": len(textured),
+        "texture_files": texture_files,
         "area": area,
         "centroid": [float(v) for v in centroid],
         "aabb_min": [float(v) for v in points.min(axis=0)],

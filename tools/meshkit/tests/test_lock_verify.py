@@ -765,3 +765,14 @@ def test_placement_holds_bounds_tightly_and_the_centroid_loosely():
         "centroid moved b"]
     assert [p[:16] for p in placement(file, dict(file, aabb_max=[1.0001, 0, 0]))] == [
         "aabb_max moved b"]
+
+
+def test_placement_fails_a_box_it_cannot_measure():
+    from meshkit.gate import placement
+    nan = float("nan")
+    empty = {"aabb_min": [0.0, 0.0, 0.0], "aabb_max": [0.0, 0.0, 0.0], "centroid": [0, 0, 0]}
+    assert placement(empty, empty) == ["the .dae's bounding box is empty or not a number"]
+    unknown = dict(empty, aabb_max=[nan, 1.0, 1.0])
+    assert placement(unknown, unknown) == ["the .dae's bounding box is empty or not a number"]
+    box = {"aabb_min": [0.0, 0.0, 0.0], "aabb_max": [1.0, 1.0, 1.0], "centroid": [0.5] * 3}
+    assert [p[:8] for p in placement(box, dict(box, centroid=[nan, 0.5, 0.5]))] == ["centroid"]

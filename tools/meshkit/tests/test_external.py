@@ -736,8 +736,10 @@ def test_glb_base_colour_counts_materials_and_embedded_pictures(tmp_path):
     _glb_with_image(tmp_path / "junk.glb", b"not a picture at all")
     _glb_with_image(tmp_path / "wave.glb", b"RIFF\x10\0\0\0WAVEfmt ")       # RIFF, not WebP
     _glb_with_image(tmp_path / "webp.glb", b"RIFF\x10\0\0\0WEBPVP8 ")
+    digest = hashlib.sha256(picture).hexdigest()
     assert glb_base_colour(tmp_path / "ok.glb") == {   # two materials, one image
-        "materials": 2, "images": 1, "digests": [hashlib.sha256(picture).hexdigest()]}
+        "materials": 2, "images": 1, "digests": [digest],
+        "by_material": {"#0": digest, "#1": digest}}
     assert glb_base_colour(tmp_path / "junk.glb")["images"] == 0
     assert glb_base_colour(tmp_path / "wave.glb")["images"] == 0
     assert glb_base_colour(tmp_path / "webp.glb")["images"] == 1

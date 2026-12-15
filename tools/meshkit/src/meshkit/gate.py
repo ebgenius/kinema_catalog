@@ -126,8 +126,8 @@ def placement(file: dict, candidate: dict, tolerance: Tolerance = DEFAULT) -> li
     ``PLACEMENT_CENTROID``. A turn or a move shows in one or the other -- not a
     turn that maps both onto themselves, as a part symmetric about the axis."""
     diagonal = _diagonal(file)
-    if diagonal <= 0:
-        return []
+    if not diagonal > 0:      # empty, or NaN: nothing to hold the candidate to
+        return ["the .dae's bounding box is empty or not a number"]
     problems = []
     for key, limit in (("aabb_min", tolerance.position), ("aabb_max", tolerance.position),
                        ("centroid", max(tolerance.position, PLACEMENT_CENTROID))):
@@ -136,7 +136,7 @@ def placement(file: dict, candidate: dict, tolerance: Tolerance = DEFAULT) -> li
             problems.append(f"{key} missing")
             continue
         offset = math.dist(a, b)
-        if offset > limit * diagonal:
+        if not offset <= limit * diagonal:     # NaN fails too
             problems.append(f"{key} moved by {offset:.3e} m ({offset / diagonal:.2e} of the "
                             f"diagonal, limit {limit:.0e})")
     return problems

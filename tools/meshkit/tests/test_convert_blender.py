@@ -350,10 +350,17 @@ def test_a_textured_dae_keeps_its_image(tmp_path, blender):
     item, glb = _convert_one(tmp_path, blender, dae)
     assert item["status"] == "converted", item["problems"]
     import hashlib
-    assert glb_base_colour(glb) == {"materials": 1, "images": 1, "digests": [
-        hashlib.sha256((dae.parent / "checker.png").read_bytes()).hexdigest()]}
+    digest = hashlib.sha256((dae.parent / "checker.png").read_bytes()).hexdigest()
+    colour = glb_base_colour(glb)
+    assert (colour["materials"], colour["images"], colour["digests"]) == (1, 1, [digest])
+    assert list(colour["by_material"].values()) == [digest]
     for stats in ("imported_stats", "roundtrip_stats"):
         assert (item[stats]["textures"], item[stats]["textured_materials"]) == (1, 1)
+    # kinema's import loaded the file; the GLB's own image is packed, so has none.
+    (files,) = item["imported_stats"]["texture_files"].values()
+    assert [Path(f).name for f in files] == ["checker.png"]
+    assert item["roundtrip_stats"]["texture_files"] == {}
+    assert list(colour["by_material"]) == list(item["imported_stats"]["texture_files"])
 
 
 def test_a_textured_dae_whose_image_is_missing_converts_grey(tmp_path, blender):

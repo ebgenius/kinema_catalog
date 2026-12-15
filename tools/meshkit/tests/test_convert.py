@@ -433,3 +433,23 @@ def test_a_missing_image_is_recorded_not_failed(tmp_path, monkeypatch):
     problems, external = convert_module._judge(result, convert_module.DEFAULT)
     assert not [p for p in problems if p.startswith("textures:")]
     assert external["textures"]["missing"] == ["logo.jpg"]
+
+
+def test_two_materials_that_exchanged_their_images_fail(tmp_path, monkeypatch):
+    """Every count and every image is right; only which material has which is not."""
+    import hashlib
+    result = smoothed_dae_result(tmp_path, monkeypatch)
+    red, blue = tmp_path / "red.png", tmp_path / "blue.png"
+    red.write_bytes(b"\x89PNG\r\n\x1a\nred")
+    blue.write_bytes(b"\x89PNG\r\n\x1a\nblue")
+    digest = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (red, blue)}
+    result = _textured(result, monkeypatch, imported=(2, 2), roundtrip=(2, 2), glb={
+        "materials": 2, "images": 2, "digests": sorted(digest.values()),
+        "by_material": {"paint": digest["blue.png"], "trim": digest["red.png"]}})
+    monkeypatch.setattr(convert_module, "dae_textures", lambda path: {
+        "found": ["red.png", "blue.png"], "digests": sorted(digest.values()), "missing": []})
+    result["imported_stats"]["texture_files"] = {"paint": [str(red)], "trim": [str(blue)]}
+    problems, _ = convert_module._judge(result, convert_module.DEFAULT)
+    assert [p for p in problems if p.startswith("textures:")] == [
+        "textures: 2 material(s) do not have, in the GLB, the image kinema's import gave "
+        "them: paint, trim"]
