@@ -243,8 +243,8 @@ A GLB is promoted out of staging only if every check below passes: seven for a s
 | round trip | kinema's import of the `.dae`, after the weld, against Blender's re-import of the `.glb`: triangles (exact), area, centroid, bounds | lost node transforms, units, axis rotations, dropped primitives |
 | trimesh | the `.glb` read by trimesh, no Blender, against kinema's import after the weld: triangles, area, centroid, bounds | an exporter bug that Blender's own importer would mirror, and a GLB that is not Z-up -- unless the turn leaves the mesh's centroid and bounds where they were, as for a part symmetric about X |
 | count | the raw `.dae` read by pycollada against kinema's import, before the weld: triangles, counted as Blender keeps them | geometry the import loses or invents, which every other check inherits |
-| placement | the raw `.dae` read by pycollada, placed as RViz and Gazebo place it (its `<unit>` and nodes, no turn for its `<up_axis>`), against kinema's import: area, centroid, bounds | an import that turned or moved the file, which every other check inherits |
-| textures | the images the `.dae`'s placed materials take their diffuse from, found beside it, against the base-colour images in kinema's import, in the `.glb` as written, and in Blender's reading of it back | a texture lost anywhere on the way, leaving the part grey |
+| placement | the raw `.dae` read by pycollada, placed as RViz and Gazebo place it (its `<unit>` and nodes, no turn for its `<up_axis>`), against kinema's import: bounds, and the centroid within 1e-3 of the diagonal | an import that turned or moved the file, which every other check inherits -- unless the turn maps both the bounds and the centroid onto themselves |
+| textures | the image files the `.dae`'s placed materials take their diffuse from, resolved as kinema's importer resolves them, against the base-colour images in kinema's import, in the `.glb` (by their bytes, for PNG and JPEG, which the exporter embeds as they are), and in Blender's reading of it back; and the materials with such an image, the same number in all three | a texture lost or swapped anywhere on the way, leaving the part grey or wrong |
 | weld | kinema's import before the weld against after: triangles (less those the weld dropped as doubled or collapsed), bounds (of the faces with area, if one collapsed: it can reach past the surface), and area and centroid unless a doubled face was dropped, whose copy takes its area with it | a weld that moved or lost geometry |
 | shading | the `.glb`'s corner normals against what smoothing by angle makes of its own triangles, as for an STL (below) | normals averaged across sharp edges, and smoothing lost |
 
@@ -265,6 +265,11 @@ Texture on Base Color, with the image loaded from beside the `.dae`; the exporte
 it in the GLB as `baseColorTexture`, so RViz and Gazebo need no file beside the GLB. An
 image the `.dae` names but that is not there imports grey, with an importer warning; the
 report records it under `textures.missing`, and the gate does not fail it.
+
+The placement check holds the centroid more loosely than the bounds because pycollada
+and Blender triangulate a non-planar polygon differently, which moves the area-weighted
+centroid but not the box: across the 1,330 `.dae` files the catalog had converted, the
+bounds agreed exactly and the centroid by up to 3.4e-4 of the diagonal.
 
 Every check reads the GLB's own normals: a triangle primitive with no `NORMAL` attribute
 fails the mesh, since trimesh would make up normals for it, and a viewer shades it flat.
@@ -495,7 +500,9 @@ recorded one: a change not yet recorded may be yours too. `verify` records it.
 - **Placed where RViz and Gazebo put its `.dae`,** for a `.dae` that declares an up axis
   other than `Z_UP` (none declared is COLLADA's `Y_UP`), even when the GLB is byte for
   byte as recorded: one converted before the placement check was turned 90° about X.
-  Its bounds, as the lock records them, are held against the file read by pycollada. Blender's glTF importer
+  The lock's geometry is held against the file read by pycollada, by the gate's
+  placement rule; the weld keeps the bounds, which matched exactly on every correct
+  conversion. `edit` will not colour such a GLB: convert it again first. Blender's glTF importer
   joins a mesh's primitives, and its exporter writes one per material, so `edit` splits
   the export again before it checks it.
 

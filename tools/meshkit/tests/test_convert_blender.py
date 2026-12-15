@@ -11,7 +11,7 @@ import collada
 from collada import source, geometry, material, scene
 
 from meshkit.convert import convert, plan
-from meshkit.external import dae_stats, glb_base_colour_images, glb_geometry, glb_stats
+from meshkit.external import dae_stats, glb_base_colour, glb_geometry, glb_stats
 
 pytestmark = pytest.mark.blender
 
@@ -349,9 +349,11 @@ def test_a_textured_dae_keeps_its_image(tmp_path, blender):
     flat_box_dae(dae, texture="checker.png")
     item, glb = _convert_one(tmp_path, blender, dae)
     assert item["status"] == "converted", item["problems"]
-    assert glb_base_colour_images(glb) == 1
-    assert item["source_stats"]["textures"] == 1
-    assert item["roundtrip_stats"]["textures"] == 1
+    import hashlib
+    assert glb_base_colour(glb) == {"materials": 1, "images": 1, "digests": [
+        hashlib.sha256((dae.parent / "checker.png").read_bytes()).hexdigest()]}
+    for stats in ("imported_stats", "roundtrip_stats"):
+        assert (item[stats]["textures"], item[stats]["textured_materials"]) == (1, 1)
 
 
 def test_a_textured_dae_whose_image_is_missing_converts_grey(tmp_path, blender):
@@ -361,4 +363,6 @@ def test_a_textured_dae_whose_image_is_missing_converts_grey(tmp_path, blender):
     flat_box_dae(dae, texture="not_here.png")
     item, glb = _convert_one(tmp_path, blender, dae)
     assert item["status"] == "converted", item["problems"]
-    assert glb_base_colour_images(glb) == 0
+    assert glb_base_colour(glb)["images"] == 0
+    assert any("not_here.png" in w for w in item["importer_warnings"])
+    assert item["external_stats"]["textures"]["missing"] == ["not_here.png"]

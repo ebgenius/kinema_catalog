@@ -172,6 +172,7 @@ def world_stats(objects: list[bpy.types.Object]) -> dict:
     triangles: list[np.ndarray] = []
     materials: set[str] = set()
     textures: set[str] = set()
+    textured: set[str] = set()      # materials with an image as base colour
     for obj in objects:
         evaluated = obj.evaluated_get(depsgraph)
         mesh = evaluated.to_mesh()
@@ -193,12 +194,15 @@ def world_stats(objects: list[bpy.types.Object]) -> dict:
         for slot in obj.material_slots:
             if slot.material is not None:
                 materials.add(slot.material.name)
-                textures.update(base_colour_images(slot.material))
+                if (images := base_colour_images(slot.material)):
+                    textures.update(images)
+                    textured.add(slot.material.name)
 
     if not triangles:
         return {"objects": len(objects), "triangles": 0, "area": 0.0,
                 "centroid": None, "aabb_min": None, "aabb_max": None,
-                "materials": sorted(materials), "textures": len(textures)}
+                "materials": sorted(materials), "textures": len(textures),
+                "textured_materials": len(textured)}
 
     tris = np.concatenate(triangles)
     a, b, c = tris[:, 0], tris[:, 1], tris[:, 2]
@@ -217,6 +221,7 @@ def world_stats(objects: list[bpy.types.Object]) -> dict:
         "objects": len(objects),
         "triangles": int(len(tris)),
         "textures": len(textures),
+        "textured_materials": len(textured),
         "area": area,
         "centroid": [float(v) for v in centroid],
         "aabb_min": [float(v) for v in points.min(axis=0)],

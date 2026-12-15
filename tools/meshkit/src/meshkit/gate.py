@@ -112,6 +112,36 @@ def _diagonal(stats: dict) -> float:
     return math.dist(lo, hi)
 
 
+#: How far, as a fraction of the diagonal, pycollada's area-weighted centroid of
+#: a .dae may sit from Blender's or trimesh's. The two triangulate a non-planar
+#: polygon differently, which moves the centroid but not the bounds: across the
+#: 1,330 .dae files the catalog had converted, the bounds agreed exactly and the
+#: centroid by up to 3.4e-4.
+PLACEMENT_CENTROID = 1e-3
+
+
+def placement(file: dict, candidate: dict, tolerance: Tolerance = DEFAULT) -> list[str]:
+    """Reasons ``candidate`` is not where a .dae, read raw (``file``), puts its
+    geometry (#45): the bounds at the position tolerance, the centroid within
+    ``PLACEMENT_CENTROID``. A turn or a move shows in one or the other -- not a
+    turn that maps both onto themselves, as a part symmetric about the axis."""
+    diagonal = _diagonal(file)
+    if diagonal <= 0:
+        return []
+    problems = []
+    for key, limit in (("aabb_min", tolerance.position), ("aabb_max", tolerance.position),
+                       ("centroid", max(tolerance.position, PLACEMENT_CENTROID))):
+        a, b = file.get(key), candidate.get(key)
+        if a is None or b is None:
+            problems.append(f"{key} missing")
+            continue
+        offset = math.dist(a, b)
+        if offset > limit * diagonal:
+            problems.append(f"{key} moved by {offset:.3e} m ({offset / diagonal:.2e} of the "
+                            f"diagonal, limit {limit:.0e})")
+    return problems
+
+
 def compare(source: dict, candidate: dict, tolerance: Tolerance = DEFAULT,
             *, check_frame: bool = True) -> list[str]:
     """Return the reasons ``candidate`` does not match ``source``; empty means it does.

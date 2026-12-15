@@ -13,7 +13,7 @@ import meshkit.external
 from meshkit._vendor import VENDORED_FILE
 from meshkit.external import (_corners, _kept_faces, dae_stats, normal_deviation, plain_stats,
                               smoothing_error)
-from test_convert_blender import (flat_box_dae, with_broken_texture,
+from test_convert_blender import (flat_box_dae, png, with_broken_texture,
                                   with_degenerate_and_duplicate_faces, with_lines,
                                   with_prefixed_bindings, with_second_instance)
 
@@ -647,15 +647,51 @@ def test_dae_textures_finds_the_images_beside_the_file(tmp_path):
 
     from meshkit.external import dae_textures
 
+    import hashlib
     there, absent = tmp_path / "there.dae", tmp_path / "absent.dae"
     png(tmp_path / "checker with space.png")
+    digest = hashlib.sha256((tmp_path / "checker with space.png").read_bytes()).hexdigest()
     flat_box_dae(there, texture="checker%20with%20space.png")
     flat_box_dae(absent, texture="sub/none.png")
-    assert dae_textures(there) == {"found": ["checker%20with%20space.png"], "missing": []}
-    assert dae_textures(absent) == {"found": [], "missing": ["sub/none.png"]}
+    assert dae_textures(there) == {"found": ["checker%20with%20space.png"], "digests": [digest],
+                                   "missing": []}
+    assert dae_textures(absent) == {"found": [], "digests": [], "missing": ["sub/none.png"]}
     plain = tmp_path / "plain.dae"
     flat_box_dae(plain)
-    assert dae_textures(plain) == {"found": [], "missing": []}
+    assert dae_textures(plain) == {"found": [], "digests": [], "missing": []}
+
+
+def test_one_file_spelt_two_ways_is_one_image(tmp_path):
+    """The importer loads one image per file: the count is of files, not spellings."""
+    from collada import material, scene
+    from meshkit.external import dae_textures
+
+    png(tmp_path / "checker.png")
+    two = tmp_path / "two.dae"
+    flat_box_dae(two, texture="checker.png")
+    document = collada.Collada(str(two))
+    image = material.CImage("img2", "./%63hecker.png")
+    surface = material.Surface("surf2", image)
+    sampler = material.Sampler2D("samp2", surface)
+    effect = material.Effect("fx2", [surface, sampler], "phong",
+                             diffuse=material.Map(sampler, "UVMap"))
+    second = material.Material("mat2", "mat2", effect)
+    document.images.append(image)
+    document.effects.append(effect)
+    document.materials.append(second)
+    document.scene.nodes.append(scene.Node("box2", children=[scene.GeometryNode(
+        document.geometries[0], [scene.MaterialNode("m", second, [])])],
+        transforms=[scene.TranslateTransform(100, 0, 0)]))
+    document.write(str(two))
+    assert len(collada.Collada(str(two)).images) == 2
+    assert dae_textures(two)["found"] == ["checker.png"]
+
+
+@pytest.mark.parametrize("uri", ["file://server/share/tex.png", "file:///C:/pkg/tex.png",
+                                 "file://C:/pkg/tex.png", "file:tex%20a.png"])
+def test_the_gate_resolves_a_texture_s_file_uri_as_the_importer_does(tmp_path, uri):
+    from meshkit.blender_side.kinema_io import resolve
+    assert meshkit.external._image_path(uri, tmp_path) == tmp_path / resolve.file_uri_path(uri)
 
 
 def test_the_dae_is_placed_without_a_turn_for_its_up_axis(tmp_path):
@@ -688,13 +724,20 @@ def _glb_with_image(path, image_bytes):
                      + struct.pack("<I4s", len(binary), b"BIN\0") + binary)
 
 
-def test_glb_base_colour_images_counts_embedded_pictures_once(tmp_path):
-    from meshkit.external import glb_base_colour_images
+def test_glb_base_colour_counts_materials_and_embedded_pictures(tmp_path):
+    import hashlib
+    from meshkit.external import glb_base_colour
 
     sys.path.insert(0, str(Path(__file__).parent))
     from test_convert_blender import png
     png(tmp_path / "c.png")
-    _glb_with_image(tmp_path / "ok.glb", (tmp_path / "c.png").read_bytes())
+    picture = (tmp_path / "c.png").read_bytes()
+    _glb_with_image(tmp_path / "ok.glb", picture)
     _glb_with_image(tmp_path / "junk.glb", b"not a picture at all")
-    assert glb_base_colour_images(tmp_path / "ok.glb") == 1   # two materials, one image
-    assert glb_base_colour_images(tmp_path / "junk.glb") == 0
+    _glb_with_image(tmp_path / "wave.glb", b"RIFF\x10\0\0\0WAVEfmt ")       # RIFF, not WebP
+    _glb_with_image(tmp_path / "webp.glb", b"RIFF\x10\0\0\0WEBPVP8 ")
+    assert glb_base_colour(tmp_path / "ok.glb") == {   # two materials, one image
+        "materials": 2, "images": 1, "digests": [hashlib.sha256(picture).hexdigest()]}
+    assert glb_base_colour(tmp_path / "junk.glb")["images"] == 0
+    assert glb_base_colour(tmp_path / "wave.glb")["images"] == 0
+    assert glb_base_colour(tmp_path / "webp.glb")["images"] == 1

@@ -683,7 +683,7 @@ def _turned(box):
                 aabb_max=[max(a, b) for a, b in zip(lo, hi)])
 
 
-def test_verify_holds_a_y_up_dae_s_glb_where_rviz_puts_the_dae(tmp_path):
+def test_placement_problem_flags_a_y_up_dae_s_glb_turned_off_its_link(tmp_path):
     """Converted before kinema#187, a Y_UP file's GLB was turned off its link (#45);
     its bytes still match the lock, so only the source can show it."""
     import sys
@@ -703,7 +703,65 @@ def test_verify_holds_a_y_up_dae_s_glb_where_rviz_puts_the_dae(tmp_path):
     problem = placement_problem(y_up, _turned(right))
     assert problem.startswith("placement: not where RViz and Gazebo put y.dae, which declares "
                               "Y_UP: aabb_min moved")
-    assert problem.endswith("convert it again")
+    assert problem.endswith("convert it again with --force")
+    assert placement_problem(y_up, _turned(right), coloured=True).endswith(
+        "delete it, convert it again and colour the new one")
     assert placement_problem(untagged, _turned(right)).startswith("placement:")   # COLLADA's default
     assert placement_problem(z_up, _turned(right)) is None    # never turned: not read
     assert placement_problem(tmp_path / "x.stl", _turned(right)) is None
+
+
+def _turned_box_glb(tmp_path, *, materials=locks.MESHKIT):
+    """A Y_UP box .dae, and a GLB of it turned 90 degrees about X -- as the importer
+    before kinema#187 made it -- locked as a conversion that passed."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).parent))
+    from test_convert_blender import flat_box_dae
+    from meshkit.external import dae_stats
+
+    fork = tmp_path / "fork"
+    dae = fork / "meshes" / "box.dae"
+    dae.parent.mkdir(parents=True)
+    flat_box_dae(dae, up_axis="Y_UP")
+    read = dae_stats(dae)
+    turned = _turned(read)
+    box = trimesh.creation.box(bounds=[turned["aabb_min"], turned["aabb_max"]])
+    glb = dae.with_suffix(".glb")
+    glb.write_bytes(box.export(file_type="glb"))
+    lock = locks.Lock(fork / locks.LOCK_NAME)
+    record = locks.entry(source=dae, lock=lock, source_sha256=sha256(dae), sha256=sha256(glb),
+                         normals="kept", smooth_angle=None, geometry=glb_geometry(glb),
+                         normal_deviation=None, meshkit="test")
+    lock.put(glb, dict(record, materials=materials))
+    lock.save()
+    return glb
+
+
+def test_verify_fails_a_turned_glb_that_matches_its_lock(tmp_path):
+    glb = _turned_box_glb(tmp_path)
+    (result,) = verify([glb], record=False)
+    assert result.status == "failed"
+    assert any(p.startswith("placement: not where RViz and Gazebo put box.dae, which declares "
+                            "Y_UP") for p in result.problems), result.problems
+
+
+def test_edit_will_not_colour_a_turned_glb(tmp_path, monkeypatch):
+    """It would only become yours, which convert keeps and verify then fails."""
+    glb = _turned_box_glb(tmp_path)
+    before = glb.read_bytes()
+    with pytest.raises(EditError, match="placement: not where RViz"):
+        edit(glb, BLENDER, workdir=tmp_path / "work", script=tmp_path / "paint.py",
+             progress=lambda _: None)
+    assert glb.read_bytes() == before
+
+
+def test_placement_holds_bounds_tightly_and_the_centroid_loosely():
+    """pycollada and Blender triangulate a non-planar polygon differently: the
+    centroid moves by up to 3.4e-4 of the diagonal, the bounds not at all."""
+    from meshkit.gate import placement
+    file = {"aabb_min": [0.0, 0.0, 0.0], "aabb_max": [1.0, 0.0, 0.0], "centroid": [0.5, 0, 0]}
+    assert placement(file, dict(file, centroid=[0.5004, 0, 0])) == []
+    assert [p[:16] for p in placement(file, dict(file, centroid=[0.502, 0, 0]))] == [
+        "centroid moved b"]
+    assert [p[:16] for p in placement(file, dict(file, aabb_max=[1.0001, 0, 0]))] == [
+        "aabb_max moved b"]

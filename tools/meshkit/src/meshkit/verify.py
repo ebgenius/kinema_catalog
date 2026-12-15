@@ -26,7 +26,7 @@ from meshkit.blender import Blender, run_script
 from meshkit.convert import _publish, sha256, source_unchanged
 from meshkit.external import (dae_stats, glb_geometry, glb_stats, primitives_without_normals,
                               smoothing_error)
-from meshkit.gate import DEFAULT, Tolerance, check_smoothed, compare, compare_normals
+from meshkit.gate import DEFAULT, Tolerance, check_smoothed, compare, compare_normals, placement
 from meshkit.scan import _up_axis
 from meshkit.split import SplitError, primitive_problem, split_primitives
 
@@ -80,16 +80,20 @@ def check(glb: Path, entry: dict, tolerance: Tolerance = DEFAULT) -> list[str]:
     return problems
 
 
-def placement_problem(source: Path, recorded: dict,
-                      tolerance: Tolerance = DEFAULT) -> str | None:
+def placement_problem(source: Path, recorded: dict, tolerance: Tolerance = DEFAULT,
+                      *, coloured: bool = False) -> str | None:
     """Why a .dae's GLB, as its lock records it, is not where RViz and Gazebo put
     the .dae, or None.
 
     Only a file that declares an up axis other than Z_UP (none declared is
     COLLADA's Y_UP) can be off: the importer before kinema#187 turned those 90
     degrees about X, and every check then started from the turned import (#45).
-    The bounds are held, which a weld keeps. A source pycollada cannot read
-    is not checked: the GLB is still held to its lock.
+    Held by the gate's placement rule (``gate.placement``), against the
+    geometry the lock records: the welded mesh, whose bounds a weld keeps --
+    across the 1,330 .dae files converted, the raw file's bounds and the lock's
+    agreed exactly. A source pycollada cannot read is not checked: the GLB is
+    still held to its lock. ``coloured``: the GLB is yours, which ``convert``
+    keeps, so the advice is to start again from a new conversion.
     """
     if source.suffix.lower() != ".dae" or not source.is_file():
         return None
@@ -102,11 +106,13 @@ def placement_problem(source: Path, recorded: dict,
         return None
     if not read["triangles"] or not recorded:
         return None
-    moved = [p for p in compare(read, recorded, tolerance) if p.startswith(("aabb_min", "aabb_max"))]
+    moved = placement(read, recorded, tolerance)
     if not moved:
         return None
+    advice = ("convert keeps a GLB you coloured, so delete it, convert it again and colour "
+              "the new one" if coloured else "convert it again with --force")
     return (f"placement: not where RViz and Gazebo put {source.name}, which declares {axis}: "
-            + "; ".join(moved) + "; convert it again")
+            + "; ".join(moved) + f"; {advice}")
 
 
 def _source_notes(lock: locks.Lock, entry: dict) -> list[str]:
@@ -164,7 +170,8 @@ def _verify_one(glb: Path, record: bool, tolerance: Tolerance) -> Checked:
     # link. Held against the source as it is, so not when it has changed.
     source = lock.source_of(entry)
     misplaced = None if result.notes else placement_problem(
-        source, entry.get("geometry") or {}, tolerance)
+        source, entry.get("geometry") or {}, tolerance,
+        coloured=entry.get("materials") == locks.USER)
     if not glb.is_file():
         result.problems.append("the GLB is not there")
     elif (digest := sha256(glb)) == entry.get("sha256"):
@@ -244,6 +251,12 @@ def edit(glb: Path, blender: Blender, *, workdir: Path, script: Path | None = No
     if isinstance(found, str):
         raise EditError(found)
     lock, entry = found
+    # Colouring a GLB that sits off its link would only make it yours: convert
+    # keeps it then, and the next verify fails it.
+    if not _source_notes(lock, entry) and (misplaced := placement_problem(
+            lock.source_of(entry), entry.get("geometry") or {}, tolerance,
+            coloured=entry.get("materials") == locks.USER)):
+        raise EditError(misplaced)
     original = sha256(glb)
     workdir.mkdir(parents=True, exist_ok=True)
     # Named so that no workdir, the GLB's own directory included, puts the

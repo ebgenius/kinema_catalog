@@ -363,26 +363,73 @@ def test_an_import_turned_for_its_up_axis_fails_the_placement(tmp_path, monkeypa
 def test_a_texture_lost_on_the_way_fails(tmp_path, monkeypatch):
     result = smoothed_dae_result(tmp_path, monkeypatch)
     Path(result["staged"]).write_bytes(b"stand-in")
-    monkeypatch.setattr(convert_module, "dae_textures",
-                        lambda path: {"found": ["checker.png"], "missing": []})
-    monkeypatch.setattr(convert_module, "glb_base_colour_images", lambda path: 0)
-    result["imported_stats"] = dict(result["imported_stats"], textures=1)
-    result["roundtrip_stats"] = dict(result["roundtrip_stats"], textures=0)
+    monkeypatch.setattr(convert_module, "dae_textures", lambda path: {
+        "found": ["checker.png"], "digests": ["c0ffee"], "missing": []})
+    monkeypatch.setattr(convert_module, "glb_base_colour", lambda path: {
+        "materials": 0, "images": 0, "digests": []})
+    result["imported_stats"] = dict(result["imported_stats"], textures=1, textured_materials=1)
+    result["roundtrip_stats"] = dict(result["roundtrip_stats"], textures=0, textured_materials=0)
     problems, external = convert_module._judge(result, convert_module.DEFAULT)
-    lost = "textures: the .dae takes its diffuse from 1 image(s) beside it; {} has 0 as base colour"
+    lost = ("textures: the .dae takes its diffuse from 1 image file(s) beside it; {} has 0 as "
+            "base colour")
     assert [p for p in problems if p.startswith("textures:")] == [
-        lost.format("the GLB"), lost.format("Blender's reading of the GLB")]
+        lost.format("the GLB"), lost.format("Blender's reading of the GLB"),
+        "textures: 1 of the .dae's images are not in the GLB as they are on disk",
+        "textures: materials with an image as base colour: 1 in kinema's import, 0 in the "
+        "GLB, 0 in Blender's reading of the GLB"]
     assert external["textures"]["found"] == ["checker.png"]
+
+
+def _textured(result, monkeypatch, *, glb, imported=(1, 1), roundtrip=(1, 1)):
+    """``result`` with one texture file in the .dae, ``glb`` as its GLB's base colour."""
+    Path(result["staged"]).write_bytes(b"stand-in")
+    monkeypatch.setattr(convert_module, "dae_textures", lambda path: {
+        "found": ["checker.png"], "digests": ["c0ffee"], "missing": []})
+    monkeypatch.setattr(convert_module, "glb_base_colour", lambda path: glb)
+    result["imported_stats"] = dict(result["imported_stats"], textures=imported[0],
+                                    textured_materials=imported[1])
+    result["roundtrip_stats"] = dict(result["roundtrip_stats"], textures=roundtrip[0],
+                                     textured_materials=roundtrip[1])
+    return result
+
+
+def test_another_image_in_the_glb_fails(tmp_path, monkeypatch):
+    """Counts alone pass a GLB whose one image is not the file's: the bytes do not."""
+    result = _textured(smoothed_dae_result(tmp_path, monkeypatch), monkeypatch,
+                       glb={"materials": 1, "images": 1, "digests": ["5ca1ab1e"]})
+    problems, _ = convert_module._judge(result, convert_module.DEFAULT)
+    assert [p for p in problems if p.startswith("textures:")] == [
+        "textures: 1 of the .dae's images are not in the GLB as they are on disk"]
+
+
+def test_a_material_that_lost_a_shared_image_fails(tmp_path, monkeypatch):
+    """Two materials share one image; the GLB keeps it on one: one image either way."""
+    result = _textured(smoothed_dae_result(tmp_path, monkeypatch), monkeypatch,
+                       glb={"materials": 1, "images": 1, "digests": ["c0ffee"]},
+                       imported=(1, 2), roundtrip=(1, 1))
+    problems, _ = convert_module._judge(result, convert_module.DEFAULT)
+    assert [p for p in problems if p.startswith("textures:")] == [
+        "textures: materials with an image as base colour: 2 in kinema's import, 1 in the "
+        "GLB, 1 in Blender's reading of the GLB"]
+
+
+def test_a_texture_carried_through_passes(tmp_path, monkeypatch):
+    result = _textured(smoothed_dae_result(tmp_path, monkeypatch), monkeypatch,
+                       glb={"materials": 1, "images": 1, "digests": ["c0ffee"]})
+    problems, _ = convert_module._judge(result, convert_module.DEFAULT)
+    assert not [p for p in problems if p.startswith("textures:")]
 
 
 def test_a_missing_image_is_recorded_not_failed(tmp_path, monkeypatch):
     result = smoothed_dae_result(tmp_path, monkeypatch)
     Path(result["staged"]).write_bytes(b"stand-in")
     monkeypatch.setattr(convert_module, "dae_textures",
-                        lambda path: {"found": [], "missing": ["logo.jpg"]})
-    monkeypatch.setattr(convert_module, "glb_base_colour_images", lambda path: 0)
-    result["imported_stats"] = dict(result["imported_stats"], textures=0)
-    result["roundtrip_stats"] = dict(result["roundtrip_stats"], textures=0)
+                        lambda path: {"found": [], "digests": [], "missing": ["logo.jpg"]})
+    monkeypatch.setattr(convert_module, "glb_base_colour", lambda path: {
+        "materials": 0, "images": 0, "digests": []})
+    result["imported_stats"] = dict(result["imported_stats"], textures=0, textured_materials=0)
+    result["roundtrip_stats"] = dict(result["roundtrip_stats"], textures=0,
+                                     textured_materials=0)
     problems, external = convert_module._judge(result, convert_module.DEFAULT)
     assert not [p for p in problems if p.startswith("textures:")]
     assert external["textures"]["missing"] == ["logo.jpg"]
