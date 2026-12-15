@@ -75,6 +75,11 @@ third of the catalog's `.dae` files live under a `visual/` directory. Two passes
 - **Rendered:** every entry in `catalog.json` is evaluated with xacrodoc, the
   engine kinema uses, and gives exact references.
 
+A path with no `package://` or `$(find)` is read relative to the file that names it,
+each leading `../` climbing a folder, as the launcher rewrites it. Unitree's `a2` and
+`as2` name their meshes `../meshes/…` from `urdf/` (#76). A path with no `../` is
+tried from the package's root too.
+
 ```
 uv run meshkit scan                       # table per fork
 uv run meshkit scan --unresolved          # plus every reference it could not pin down

@@ -228,3 +228,28 @@ def test_convert_finds_stl_and_obj_visuals_by_their_reference(catalog):
     # scan's concern, and too broad to resolve; a .dae-only scan ignored it.
     problems = {r.raw: r.problem for r in inventory.unresolved("arm_fork")}
     assert problems == {"${name}.stl": "reference is all variables; it would match every mesh"}
+
+
+def test_a_path_relative_to_the_urdf_climbs_from_its_folder(catalog):
+    """../meshes/x from urdf/ is <package>/meshes/x, as the launcher rewrites it
+    (#76): unitree's a2 and as2 name every mesh so."""
+    from meshkit.scan import Scanner
+    arm = catalog / "src/arm_fork/arm_description"
+    urdf = arm / "urdf/arm.urdf.xacro"
+    write(arm, "deep/meshes/visual/link0.dae", DAE.format(axis="Z_UP"))
+    scanner = Scanner(catalog, MESH_SUFFIXES)
+    scanner.index()
+    climbed, _ = scanner.resolve("../meshes/visual/link0.dae", urdf, fork="arm_fork")
+    assert climbed == [(arm / "meshes/visual/link0.dae").resolve()]
+    here, _ = scanner.resolve("./../meshes/visual/link1.dae", urdf, fork="arm_fork")
+    assert here == [(arm / "meshes/visual/link1.dae").resolve()]
+    nested = arm / "deep/urdf/robot.urdf"
+    two_up, _ = scanner.resolve("../../meshes/visual/link0.dae", nested, fork="arm_fork")
+    assert two_up == [(arm / "meshes/visual/link0.dae").resolve()]
+    # A climb is not tried from the package root as well: from urdf/sub/ this
+    # names urdf/meshes/..., which is not there, not the package's meshes/.
+    wrong, problem = scanner.resolve("../meshes/visual/link0.dae", arm / "urdf/sub/x.urdf",
+                                     fork="arm_fork")
+    assert wrong == [] and "no" in problem
+    missing, problem = scanner.resolve("../nowhere/link0.dae", urdf, fork="arm_fork")
+    assert missing == [] and "no" in problem

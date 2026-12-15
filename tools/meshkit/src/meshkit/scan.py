@@ -383,11 +383,21 @@ class Scanner:
         elif text.startswith("/") or _WIN_DRIVE.match(text):
             return [], "absolute path outside any package"
         else:
+            # Relative to the file that names it, as the launcher rewrites it
+            # (#76): each leading ../ climbs a folder from there. The owning
+            # package's root is tried too, for a path written from it, but not
+            # for one that climbs: ../ from a package root leaves the package.
+            relative = text.replace("\\", "/")
+            base = source.parent.resolve()
+            climbed = False
+            while relative.startswith(("./", "../")):
+                if relative.startswith("../"):
+                    base, climbed = base.parent, True
+                relative = relative.split("/", 1)[1]
+            bases = [base]
             owner = self._owning_package(source)
-            bases = [source.parent.resolve()]
-            if owner is not None and owner.root not in bases:
+            if not climbed and owner is not None and owner.root not in bases:
                 bases.append(owner.root)
-            relative = text
 
         relative = relative.replace("\\", "/")
         if _is_too_broad(relative):
