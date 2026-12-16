@@ -1,9 +1,9 @@
 # Robot description audit
 
-Written by `meshkit audit` on 2026-11-21 01:25 UTC. Every robot in the catalog's forks, and every robot in the repositories the upstream report's lists name, measured the same way and scored out of 100. [`audit.json`](audit.json) has every measurement.
+Written by `meshkit audit` on 2026-12-15 22:18 UTC. Every robot in the catalog's forks, and every robot in the repositories the upstream report's lists name, measured the same way and scored out of 100. [`audit.json`](audit.json) has every measurement.
 
-- **The catalog:** 267 entries in 28 forks.
-- **Candidates:** 3481 robots in 153 of 163 repositories or folders; 3 could not be audited (listed at the end).
+- **The catalog:** 302 entries in 31 forks.
+- **Candidates:** 3517 robots in 154 of 162 repositories or folders; 2 could not be audited (listed at the end).
 
 ## How a robot is scored
 
@@ -23,268 +23,303 @@ Not measured: whether Kinema imports the robot, and whether its kinematics match
 
 | Entry | Fork | Score | Licence | Limits | Inertia | Normals | Materials | Triangles | MB |
 |---|---|--:|---|--:|--:|--:|--:|--:|--:|
-| irb1200 | abb_ros2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 92,893 | 7.13 |
-| irb4600 | abb_ros2 | 85 | Apache-2.0 | 100% | 0% | 100% | 50% | 38,491 | 2.65 |
-| anymal_b | anymal_b_simple_description | 86 | BSD-3-Clause | 100% | 76% | 100% | 100% | 481,370 | 21.24 |
-| anymal_c | anymal_c_simple_description | 90 | BSD-3-Clause | 100% | 98% | 100% | 98% | 58,320 | 5.07 |
-| anymal_d | anymal_d_simple_description | 95 | BSD-3-Clause | 100% | 97% | 100% | 100% | 19,584 | 1.79 |
-| dingo_o | clearpath_common | 99 | BSD-3-Clause | 100% | 100% | 100% | 100% | 322,314 | 20.63 |
-| dingo_o150 | clearpath_common | 99 | BSD-3-Clause | 100% | 100% | 100% | 100% | 322,314 | 20.63 |
-| husky | clearpath_common | 97 | BSD-3-Clause | 100% | 67% | 100% | 100% | 123,884 | 4.94 |
-| dingo_d | clearpath_common | 90 | BSD-3-Clause | 100% | 100% | 33% | 62% | 8,428 | 0.47 |
-| dingo_d150 | clearpath_common | 90 | BSD-3-Clause | 100% | 100% | 33% | 62% | 8,428 | 0.47 |
-| jackal | clearpath_common | 83 | BSD-3-Clause | 100% | 83% | 0% | 50% | 11,680 | 0.18 |
-| warthog | clearpath_common | 81 | BSD-3-Clause | 100% | 58% | 0% | 50% | 58,712 | 0.91 |
-| husky_a300 | clearpath_common | 80 | BSD-3-Clause | 100% | 38% | 20% | 60% | 592,090 | 15.77 |
-| ridgeback | clearpath_common | 79 | BSD-3-Clause | 100% | 44% | 0% | 50% | 4,228 | 0.12 |
-| edo | COMAU-ROS2-DRIVER | 97 | MIT | 100% | 100% | 88% | 94% | 372,110 | 22.31 |
-| nj130_26 | COMAU-ROS2-DRIVER | 85 | MIT | 100% | 100% | 0% | 50% | 40,774 | 2.04 |
-| nj165_30 | COMAU-ROS2-DRIVER | 85 | MIT | 100% | 100% | 0% | 50% | 50,856 | 2.54 |
-| nj4_110 | COMAU-ROS2-DRIVER | 85 | MIT | 100% | 100% | 0% | 50% | 228,210 | 11.41 |
-| nj4_170_29 | COMAU-ROS2-DRIVER | 85 | MIT | 100% | 100% | 0% | 50% | 59,628 | 2.98 |
-| aura | COMAU-ROS2-DRIVER | 84 | MIT | 100% | 100% | 0% | 50% | 478,504 | 23.93 |
-| racer3_robolab | COMAU-ROS2-DRIVER | 84 | MIT | 100% | 100% | 0% | 39% | 126,542 | 6.33 |
-| nj220 | COMAU-ROS2-DRIVER | 83 | MIT | 100% | 88% | 0% | 44% | 53,590 | 2.68 |
-| nj60 | COMAU-ROS2-DRIVER | 83 | MIT | 100% | 88% | 0% | 44% | 71,080 | 3.55 |
-| racer3_063 | COMAU-ROS2-DRIVER | 83 | MIT | 100% | 88% | 0% | 44% | 69,842 | 3.49 |
-| racer5_080 | COMAU-ROS2-DRIVER | 83 | MIT | 100% | 88% | 0% | 44% | 201,169 | 10.06 |
-| racer7_14 | COMAU-ROS2-DRIVER | 83 | MIT | 100% | 88% | 0% | 44% | 56,882 | 2.84 |
-| racer5_cobot | COMAU-ROS2-DRIVER | 82 | MIT | 100% | 88% | 0% | 44% | 416,054 | 20.8 |
-| racer5_cobot_rail | COMAU-ROS2-DRIVER | 82 | MIT | 100% | 100% | 0% | 50% | 824,658 | 41.23 |
-| create3 | create3_sim | 90 | BSD-3-Clause | 100% | 100% | 100% | 70% | 11,828 | 1.58 |
-| a0509 | doosan-robot2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 89,962 | 6.38 |
-| a0912 | doosan-robot2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 92,121 | 7.43 |
-| h2017 | doosan-robot2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 89,394 | 6.41 |
-| h2515 | doosan-robot2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 89,542 | 6.47 |
-| m0609 | doosan-robot2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 59,380 | 4.15 |
-| m0617 | doosan-robot2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 57,412 | 4.01 |
-| m1013 | doosan-robot2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 102,928 | 7.47 |
-| m1509 | doosan-robot2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 58,382 | 4.12 |
-| e0509 | doosan-robot2 | 95 | Apache-2.0 | 100% | 100% | 100% | 50% | 84,002 | 6.22 |
-| p3020 | doosan-robot2 | 85 | Apache-2.0 | 100% | 100% | 0% | 50% | 79,070 | 3.96 |
-| cr_50f_16b | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 173,334 | 14.45 |
-| crx10ia | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 82,294 | 5.98 |
-| crx10ia_l | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 91,550 | 6.62 |
-| crx10ia_lp | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 116,228 | 8.57 |
-| crx20ia_l | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 96,350 | 7.16 |
-| crx30ia | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 91,578 | 6.69 |
-| crx3ia | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 64,266 | 5.02 |
-| crx5ia | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 91,448 | 7.22 |
-| er4ia | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 88,432 | 7.59 |
-| lrmate10_11a | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 63,107 | 5.29 |
-| lrmate10_11afc | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 64,445 | 5.41 |
-| lrmate200id | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 82,234 | 7.03 |
-| lrmate200id4s | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 88,432 | 7.59 |
-| lrmate200id7c | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 81,848 | 7.0 |
-| lrmate200id7l | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 79,095 | 6.78 |
-| lrmate200id7lc | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 78,709 | 6.75 |
-| lrmate200id7we | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 83,678 | 7.15 |
-| lrmate25_19a | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 166,288 | 14.09 |
-| lrmate25_19afc | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 168,054 | 14.22 |
-| lrmate35_14a | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 148,424 | 12.5 |
-| m10_10_16d | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 77,418 | 6.07 |
-| m10_12_14d | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 72,478 | 5.7 |
-| m10_16_11d | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 106,272 | 8.67 |
-| m10_8_20d | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 83,518 | 6.59 |
-| m20_12_23d | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 118,019 | 9.73 |
-| m20_25_18d | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 122,323 | 10.17 |
-| m20_35_18d | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 125,363 | 10.23 |
-| m710ic_12l | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 35,260 | 2.89 |
-| m710ic_20l | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 29,190 | 2.36 |
-| m710ic_20m | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 31,242 | 2.53 |
-| m710ic_45m | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 41,984 | 3.48 |
-| m710ic_50 | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 37,202 | 3.11 |
-| m710ic_50e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 54,720 | 4.58 |
-| m710ic_50s | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 33,100 | 2.58 |
-| m710ic_70 | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 36,954 | 3.09 |
-| m710id_50m | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 72,589 | 5.69 |
-| m710id_70 | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 101,786 | 7.75 |
-| m800_60_20b | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 68,988 | 5.56 |
-| m810_190_20b | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 127,390 | 9.89 |
-| m810_270_27b | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 129,084 | 10.01 |
-| p350ia_45_lh | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 31,626 | 2.39 |
-| p350ia_45_rh | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 31,626 | 2.39 |
-| r1000ia_100f | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 83,368 | 6.99 |
-| r1000ia_130f | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 76,706 | 6.45 |
-| r1000ia_80f | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 83,368 | 6.99 |
-| r2000_120r_39e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 175,459 | 14.32 |
-| r2000_125f_31e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 55,916 | 4.6 |
-| r2000_180f_27e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 56,252 | 4.62 |
-| r2000_210f_31e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 133,887 | 10.93 |
-| r2000_210r_31e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 176,607 | 14.53 |
-| r2000_225f_27e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 56,252 | 4.62 |
-| r2000_270r_31e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 227,434 | 18.34 |
-| r2000_300f_27e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 181,686 | 14.56 |
-| r2000ic_100p | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 75,870 | 6.04 |
-| r2000ic_100ph | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 76,214 | 6.07 |
-| r2000ic_125l | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 69,724 | 5.56 |
-| r2000ic_165f | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 69,594 | 5.54 |
-| r2000ic_165r | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 73,078 | 5.89 |
-| r2000ic_190s | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 96,018 | 7.45 |
-| r2000ic_190u | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 84,448 | 6.53 |
-| r2000ic_210f | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 69,594 | 5.54 |
-| r2000ic_210l | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 86,232 | 6.62 |
-| r2000ic_210r | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 73,078 | 5.89 |
-| r2000ic_210we | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 86,014 | 6.25 |
-| r2000ic_220u | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 63,508 | 5.08 |
-| r2000ic_240f | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 69,594 | 5.54 |
-| r2000ic_270f | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 86,576 | 6.64 |
-| r2000ic_270r | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 92,666 | 7.17 |
-| r2000id_100fh | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 80,497 | 6.41 |
-| r2000id_165fh | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 80,497 | 6.41 |
-| r2000id_210fh | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 80,497 | 6.41 |
-| fer | franka_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 134,924 | 10.53 |
-| fp3 | franka_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 240,624 | 27.29 |
-| fr3 | franka_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 240,624 | 27.28 |
-| px100 | interbotix_ros_manipulators | 80 | BSD-3-Clause | 100% | 100% | 0% | 50% | 7,076 | 0.33 |
-| vx300s | interbotix_ros_manipulators | 80 | BSD-3-Clause | 100% | 100% | 0% | 50% | 28,664 | 1.39 |
-| wx250s | interbotix_ros_manipulators | 80 | BSD-3-Clause | 100% | 100% | 0% | 50% | 11,310 | 0.54 |
-| kr10_r1100_2 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 38,512 | 2.91 |
-| kr10_r1100_3 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 72,518 | 5.68 |
-| kr10_r900_2 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 38,838 | 2.93 |
-| kr120_r2700_2 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 223,143 | 17.75 |
-| kr12_r1450_3_hw | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 230,567 | 16.86 |
-| kr13_r900_3 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 71,177 | 5.59 |
-| kr16_r1100_3 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 108,415 | 8.31 |
-| kr16_r1610_2 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 196,221 | 16.74 |
-| kr20_r1810_2 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 198,183 | 16.84 |
-| kr20_r1820_2_e | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 293,570 | 25.43 |
-| kr20_r3100 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 169,354 | 13.6 |
-| kr210_r2700_extra | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 110,970 | 8.58 |
-| kr210_r3100_2 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 242,510 | 19.18 |
-| kr240_r2900_2 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 277,212 | 40.39 |
-| kr240_r3330 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 211,378 | 14.72 |
-| kr300_r2700_2 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 242,498 | 19.24 |
-| kr300_r2800_2_mt | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 298,601 | 24.18 |
-| kr30_r2100 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 156,202 | 12.51 |
-| kr340_r3400_2 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 214,771 | 17.66 |
-| kr35_r1840_3 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 216,067 | 23.21 |
-| kr35_r1840_3_hw | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 174,323 | 14.18 |
-| kr360_r2830 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 201,555 | 15.63 |
-| kr4_r600 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 46,921 | 3.67 |
-| kr500_r2800_2 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 227,769 | 18.66 |
-| kr50_r2100 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 156,202 | 12.49 |
-| kr50_r2500 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 157,186 | 12.54 |
-| kr600_r2830 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 207,064 | 16.03 |
-| kr6_r700_2 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 121,481 | 9.23 |
-| kr6_r900_2 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 38,838 | 2.93 |
-| kr70_r2100 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 156,293 | 12.48 |
-| kr7_r900_3 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 61,482 | 4.81 |
-| kr8_r1440_2_arc_hw | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 149,177 | 11.54 |
-| kr8_r2100_2_arc_hw | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 97,934 | 7.77 |
-| lbr_iisy8_r930 | kuka_robot_descriptions | 90 | Apache-2.0 | 100% | 100% | 100% | 100% | 237,327 | 18.48 |
-| kr560_r3100_2 | kuka_robot_descriptions | 89 | Apache-2.0 | 100% | 100% | 100% | 100% | 357,953 | 30.28 |
-| kr800_r2800_2 | kuka_robot_descriptions | 89 | Apache-2.0 | 100% | 100% | 100% | 100% | 351,658 | 28.06 |
-| lbr_iico12_r1260 | kuka_robot_descriptions | 89 | Apache-2.0 | 100% | 100% | 100% | 100% | 414,874 | 31.62 |
-| lbr_iico7_r900 | kuka_robot_descriptions | 89 | Apache-2.0 | 100% | 100% | 100% | 100% | 450,989 | 34.97 |
-| kr210_r3300_2_k | kuka_robot_descriptions | 88 | Apache-2.0 | 100% | 100% | 100% | 100% | 650,804 | 50.95 |
-| kr210_r3100_ultra | kuka_robot_descriptions | 87 | Apache-2.0 | 100% | 71% | 100% | 100% | 123,671 | 9.6 |
-| kr150_r3100_2 | kuka_robot_descriptions | 80 | Apache-2.0 | 100% | 100% | 0% | 100% | 264,444 | 28.27 |
-| lbr_iisy11_r1300 | kuka_robot_descriptions | 75 | Apache-2.0 | 100% | 100% | 0% | 50% | 222,811 | 11.14 |
-| lbr_iisy15_r930 | kuka_robot_descriptions | 75 | Apache-2.0 | 100% | 100% | 0% | 50% | 216,277 | 10.81 |
-| lbr_iisy3_r760 | kuka_robot_descriptions | 75 | Apache-2.0 | 100% | 100% | 0% | 50% | 56,525 | 2.83 |
-| kr210_r2700_2 | kuka_robot_descriptions | 70 | Apache-2.0 | 100% | 100% | 0% | 0% | 248,928 | 12.45 |
-| kr16_r2010_2 | kuka_robot_descriptions | 59 | Apache-2.0 | 100% | 0% | 0% | 0% | 311,642 | 15.58 |
-| iiwa14 | lbr_iiwa14_r820_description | 92 | Apache-2.0 | 100% | 100% | 100% | 100% | 68,224 | 9.1 |
-| iiwa7 | lbr_iiwa7_r800_description | 92 | Apache-2.0 | 100% | 100% | 100% | 100% | 74,738 | 9.99 |
-| med14 | lbr_med14_r820_description | 92 | Apache-2.0 | 100% | 100% | 100% | 100% | 61,781 | 8.22 |
-| med7 | lbr_med7_r800_description | 92 | Apache-2.0 | 100% | 100% | 100% | 100% | 70,553 | 9.41 |
+| irb1200 | abb_ros2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 92,849 | 2.12 |
+| irb4600 | abb_ros2 | 90 | Apache-2.0 | 100% | 0% | 100% | 100% | 38,486 | 1.21 |
+| anymal_b | anymal_b_simple_description | 86 | BSD-3-Clause | 100% | 76% | 100% | 100% | 479,218 | 9.66 |
+| anymal_c | anymal_c_simple_description | 90 | BSD-3-Clause | 100% | 98% | 100% | 98% | 58,316 | 4.7 |
+| anymal_d | anymal_d_simple_description | 95 | BSD-3-Clause | 100% | 97% | 100% | 100% | 19,569 | 3.17 |
+| dingo_d | clearpath_common | 99 | BSD-3-Clause | 100% | 100% | 100% | 88% | 8,116 | 0.24 |
+| dingo_d150 | clearpath_common | 99 | BSD-3-Clause | 100% | 100% | 100% | 88% | 8,116 | 0.24 |
+| dingo_o | clearpath_common | 99 | BSD-3-Clause | 100% | 100% | 100% | 100% | 322,226 | 3.0 |
+| dingo_o150 | clearpath_common | 99 | BSD-3-Clause | 100% | 100% | 100% | 100% | 322,226 | 3.0 |
+| jackal | clearpath_common | 98 | BSD-3-Clause | 100% | 83% | 100% | 92% | 11,680 | 0.09 |
+| husky | clearpath_common | 97 | BSD-3-Clause | 100% | 67% | 100% | 100% | 123,884 | 1.14 |
+| warthog | clearpath_common | 96 | BSD-3-Clause | 100% | 58% | 100% | 100% | 58,712 | 0.52 |
+| ridgeback | clearpath_common | 94 | BSD-3-Clause | 100% | 44% | 100% | 97% | 4,228 | 0.09 |
+| husky_a300 | clearpath_common | 92 | BSD-3-Clause | 100% | 38% | 100% | 100% | 591,058 | 5.94 |
+| nj130_26 | COMAU-ROS2-DRIVER | 100 | MIT | 100% | 100% | 100% | 100% | 40,769 | 1.18 |
+| nj165_30 | COMAU-ROS2-DRIVER | 100 | MIT | 100% | 100% | 100% | 100% | 50,856 | 1.48 |
+| nj4_110 | COMAU-ROS2-DRIVER | 100 | MIT | 100% | 100% | 100% | 100% | 228,194 | 5.75 |
+| nj4_170_29 | COMAU-ROS2-DRIVER | 100 | MIT | 100% | 100% | 100% | 100% | 59,626 | 1.7 |
+| edo | COMAU-ROS2-DRIVER | 99 | MIT | 100% | 100% | 100% | 100% | 372,080 | 11.2 |
+| racer3_robolab | COMAU-ROS2-DRIVER | 99 | MIT | 100% | 100% | 100% | 89% | 126,541 | 3.17 |
+| aura | COMAU-ROS2-DRIVER | 98 | MIT | 100% | 100% | 100% | 100% | 470,701 | 11.6 |
+| nj220 | COMAU-ROS2-DRIVER | 98 | MIT | 100% | 88% | 100% | 88% | 53,590 | 1.55 |
+| nj60 | COMAU-ROS2-DRIVER | 98 | MIT | 100% | 88% | 100% | 88% | 71,080 | 1.91 |
+| racer3_063 | COMAU-ROS2-DRIVER | 98 | MIT | 100% | 88% | 100% | 88% | 69,841 | 1.69 |
+| racer5_080 | COMAU-ROS2-DRIVER | 98 | MIT | 100% | 88% | 100% | 88% | 201,129 | 4.74 |
+| racer7_14 | COMAU-ROS2-DRIVER | 98 | MIT | 100% | 88% | 100% | 88% | 56,876 | 1.51 |
+| racer5_cobot | COMAU-ROS2-DRIVER | 96 | MIT | 100% | 88% | 100% | 88% | 416,040 | 10.04 |
+| racer5_cobot_rail | COMAU-ROS2-DRIVER | 96 | MIT | 100% | 100% | 100% | 100% | 823,608 | 21.34 |
+| create3 | create3_sim | 90 | BSD-3-Clause | 100% | 100% | 100% | 70% | 11,828 | 0.57 |
+| a0509 | doosan-robot2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 89,962 | 2.12 |
+| a0912 | doosan-robot2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 92,121 | 2.04 |
+| e0509 | doosan-robot2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 84,002 | 1.68 |
+| h2017 | doosan-robot2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 89,394 | 1.91 |
+| h2515 | doosan-robot2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 89,542 | 1.94 |
+| m0609 | doosan-robot2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 59,380 | 1.53 |
+| m0617 | doosan-robot2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 57,412 | 1.49 |
+| m1013 | doosan-robot2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 102,928 | 2.42 |
+| m1509 | doosan-robot2 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 58,382 | 1.51 |
+| p3020 | doosan-robot2 | 99 | Apache-2.0 | 100% | 100% | 96% | 98% | 79,066 | 1.83 |
+| a0509_dual | doosan-robot2 | 96 | Apache-2.0 | 100% | 58% | 100% | 99% | 182,888 | 2.19 |
+| m1013_dual | doosan-robot2 | 96 | Apache-2.0 | 100% | 58% | 100% | 98% | 208,820 | 2.49 |
+| m1013_dual_mobile | doosan-robot2 | 96 | Apache-2.0 | 100% | 96% | 100% | 90% | 635,020 | 14.31 |
+| m1013_mobile | doosan-robot2 | 96 | Apache-2.0 | 100% | 94% | 100% | 88% | 532,092 | 14.31 |
+| m1509_dual | doosan-robot2 | 96 | Apache-2.0 | 100% | 58% | 100% | 98% | 119,728 | 1.58 |
+| r100_a0509 | doosan-robot2 | 94 | Apache-2.0 | 100% | 42% | 100% | 98% | 92,926 | 2.19 |
+| r100_m1013 | doosan-robot2 | 94 | Apache-2.0 | 100% | 42% | 100% | 98% | 105,892 | 2.49 |
+| r100_m1509 | doosan-robot2 | 94 | Apache-2.0 | 100% | 42% | 100% | 98% | 61,346 | 1.58 |
+| cr_50f_16b | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 173,330 | 4.03 |
+| crx10ia | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 82,294 | 1.72 |
+| crx10ia_l | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 91,550 | 1.89 |
+| crx10ia_lp | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 116,228 | 2.36 |
+| crx20ia_l | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 96,350 | 2.0 |
+| crx30ia | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 91,578 | 1.99 |
+| crx3ia | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 64,266 | 1.43 |
+| crx5ia | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 91,448 | 2.0 |
+| er4ia | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 88,430 | 1.96 |
+| lrmate10_11a | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 63,102 | 1.49 |
+| lrmate10_11afc | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 64,440 | 1.53 |
+| lrmate200id | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 82,231 | 1.82 |
+| lrmate200id4s | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 88,430 | 1.96 |
+| lrmate200id7c | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 81,845 | 1.8 |
+| lrmate200id7l | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 79,094 | 1.76 |
+| lrmate200id7lc | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 78,708 | 1.74 |
+| lrmate200id7we | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 83,675 | 1.86 |
+| lrmate25_19a | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 166,286 | 3.46 |
+| lrmate25_19afc | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 168,052 | 3.5 |
+| lrmate35_14a | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 148,419 | 3.18 |
+| m10_10_16d | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 77,418 | 1.86 |
+| m10_12_14d | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 72,478 | 1.75 |
+| m10_16_11d | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 106,272 | 2.43 |
+| m10_8_20d | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 83,518 | 1.98 |
+| m20_12_23d | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 118,019 | 2.89 |
+| m20_25_18d | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 122,323 | 2.99 |
+| m20_35_18d | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 125,362 | 3.0 |
+| m710ic_12l | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 35,260 | 1.1 |
+| m710ic_20l | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 29,190 | 0.9 |
+| m710ic_20m | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 31,188 | 0.97 |
+| m710ic_45m | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 41,984 | 1.24 |
+| m710ic_50 | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 37,202 | 1.11 |
+| m710ic_50e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 54,720 | 1.47 |
+| m710ic_50s | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 33,100 | 1.0 |
+| m710ic_70 | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 36,954 | 1.1 |
+| m710id_50m | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 72,588 | 1.73 |
+| m710id_70 | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 101,786 | 2.28 |
+| m800_60_20b | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 68,982 | 1.85 |
+| m810_190_20b | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 127,390 | 3.02 |
+| m810_270_27b | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 129,084 | 3.07 |
+| p350ia_45_lh | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 31,626 | 0.9 |
+| p350ia_45_rh | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 31,626 | 0.9 |
+| r1000ia_100f | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 83,360 | 2.02 |
+| r1000ia_130f | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 76,704 | 1.92 |
+| r1000ia_80f | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 83,360 | 2.02 |
+| r2000_120r_39e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 175,455 | 3.95 |
+| r2000_125f_31e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 55,914 | 1.56 |
+| r2000_180f_27e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 56,250 | 1.56 |
+| r2000_210f_31e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 133,881 | 3.17 |
+| r2000_210r_31e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 175,233 | 3.97 |
+| r2000_225f_27e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 56,250 | 1.56 |
+| r2000_270r_31e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 227,414 | 5.0 |
+| r2000_300f_27e | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 181,668 | 4.1 |
+| r2000ic_100p | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 75,870 | 1.93 |
+| r2000ic_100ph | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 76,214 | 1.94 |
+| r2000ic_125l | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 69,724 | 1.82 |
+| r2000ic_165f | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 69,594 | 1.81 |
+| r2000ic_165r | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 73,078 | 1.89 |
+| r2000ic_190s | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 96,018 | 2.37 |
+| r2000ic_190u | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 84,446 | 2.12 |
+| r2000ic_210f | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 69,594 | 1.81 |
+| r2000ic_210l | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 86,232 | 2.14 |
+| r2000ic_210r | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 73,078 | 1.89 |
+| r2000ic_210we | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 86,008 | 2.04 |
+| r2000ic_220u | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 63,508 | 1.69 |
+| r2000ic_240f | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 69,594 | 1.81 |
+| r2000ic_270f | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 86,576 | 2.14 |
+| r2000ic_270r | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 92,666 | 2.29 |
+| r2000id_100fh | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 80,497 | 2.08 |
+| r2000id_165fh | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 80,497 | 2.08 |
+| r2000id_210fh | fanuc_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 80,497 | 2.08 |
+| fer | franka_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 134,913 | 2.95 |
+| fp3 | franka_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 240,597 | 5.37 |
+| fr3 | franka_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 240,597 | 5.37 |
+| franka_cobot_pump | franka_description | 100 | Apache-2.0 | - | 100% | 100% | 100% | 99,207 | 2.14 |
+| franka_hand | franka_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 8,326 | 0.21 |
+| franka_hand_black | franka_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 8,326 | 0.21 |
+| px100 | interbotix_ros_manipulators | 95 | BSD-3-Clause | 100% | 100% | 100% | 100% | 7,064 | 0.21 |
+| vx300s | interbotix_ros_manipulators | 95 | BSD-3-Clause | 100% | 100% | 100% | 100% | 28,639 | 0.86 |
+| wx250s | interbotix_ros_manipulators | 95 | BSD-3-Clause | 100% | 100% | 100% | 100% | 11,310 | 0.34 |
+| kr10_r1100_2 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 38,353 | 1.08 |
+| kr10_r1100_3 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 72,436 | 1.8 |
+| kr10_r900_2 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 38,677 | 1.09 |
+| kr120_r2700_2 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 222,946 | 5.97 |
+| kr12_r1450_3_hw | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 230,506 | 5.62 |
+| kr13_r900_3 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 71,096 | 1.77 |
+| kr150_r3100_2 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 264,219 | 7.02 |
+| kr16_r1100_3 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 108,315 | 2.84 |
+| kr16_r1610_2 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 196,140 | 5.1 |
+| kr20_r1810_2 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 198,096 | 5.15 |
+| kr20_r1820_2_e | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 293,357 | 15.56 |
+| kr20_r3100 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 168,842 | 4.58 |
+| kr210_r2700_2 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 248,928 | 6.17 |
+| kr210_r2700_extra | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 110,899 | 2.7 |
+| kr210_r3100_2 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 242,289 | 6.37 |
+| kr240_r2900_2 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 276,969 | 7.32 |
+| kr240_r3330 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 211,252 | 5.03 |
+| kr300_r2700_2 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 242,294 | 6.37 |
+| kr300_r2800_2_mt | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 298,558 | 8.12 |
+| kr30_r2100 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 155,951 | 4.27 |
+| kr340_r3400_2 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 214,755 | 5.84 |
+| kr35_r1840_3 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 216,017 | 5.71 |
+| kr35_r1840_3_hw | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 174,278 | 4.73 |
+| kr360_r2830 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 201,542 | 4.84 |
+| kr4_r600 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 46,867 | 1.23 |
+| kr500_r2800_2 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 227,715 | 6.19 |
+| kr50_r2100 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 155,951 | 4.27 |
+| kr50_r2500 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 156,935 | 4.28 |
+| kr600_r2830 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 207,051 | 4.96 |
+| kr6_r700_2 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 121,298 | 3.18 |
+| kr6_r900_2 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 38,677 | 1.09 |
+| kr70_r2100 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 156,042 | 4.28 |
+| kr7_r900_3 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 61,346 | 1.6 |
+| kr8_r1440_2_arc_hw | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 148,941 | 4.02 |
+| kr8_r2100_2_arc_hw | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 97,794 | 2.68 |
+| lbr_iisy11_r1300 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 222,807 | 5.6 |
+| lbr_iisy15_r930 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 216,277 | 5.44 |
+| lbr_iisy3_r760 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 56,525 | 1.46 |
+| lbr_iisy8_r930 | kuka_robot_descriptions | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 236,834 | 5.69 |
+| kr560_r3100_2 | kuka_robot_descriptions | 99 | Apache-2.0 | 100% | 100% | 100% | 100% | 357,883 | 9.07 |
+| kr800_r2800_2 | kuka_robot_descriptions | 99 | Apache-2.0 | 100% | 100% | 100% | 100% | 351,590 | 9.08 |
+| lbr_iico12_r1260 | kuka_robot_descriptions | 99 | Apache-2.0 | 100% | 100% | 100% | 100% | 414,859 | 8.6 |
+| lbr_iico7_r900 | kuka_robot_descriptions | 99 | Apache-2.0 | 100% | 100% | 100% | 100% | 450,962 | 9.39 |
+| kr210_r3300_2_k | kuka_robot_descriptions | 98 | Apache-2.0 | 100% | 100% | 100% | 100% | 650,499 | 15.65 |
+| kr210_r3100_ultra | kuka_robot_descriptions | 97 | Apache-2.0 | 100% | 71% | 100% | 100% | 123,629 | 2.98 |
+| kr16_r2010_2 | kuka_robot_descriptions | 89 | Apache-2.0 | 100% | 0% | 100% | 100% | 311,642 | 7.1 |
+| iiwa14 | lbr_iiwa14_r820_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 68,220 | 1.91 |
+| iiwa7 | lbr_iiwa7_r800_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 74,732 | 2.1 |
+| med14 | lbr_med14_r820_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 61,777 | 1.74 |
+| med7 | lbr_med7_r800_description | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 70,549 | 1.97 |
 | lino_2wd | linorobot2 | 85 | Apache-2.0 | 100% | 100% | - | 50% | 0 | 0 |
 | lino_4wd | linorobot2 | 85 | Apache-2.0 | 100% | 100% | - | 50% | 0 | 0 |
 | lino_mecanum | linorobot2 | 85 | Apache-2.0 | 100% | 100% | - | 50% | 0 | 0 |
-| gp165r | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 27,198 | 2.54 |
-| gp20hl | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 34,043 | 3.18 |
-| gp215 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 15,623 | 0.92 |
-| gp225 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 42,482 | 2.61 |
-| gp25 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 33,301 | 3.44 |
-| gp250 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 20,526 | 1.2 |
-| gp25_12 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 32,284 | 3.24 |
-| gp25_20 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 26,555 | 2.84 |
-| gp35l | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 40,706 | 2.46 |
-| gp4 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 38,130 | 2.7 |
-| gp70l | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 44,256 | 2.74 |
-| gp8l | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 34,138 | 3.17 |
-| hc10 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 42,398 | 2.86 |
-| hc10dt | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 46,614 | 3.18 |
-| hc10dt_b10 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 32,324 | 2.06 |
-| hc10dtp_b00 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 32,460 | 2.04 |
-| hc20dt | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 35,460 | 2.86 |
-| hc20dtp | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 34,996 | 2.81 |
-| hc30pl | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 34,996 | 2.81 |
-| mpx1950 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 42,442 | 2.58 |
-| up50n_35 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 6,243 | 0.42 |
-| sia5d | motoman_ros2_support_packages | 72 | BSD-3-Clause | 100% | 0% | 100% | 0% | 10,420 | 0.71 |
-| ar2010 | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 34,163 | 1.71 |
-| gp110 | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 55,056 | 2.75 |
-| gp12 | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 80,002 | 4.0 |
-| gp180 | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 75,577 | 3.78 |
-| gp180_120 | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 84,671 | 4.23 |
-| gp200r | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 55,573 | 2.78 |
-| gp50 | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 69,864 | 3.49 |
-| gp7 | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 76,756 | 3.84 |
-| gp8 | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 72,498 | 3.63 |
-| gp88 | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 130,249 | 6.51 |
-| ma2010 | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 26,182 | 1.31 |
-| mh110 | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 55,056 | 2.75 |
-| mh12 | motoman_ros2_support_packages | 68 | Apache-2.0 | 100% | 0% | 0% | 50% | 84,200 | 4.21 |
-| mh5 | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 35,723 | 1.79 |
-| mh50 | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 56,801 | 2.84 |
-| mh5l | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 49,814 | 2.49 |
-| motomini | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 18,910 | 0.95 |
-| ms210 | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 52,600 | 2.63 |
-| sia10d | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 9,904 | 0.5 |
-| sia10f | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 9,904 | 0.5 |
-| sia20d | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 20,914 | 1.05 |
-| sia30d | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 74,662 | 3.73 |
-| sia50 | motoman_ros2_support_packages | 68 | BSD-3-Clause | 100% | 0% | 0% | 50% | 52,861 | 2.64 |
-| es165 | motoman_ros2_support_packages | 64 | Apache-2.0 | 100% | 0% | 0% | 14% | 47,745 | 2.39 |
-| es200_120 | motoman_ros2_support_packages | 64 | Apache-2.0 | 100% | 0% | 0% | 14% | 50,292 | 2.52 |
-| myco_10_100 | MyCo-ROS2 | 85 | MIT | 100% | 100% | 0% | 50% | 85,460 | 4.27 |
-| myco_15_130 | MyCo-ROS2 | 85 | MIT | 100% | 100% | 0% | 50% | 81,270 | 4.06 |
-| myco_3_059 | MyCo-ROS2 | 85 | MIT | 100% | 100% | 0% | 50% | 80,552 | 4.03 |
-| myco_3_5_095 | MyCo-ROS2 | 85 | MIT | 100% | 100% | 0% | 50% | 117,510 | 5.88 |
-| myco_5_080 | MyCo-ROS2 | 85 | MIT | 100% | 100% | 0% | 50% | 81,686 | 4.08 |
-| myco_8_130 | MyCo-ROS2 | 85 | MIT | 100% | 100% | 0% | 50% | 85,392 | 4.27 |
-| omx | open_manipulator | 84 | Apache-2.0 | 100% | 88% | 0% | 50% | 81,644 | 4.08 |
-| omy_3m | open_manipulator | 83 | Apache-2.0 | 100% | 88% | 0% | 50% | 367,696 | 18.39 |
-| gen3 | ros2_kortex | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 75,529 | 5.09 |
-| gen3_lite | ros2_kortex | 85 | BSD-3-Clause | 100% | 100% | 0% | 50% | 187,176 | 9.36 |
-| so100 | SO-ARM100 | 85 | Apache-2.0 | 100% | 100% | 0% | 50% | 60,682 | 3.04 |
-| so101 | SO-ARM100 | 84 | Apache-2.0 | 100% | 100% | 0% | 50% | 398,884 | 16.13 |
-| spot | spot_description | 99 | MIT | 100% | 92% | 100% | 100% | 127,509 | 21.19 |
-| spot_arm | spot_description | 99 | MIT | 100% | 95% | 100% | 98% | 167,758 | 25.46 |
-| tb3_waffle | turtlebot3 | 86 | Apache-2.0 | 100% | 86% | 20% | 60% | 385,320 | 19.4 |
-| tb3_burger | turtlebot3 | 85 | Apache-2.0 | 100% | 100% | 0% | 50% | 154,434 | 7.72 |
-| tb3_waffle_pi | turtlebot3 | 84 | Apache-2.0 | 100% | 86% | 0% | 50% | 215,486 | 10.77 |
-| tb4 | turtlebot4 | 86 | Apache-2.0 | 100% | 100% | 100% | 92% | 277,861 | 21.2 |
-| tb4_lite | turtlebot4 | 86 | Apache-2.0 | 100% | 100% | 100% | 81% | 90,420 | 7.97 |
-| aliengo | unitree_ros | 97 | BSD-3-Clause | 100% | 97% | 100% | 69% | 87,050 | 6.15 |
-| a1 | unitree_ros | 96 | BSD-3-Clause | 100% | 78% | 100% | 82% | 216,116 | 9.01 |
-| b2 | unitree_ros | 96 | BSD-3-Clause | 100% | 97% | 100% | 70% | 288,093 | 51.95 |
-| b2w | unitree_ros | 95 | BSD-3-Clause | 100% | 97% | 100% | 74% | 603,984 | 75.38 |
-| aliengo_z1 | unitree_ros | 94 | BSD-3-Clause | 100% | 98% | 100% | 54% | 331,442 | 26.81 |
-| laikago | unitree_ros | 94 | BSD-3-Clause | 100% | 78% | 100% | 60% | 44,030 | 4.99 |
-| b1 | unitree_ros | 91 | BSD-3-Clause | 100% | 97% | 100% | 48% | 779,959 | 39.63 |
-| go1 | unitree_ros | 90 | BSD-3-Clause | 100% | 97% | 100% | 46% | 1,061,010 | 72.21 |
-| z1 | unitree_ros | 90 | BSD-3-Clause | 100% | 100% | 100% | 0% | 177,936 | 15.07 |
-| go2 | unitree_ros | 25 | BSD-3-Clause | 100% | 97% | 100% | 58% | 303,088 | 13.57 |
-| ur10 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 116,072 | 9.04 |
-| ur10e | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 129,621 | 10.0 |
-| ur10g_1750 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause AND LicenseRef-UR-Graphical-Documentation | 100% | 100% | 100% | 100% | 15,838 | 1.18 |
-| ur12e | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 129,621 | 10.0 |
-| ur15 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause AND LicenseRef-UR-Graphical-Documentation | 100% | 100% | 100% | 100% | 12,534 | 2.05 |
-| ur16e | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 129,620 | 9.89 |
-| ur17g_1300 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause AND LicenseRef-UR-Graphical-Documentation | 100% | 100% | 100% | 100% | 18,180 | 1.39 |
-| ur18 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause AND LicenseRef-UR-Graphical-Documentation | 100% | 100% | 100% | 100% | 12,470 | 2.04 |
-| ur18g_950 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause AND LicenseRef-UR-Graphical-Documentation | 100% | 100% | 100% | 100% | 18,238 | 1.38 |
-| ur20 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause AND LicenseRef-UR-Graphical-Documentation | 100% | 100% | 100% | 100% | 16,987 | 3.14 |
-| ur3 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 68,588 | 6.92 |
-| ur30 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause AND LicenseRef-UR-Graphical-Documentation | 100% | 100% | 100% | 100% | 17,179 | 3.22 |
-| ur3e | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 131,817 | 10.22 |
-| ur5 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 95,694 | 6.66 |
-| ur5e | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 121,789 | 9.34 |
-| ur7e | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 121,789 | 9.34 |
-| ur8long | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause AND LicenseRef-UR-Graphical-Documentation | 100% | 100% | 100% | 100% | 12,534 | 2.05 |
+| ar2010 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 34,162 | 0.95 |
+| csda10f | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 126,150 | 1.74 |
+| es165 | motoman_ros2_support_packages | 82 | Apache-2.0 | 100% | 0% | 100% | 100% | 47,739 | 1.46 |
+| es200_120 | motoman_ros2_support_packages | 82 | Apache-2.0 | 100% | 0% | 100% | 100% | 50,290 | 1.49 |
+| gp110 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 55,048 | 1.69 |
+| gp12 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 80,002 | 2.24 |
+| gp165r | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 27,198 | 1.09 |
+| gp180 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 75,577 | 2.42 |
+| gp180_120 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 84,671 | 2.65 |
+| gp200r | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 55,573 | 1.74 |
+| gp20hl | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 34,038 | 1.36 |
+| gp215 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 15,623 | 0.58 |
+| gp225 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 42,482 | 1.61 |
+| gp25 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 33,295 | 1.39 |
+| gp250 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 20,526 | 0.81 |
+| gp25_12 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 32,278 | 1.3 |
+| gp25_20 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 26,555 | 1.15 |
+| gp35l | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 40,706 | 1.65 |
+| gp4 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 38,130 | 1.18 |
+| gp50 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 69,864 | 2.14 |
+| gp7 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 76,756 | 1.78 |
+| gp70l | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 44,256 | 1.65 |
+| gp8 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 72,497 | 1.68 |
+| gp88 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 130,249 | 4.02 |
+| gp8l | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 34,138 | 1.24 |
+| hc10 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 42,398 | 0.9 |
+| hc10dt | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 46,614 | 1.02 |
+| hc10dt_b10 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 32,324 | 1.01 |
+| hc10dtp_b00 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 32,460 | 1.02 |
+| hc20dt | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 35,460 | 1.12 |
+| hc20dtp | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 34,996 | 1.1 |
+| hc30pl | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 34,996 | 1.1 |
+| ma2010 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 26,162 | 0.84 |
+| mh110 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 55,048 | 1.69 |
+| mh12 | motoman_ros2_support_packages | 82 | Apache-2.0 | 100% | 0% | 100% | 100% | 84,194 | 1.87 |
+| mh5 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 35,723 | 0.85 |
+| mh50 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 56,780 | 1.77 |
+| mh5l | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 49,798 | 1.31 |
+| motomini | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 18,797 | 0.66 |
+| mpx1950 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 42,442 | 1.09 |
+| ms210 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 52,576 | 1.53 |
+| sda10f | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 125,462 | 1.73 |
+| sia10d | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 9,904 | 0.2 |
+| sia10f | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 9,904 | 0.2 |
+| sia20d | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 20,914 | 0.4 |
+| sia30d | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 74,662 | 2.54 |
+| sia50 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 52,861 | 1.43 |
+| sia5d | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 10,420 | 0.21 |
+| up50n_35 | motoman_ros2_support_packages | 82 | BSD-3-Clause | 100% | 0% | 100% | 100% | 6,201 | 0.25 |
+| myco_10_100 | MyCo-ROS2 | 100 | MIT | 100% | 100% | 100% | 100% | 85,460 | 2.0 |
+| myco_15_130 | MyCo-ROS2 | 100 | MIT | 100% | 100% | 100% | 100% | 81,270 | 1.95 |
+| myco_3_059 | MyCo-ROS2 | 100 | MIT | 100% | 100% | 100% | 100% | 80,528 | 1.87 |
+| myco_3_5_095 | MyCo-ROS2 | 100 | MIT | 100% | 100% | 100% | 100% | 117,510 | 2.59 |
+| myco_5_080 | MyCo-ROS2 | 100 | MIT | 100% | 100% | 100% | 100% | 81,686 | 1.92 |
+| myco_8_130 | MyCo-ROS2 | 100 | MIT | 100% | 100% | 100% | 100% | 85,392 | 2.01 |
+| omx | open_manipulator | 98 | Apache-2.0 | 100% | 88% | 100% | 94% | 81,644 | 2.68 |
+| omy_3m | open_manipulator | 97 | Apache-2.0 | 100% | 88% | 100% | 94% | 367,696 | 11.37 |
+| robotiq_2f_140 | robotiq-ros | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 50,188 | 1.48 |
+| robotiq_2f_85 | robotiq-ros | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 46,362 | 1.29 |
+| robotiq_hand_e_c10 | robotiq-ros | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 19,000 | 0.4 |
+| robotiq_hand_e | robotiq-ros | 93 | BSD-3-Clause | 100% | 33% | 100% | 100% | 17,891 | 0.52 |
+| gen3 | ros2_kortex | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 75,529 | 1.77 |
+| gen3_lite | ros2_kortex | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 187,166 | 4.92 |
+| schunk_egp | schunk_description | 95 | GPL-3.0-or-later | 100% | 100% | 100% | 100% | 12,075 | 0.43 |
+| schunk_egu_50 | schunk_description | 95 | GPL-3.0-or-later | 100% | 100% | 100% | 100% | 34,794 | 1.4 |
+| schunk_pzn_plus | schunk_description | 95 | GPL-3.0-or-later | 100% | 100% | 100% | 100% | 18,865 | 0.39 |
+| schunk_pzv_64 | schunk_description | 94 | GPL-3.0-or-later | 100% | 89% | 100% | 100% | 22,838 | 0.37 |
+| schunk_svh | schunk_svh_ros_driver | 100 | GPL-3.0-or-later | 100% | 100% | 100% | 100% | 18,205 | 0.59 |
+| so100 | SO-ARM100 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 60,682 | 1.65 |
+| so101 | SO-ARM100 | 99 | Apache-2.0 | 100% | 100% | 100% | 100% | 398,883 | 6.97 |
+| so101_leader | SO-ARM100 | 99 | Apache-2.0 | 100% | 100% | 100% | 100% | 393,419 | 6.74 |
+| spot_arm | spot_description | 100 | MIT | 100% | 95% | 100% | 100% | 167,428 | 6.77 |
+| spot | spot_description | 99 | MIT | 100% | 92% | 100% | 100% | 127,489 | 5.49 |
+| tb3_burger | turtlebot3 | 100 | Apache-2.0 | 100% | 100% | 100% | 100% | 154,434 | 6.04 |
+| tb3_waffle | turtlebot3 | 98 | Apache-2.0 | 100% | 86% | 100% | 100% | 385,320 | 15.92 |
+| tb3_waffle_pi | turtlebot3 | 98 | Apache-2.0 | 100% | 86% | 100% | 100% | 215,486 | 8.8 |
+| tb4 | turtlebot4 | 86 | Apache-2.0 | 100% | 100% | 100% | 92% | 277,721 | 8.62 |
+| tb4_lite | turtlebot4 | 86 | Apache-2.0 | 100% | 100% | 100% | 81% | 90,339 | 2.66 |
+| a2 | unitree_ros | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 294,638 | 6.28 |
+| dex3_1_left | unitree_ros | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 162,831 | 3.65 |
+| dex3_1_right | unitree_ros | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 162,831 | 3.65 |
+| dex5_1_left | unitree_ros | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 142,467 | 3.62 |
+| z1 | unitree_ros | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 177,936 | 3.45 |
+| dex5_1_right | unitree_ros | 99 | BSD-3-Clause | 100% | 100% | 100% | 100% | 140,600 | 3.57 |
+| dex5_s | unitree_ros | 99 | BSD-3-Clause | 100% | 100% | 100% | 100% | 382,450 | 7.93 |
+| as2 | unitree_ros | 98 | BSD-3-Clause | 100% | 100% | 100% | 100% | 616,189 | 13.42 |
+| as2w | unitree_ros | 98 | BSD-3-Clause | 100% | 100% | 100% | 100% | 617,014 | 14.88 |
+| aliengo | unitree_ros | 97 | BSD-3-Clause | 100% | 97% | 100% | 69% | 87,050 | 1.23 |
+| aliengo_z1 | unitree_ros | 97 | BSD-3-Clause | 100% | 98% | 100% | 76% | 331,442 | 5.94 |
+| dex2_5_left | unitree_ros | 97 | BSD-3-Clause | 100% | 100% | 100% | 100% | 788,979 | 16.21 |
+| dex2_5_right | unitree_ros | 97 | BSD-3-Clause | 100% | 100% | 100% | 100% | 787,584 | 16.19 |
+| a1 | unitree_ros | 96 | BSD-3-Clause | 100% | 78% | 100% | 82% | 216,108 | 2.32 |
+| laikago | unitree_ros | 96 | BSD-3-Clause | 100% | 78% | 100% | 82% | 44,030 | 1.18 |
+| go2 | unitree_ros | 95 | BSD-3-Clause | 100% | 97% | 100% | 61% | 379,286 | 6.23 |
+| go2w | unitree_ros | 95 | BSD-3-Clause | 100% | 74% | 100% | 100% | 573,458 | 8.66 |
+| b2 | unitree_ros | 94 | BSD-3-Clause | 100% | 97% | 100% | 70% | 706,212 | 19.87 |
+| b2w | unitree_ros | 94 | BSD-3-Clause | 100% | 97% | 100% | 74% | 662,784 | 30.37 |
+| b1 | unitree_ros | 93 | BSD-3-Clause | 100% | 97% | 100% | 69% | 779,959 | 10.98 |
+| dex1_1 | unitree_ros | 92 | BSD-3-Clause | 100% | 100% | 100% | 100% | 51,114 | 1.44 |
+| go1 | unitree_ros | 92 | BSD-3-Clause | 100% | 97% | 100% | 69% | 1,060,910 | 16.7 |
+| ur10 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 116,032 | 2.87 |
+| ur10e | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 129,619 | 3.21 |
+| ur10g_1750 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause AND LicenseRef-UR-Graphical-Documentation | 100% | 100% | 100% | 100% | 15,838 | 0.41 |
+| ur12e | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 129,619 | 3.21 |
+| ur15 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause AND LicenseRef-UR-Graphical-Documentation | 100% | 100% | 100% | 100% | 12,534 | 2.42 |
+| ur16e | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 129,619 | 3.21 |
+| ur17g_1300 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause AND LicenseRef-UR-Graphical-Documentation | 100% | 100% | 100% | 100% | 18,180 | 0.48 |
+| ur18 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause AND LicenseRef-UR-Graphical-Documentation | 100% | 100% | 100% | 100% | 12,470 | 2.54 |
+| ur18g_950 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause AND LicenseRef-UR-Graphical-Documentation | 100% | 100% | 100% | 100% | 18,238 | 0.48 |
+| ur20 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause AND LicenseRef-UR-Graphical-Documentation | 100% | 100% | 100% | 100% | 16,985 | 11.51 |
+| ur3 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 67,143 | 1.7 |
+| ur30 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause AND LicenseRef-UR-Graphical-Documentation | 100% | 100% | 100% | 100% | 17,177 | 11.52 |
+| ur3e | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 131,817 | 3.12 |
+| ur5 | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 95,672 | 1.9 |
+| ur5e | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 121,783 | 2.96 |
+| ur7e | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause | 100% | 100% | 100% | 100% | 121,783 | 2.96 |
+| ur8long | Universal_Robots_ROS2_Description | 100 | BSD-3-Clause AND LicenseRef-UR-Graphical-Documentation | 100% | 100% | 100% | 100% | 12,534 | 2.4 |
 | lite6 | xarm_ros2 | 85 | BSD-3-Clause | 100% | 100% | 0% | 50% | 55,468 | 2.77 |
 | uf850 | xarm_ros2 | 85 | BSD-3-Clause | 100% | 100% | 0% | 50% | 48,262 | 2.41 |
 | xarm5 | xarm_ros2 | 85 | BSD-3-Clause | 100% | 100% | 0% | 50% | 51,421 | 2.57 |
@@ -293,7 +328,7 @@ Not measured: whether Kinema imports the robot, and whether its kinematics match
 
 ## The 100 best-scoring candidates
 
-One row per ROS package: 2530 packages (or files outside any) hold the 3481 candidate robots. Each row shows the package's most complete robot (the file with the most links among those that flatten) and how many robot files the package has; its components and other variants are in the repository's details below.
+One row per ROS package: 2569 packages (or files outside any) hold the 3517 candidate robots. Each row shows the package's most complete robot (the file with the most links among those that flatten) and how many robot files the package has; its components and other variants are in the repository's details below.
 
 | Score | Package | Robot | Links | Files | Repository | Licence | Formats | Triangles |
 |--:|---|---|--:|--:|---|---|---|--:|
@@ -302,21 +337,19 @@ One row per ROS package: 2530 packages (or files outside any) hold the 3481 cand
 | 100 | xhand1_description | `dexhands/xhand1_description/xacro/ros2_control/hand.xacro` | 31 | 2 | [fiveages-sim/robot-descriptions-common](https://github.com/fiveages-sim/robot-descriptions-common) | Apache-2.0 | 13 GLB | 172,496 |
 | 100 | hitbot_description | `gripper/hitbot_description/xacro/gripper.xacro` | 8 | 1 | [fiveages-sim/robot-descriptions-common](https://github.com/fiveages-sim/robot-descriptions-common) | Apache-2.0 | 7 GLB | 79,528 |
 | 100 | cr5_description | `cr5_description/xacro/ros2_control/robot.xacro` | 9 | 3 | [fiveages-sim/robot-descriptions-dobot](https://github.com/fiveages-sim/robot-descriptions-dobot) | Apache-2.0 | 7 OBJ | 63,960 |
+| 100 | panthera_ht_description | `panthera_ht_description/xacro/robot.xacro` | 11 | 2 | [fiveages-sim/robot-descriptions-ht](https://github.com/fiveages-sim/robot-descriptions-ht) | MIT | 8 GLB | 213,400 |
 | 100 | dexforce_w1_description | `humanoid/dexforce/dexfoce_w1_description/urdf/dexforce_w1_pro.urdf` | 34 | 4 | [fiveages-sim/robot_descriptions/humanoid/dexforce/dexfoce_w1_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/humanoid/dexforce/dexfoce_w1_description) | Apache-2.0 | 14 GLB | 275,290 |
 | 100 | sa01_description | `humanoid/engineai/sa01_description/xacro/robot.xacro` | 13 | 1 | [fiveages-sim/robot_descriptions/humanoid/engineai/sa01_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/humanoid/engineai/sa01_description) | Apache-2.0 | 7 OBJ | 194,233 |
 | 100 | piper_description | `manipulator/agilex/piper_description/xacro/ros2_control/robot.xacro` | 12 | 3 | [fiveages-sim/robot_descriptions/manipulator/agilex/piper_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/manipulator/agilex/piper_description) | Apache-2.0 | 3 GLB, 5 OBJ | 293,073 |
 | 100 | airbot_play_description | `manipulator/airbot/airbot_play_description/xacro/ros2_control/robot.xacro` | 12 | 3 | [fiveages-sim/robot_descriptions/manipulator/airbot/airbot_play_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/manipulator/airbot/airbot_play_description) | Apache-2.0 | 8 OBJ | 112,256 |
 | 100 | galaxea_a1_description | `manipulator/galaxea/galaxea_a1_description/xacro/ros2_control/robot.xacro` | 12 | 3 | [fiveages-sim/robot_descriptions/manipulator/galaxea/galaxea_a1_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/manipulator/galaxea/galaxea_a1_description) | Apache-2.0 | 9 GLB | 113,501 |
 | 100 | rm75_description | `manipulator/realman/rm75_description/xacro/ros2_control/robot.xacro` | 11 | 3 | [fiveages-sim/robot_descriptions/manipulator/realman/rm75_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/manipulator/realman/rm75_description) | Apache-2.0 | 8 GLB | 43,032 |
-| 100 | lbr_dual_arm | `lbr_demos/lbr_dual_arm/lbr_dual_arm/urdf/lbr_dual_arm.xacro` | 19 | 1 | [lbr-stack/lbr_fri_ros2_stack](https://github.com/lbr-stack/lbr_fri_ros2_stack) | Apache-2.0 | 8 DAE | 149,476 |
-| 100 | lbr_ros2_control | `lbr_ros2_control/system_integration/med7/med7.xacro` | 10 | 4 | [lbr-stack/lbr_fri_ros2_stack](https://github.com/lbr-stack/lbr_fri_ros2_stack) | Apache-2.0 | 8 DAE | 70,553 |
+| 100 | lbr_dual_arm | `lbr_demos/lbr_dual_arm/lbr_dual_arm/urdf/lbr_dual_arm.xacro` | 19 | 1 | [lbr-stack/lbr_fri_ros2_stack](https://github.com/lbr-stack/lbr_fri_ros2_stack) | Apache-2.0 | 8 GLB | 149,464 |
+| 100 | lbr_ros2_control | `lbr_ros2_control/system_integration/med7/med7.xacro` | 10 | 4 | [lbr-stack/lbr_fri_ros2_stack](https://github.com/lbr-stack/lbr_fri_ros2_stack) | Apache-2.0 | 8 GLB | 70,549 |
 | 100 | - | `gym_pybullet_drones/assets/cf2p.urdf` | 6 | 1 | [learnsyslab/gym-pybullet-drones](https://github.com/learnsyslab/gym-pybullet-drones) | MIT | 1 DAE | 7,058 |
 | 100 | - | `gym_pybullet_drones/assets/cf2x.urdf` | 6 | 1 | [learnsyslab/gym-pybullet-drones](https://github.com/learnsyslab/gym-pybullet-drones) | MIT | 1 DAE | 7,058 |
 | 100 | - | `gym_pybullet_drones/assets/racer.urdf` | 6 | 1 | [learnsyslab/gym-pybullet-drones](https://github.com/learnsyslab/gym-pybullet-drones) | MIT | 1 DAE | 7,058 |
 | 100 | ur_description | `ur_description/urdf/ur3.xacro` | 11 | 15 | [ros-industrial/universal_robot](https://github.com/ros-industrial/universal_robot) | BSD AND Universal Robots A/S' Terms and Conditions for Use of Graphical Documentation | 7 DAE | 68,588 |
-| 100 | schunk_svh_description | `schunk_svh_description/urdf/svh-standalone.urdf.xacro` | 32 | 1 | [SCHUNK-SE-Co-KG/schunk_svh_ros_driver](https://github.com/SCHUNK-SE-Co-KG/schunk_svh_ros_driver) | GPL-3.0 | 23 DAE | 18,247 |
-| 100 | schunk_svh_driver | `schunk_svh_driver/urdf/schunk_svh_driver.xacro` | 32 | 10 | [SCHUNK-SE-Co-KG/schunk_svh_ros_driver](https://github.com/SCHUNK-SE-Co-KG/schunk_svh_ros_driver) | GPL-3.0 | 23 DAE | 18,247 |
-| 100 | schunk_svh_simulation | `schunk_svh_simulation/urdf/schunk_svh_simulation.xacro` | 32 | 2 | [SCHUNK-SE-Co-KG/schunk_svh_ros_driver](https://github.com/SCHUNK-SE-Co-KG/schunk_svh_ros_driver) | GPL-3.0 | 23 DAE | 18,247 |
 | 99 | dh_description | `gripper/dh_description/xacro/ros2_control/hand.xacro` | 9 | 3 | [fiveages-sim/robot-descriptions-common](https://github.com/fiveages-sim/robot-descriptions-common) | Apache-2.0 | 8 GLB | 310,376 |
 | 99 | cr5_dual_description | `cr5_dual_description/xacro/ros2_control/robot.xacro` | 19 | 4 | [fiveages-sim/robot-descriptions-dobot](https://github.com/fiveages-sim/robot-descriptions-dobot) | Apache-2.0 | 8 OBJ | 147,838 |
 | 99 | t1_description | `humanoid/booster/t1_description/xacro/robot.xacro` | 25 | 2 | [fiveages-sim/robot_descriptions/humanoid/booster/t1_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/humanoid/booster/t1_description) | Apache-2.0 | 22 OBJ | 168,479 |
@@ -325,6 +358,7 @@ One row per ROS package: 2530 packages (or files outside any) hold the 3481 cand
 | 99 | elite_ec_description | `manipulator/elite/elite_ec_description/xacro/ros2_control/robot.xacro` | 9 | 3 | [fiveages-sim/robot_descriptions/manipulator/elite/elite_ec_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/manipulator/elite/elite_ec_description) | Apache-2.0 | 7 OBJ | 341,740 |
 | 99 | galaxea_r1lite_description | `manipulator/galaxea/galaxea_r1lite_description/xacro/robot.xacro` | 38 | 3 | [fiveages-sim/robot_descriptions/manipulator/galaxea/galaxea_r1lite_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/manipulator/galaxea/galaxea_r1lite_description) | Apache-2.0 | 17 GLB | 298,033 |
 | 98 | arx5_description | `arx5_description/xacro/ros2_control/robot.xacro` | 16 | 8 | [fiveages-sim/robot-descriptions-arx](https://github.com/fiveages-sim/robot-descriptions-arx) | BSD | 11 GLB | 181,430 |
+| 98 | openarm_ht_description | `openarm_ht_description/xacro/robot.xacro` | 25 | 2 | [fiveages-sim/robot-descriptions-ht](https://github.com/fiveages-sim/robot-descriptions-ht) | MIT | 22 GLB | 470,920 |
 | 98 | airbot_mmk2_description | `humanoid/airbot/airbot_mmk2_description/xacro/robot.xacro` | 32 | 4 | [fiveages-sim/robot_descriptions/humanoid/airbot/airbot_mmk2_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/humanoid/airbot/airbot_mmk2_description) | Apache-2.0 | 14 OBJ | 582,770 |
 | 98 | hsrb_description | `hsrb_description/robots/hsrb4s.urdf.xacro` | 48 | 2 | [hsr-project/hsrb_common](https://github.com/hsr-project/hsrb_common) | BSD-3-Clause-Clear | 22 DAE | 42,322 |
 | 97 | agibot_g1_description | `humanoid/agibot/agibot_g1_description/xacro/robot.xacro` | 52 | 5 | [fiveages-sim/robot_descriptions/humanoid/agibot/agibot_g1_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/humanoid/agibot/agibot_g1_description) | Apache-2.0 | 21 GLB | 513,773 |
@@ -332,18 +366,16 @@ One row per ROS package: 2530 packages (or files outside any) hold the 3481 cand
 | 97 | - | `model/plugin/sdf/mug.xml` | 2 | 1 | [google-deepmind/mujoco](https://github.com/google-deepmind/mujoco) | Apache-2.0 | 1 OBJ | 24,544 |
 | 97 | hsrc_description | `hsrc_description/robots/hsrc1s.urdf.xacro` | 46 | 2 | [hsr-project/hsrb_common](https://github.com/hsr-project/hsrb_common) | BSD-3-Clause-Clear | 20 DAE | 24,834 |
 | 96 | arx_x7s_description | `arx_x7s_description/urdf/arx_x7s.urdf` | 30 | 5 | [fiveages-sim/robot-descriptions-arx](https://github.com/fiveages-sim/robot-descriptions-arx) | BSD | 1 GLB, 15 OBJ | 840,446 |
+| 96 | ruiyan_description | `dexhands/ruiyan_description/xacro/ros2_control/hand.xacro` | 20 | 2 | [fiveages-sim/robot-descriptions-common](https://github.com/fiveages-sim/robot-descriptions-common) | Apache-2.0 | 11 GLB | 348,734 |
 | 96 | zsl1_description | `zsibot/zsl1_description/xacro/robot.xacro` | 17 | 1 | [fiveages-sim/robot-descriptions-quadruped](https://github.com/fiveages-sim/robot-descriptions-quadruped) | BSD3 | 5 OBJ | 837,007 |
 | 96 | zerith_h1_description | `humanoid/zerith/zerith_h1_description/xacro/robot.xacro` | 36 | 3 | [fiveages-sim/robot_descriptions/humanoid/zerith/zerith_h1_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/humanoid/zerith/zerith_h1_description) | Apache-2.0 | 19 GLB | 745,926 |
 | 96 | openarm_description | `manipulator/openarm/openarm_description/xacro/ros2_control/robot.xacro` | 26 | 5 | [fiveages-sim/robot_descriptions/manipulator/openarm/openarm_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/manipulator/openarm/openarm_description) | Apache-2.0 | 11 OBJ | 927,072 |
-| 95 | - | `v2/cell/cell.xml` | 1 | 1 | [enactic/openarm_mujoco](https://github.com/enactic/openarm_mujoco) | Apache-2.0 | 22 OBJ, 8 STL | 56,457 |
+| 95 | openarm_description | `assets/robot/openarm_v1.0/urdf/example/v1.urdf` | 26 | 6 | [enactic/openarm_description](https://github.com/enactic/openarm_description) | Apache-2.0 | 11 DAE | 1,100,460 |
 | 95 | unitree_go2_description | `unitree/unitree_go2_description/xacro/robot.xacro` | 21 | 5 | [fiveages-sim/robot-descriptions-quadruped](https://github.com/fiveages-sim/robot-descriptions-quadruped) | BSD | 5 DAE | 381,016 |
 | 95 | agibot_a2_description | `humanoid/agibot/agibot_a2_description/xacro/robot.xacro` | 57 | 2 | [fiveages-sim/robot_descriptions/humanoid/agibot/agibot_a2_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/humanoid/agibot/agibot_a2_description) | Apache-2.0 | 25 OBJ | 709,462 |
 | 95 | - | `model/cards/cards.xml` | 53 | 1 | [google-deepmind/mujoco](https://github.com/google-deepmind/mujoco) | Apache-2.0 | 1 OBJ | 4,028 |
 | 95 | - | `model/cards/house_of_cards.xml` | 26 | 1 | [google-deepmind/mujoco](https://github.com/google-deepmind/mujoco) | Apache-2.0 | 1 OBJ | 1,976 |
 | 95 | jvrc_description | `urdf/jvrc1.urdf` | 60 | 1 | [jrl-umi3218/jvrc_description](https://github.com/jrl-umi3218/jvrc_description) | BSD-2-Clause | 35 DAE | 8,733 |
-| 95 | egp_description | `egp_description/urdf/egp.urdf.xacro` | 3 | 2 | [SCHUNK-SE-Co-KG/schunk_description](https://github.com/SCHUNK-SE-Co-KG/schunk_description) | GPL-3.0 | 3 DAE | 12,075 |
-| 95 | egu_description | `egu_description/urdf/egu_50.urdf.xacro` | 15 | 4 | [SCHUNK-SE-Co-KG/schunk_description](https://github.com/SCHUNK-SE-Co-KG/schunk_description) | GPL-3.0 | 15 DAE | 34,794 |
-| 95 | pzn_plus_description | `pzn_plus_description/urdf/pzn_plus.urdf.xacro` | 7 | 2 | [SCHUNK-SE-Co-KG/schunk_description](https://github.com/SCHUNK-SE-Co-KG/schunk_description) | GPL-3.0 | 3 DAE | 18,870 |
 | 95 | - | `unitree_robots/go2/go2.xml` | 17 | 1 | [unitreerobotics/unitree_mujoco](https://github.com/unitreerobotics/unitree_mujoco) | BSD-3-Clause | 16 OBJ | 398,432 |
 | 95 | - | `models/rby1a/urdf/model.urdf` | 34 | 1 | [uynitsuj/rby1_description](https://github.com/uynitsuj/rby1_description) | MIT | 29 DAE | 262,104 |
 | 95 | - | `models/rby1t5/urdf/model.urdf` | 34 | 1 | [uynitsuj/rby1_description](https://github.com/uynitsuj/rby1_description) | MIT | 29 DAE | 262,104 |
@@ -354,8 +386,6 @@ One row per ROS package: 2530 packages (or files outside any) hold the 3481 cand
 | 94 | galaxea_r1pro_description | `humanoid/galaxea/galaxea_r1pro_description/xacro/robot.xacro` | 45 | 3 | [fiveages-sim/robot_descriptions/humanoid/galaxea/galaxea_r1pro_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/humanoid/galaxea/galaxea_r1pro_description) | Apache-2.0 | 22 GLB | 913,226 |
 | 94 | - | `galaxea_sim/assets/r1_lite/robot.urdf` | 34 | 1 | [OpenGalaxea/GalaxeaManipSim](https://github.com/OpenGalaxea/GalaxeaManipSim) | Apache-2.0 | 32 OBJ | 305,819 |
 | 94 | - | `galaxea_sim/assets/r1_lite/robot_origin.urdf` | 34 | 1 | [OpenGalaxea/GalaxeaManipSim](https://github.com/OpenGalaxea/GalaxeaManipSim) | Apache-2.0 | 32 OBJ | 305,819 |
-| 94 | pzv_64_description | `pzv_64_description/urdf/pzv_64.urdf.xacro` | 9 | 2 | [SCHUNK-SE-Co-KG/schunk_description](https://github.com/SCHUNK-SE-Co-KG/schunk_description) | GPL-3.0 | 3 DAE | 22,838 |
-| 94 | ur_schunk_gripper_description | `ur_schunk_gripper_description/urdf/ur_schunk_gripper.urdf.xacro` | 22 | 1 | [SCHUNK-SE-Co-KG/schunk_description](https://github.com/SCHUNK-SE-Co-KG/schunk_description) | GPL-3.0 | 10 DAE | 152,459 |
 | 94 | - | `unitree_robots/b2/b2.xml` | 13 | 1 | [unitreerobotics/unitree_mujoco](https://github.com/unitreerobotics/unitree_mujoco) | BSD-3-Clause | 28 OBJ, 3 STL | 499,366 |
 | 94 | - | `models/rby1m/urdf/model.urdf` | 36 | 1 | [uynitsuj/rby1_description](https://github.com/uynitsuj/rby1_description) | MIT | 30 DAE | 381,839 |
 | 93 | lite3_description | `deep_robotics/lite3_description/urdf/lite3.urdf` | 19 | 5 | [fiveages-sim/robot-descriptions-quadruped](https://github.com/fiveages-sim/robot-descriptions-quadruped) | MIT | 4 OBJ | 1,179,234 |
@@ -397,12 +427,17 @@ One row per ROS package: 2530 packages (or files outside any) hold the 3481 cand
 | 92 | - | `examples/pybullet/gym/pybullet_data/domino/domino.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 48 |
 | 92 | - | `examples/pybullet/gym/pybullet_data/jenga/jenga.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 12 |
 | 92 | - | `examples/pybullet/gym/pybullet_data/laikago/laikago.urdf` | 13 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 8 OBJ | 36,490 |
+| 92 | - | `examples/pybullet/gym/pybullet_data/soccerball.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 9,048 |
+| 92 | - | `examples/pybullet/gym/pybullet_data/sphere2.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 1,792 |
+| 92 | - | `examples/pybullet/gym/pybullet_data/sphere2red.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 1,792 |
+| 92 | - | `examples/pybullet/gym/pybullet_data/sphere8cube.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 12 |
+| 92 | - | `examples/pybullet/gym/pybullet_data/sphere_small.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 1,792 |
 
 ## Every candidate, by repository
 
 Best score first. Each repository lists its robots, best first.
 
-<details><summary><b>agilexrobotics/piper_ros</b>: best 100, 13 robot(s), MIT, last commit 2026-03-04</summary>
+<details><summary><b>agilexrobotics/piper_ros</b>: best 100, 14 robot(s), MIT, last commit 2026-03-04</summary>
 
 From: awesome-robot-descriptions, robot_descriptions.py. Commit `ac41fcbcdda5`.
 
@@ -421,22 +456,20 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `ac41fcbcdda5`.
 | 85 | `src/piper_description/urdf/piper_no_gripper_description.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `src/piper_description/urdf/piper_no_gripper_description_gazebo.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `src/piper_description/urdf/piper_no_gripper_description_old.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 84 | `src/piper_moveit/moveit-1.1.11/moveit_planners/chomp/chomp_interface/test/rrbot.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 3.8 · 10 |  |
 
 </details>
 
-<details><summary><b>enactic/openarm_description</b>: best 100, 7 robot(s), Apache-2.0, last commit 2026-11-19</summary>
+<details><summary><b>fiveages-sim/agibot-g2-description</b>: best 100, 4 robot(s), MPL-2.0, last commit 2026-12-15</summary>
 
-From: robot_descriptions.py. Commit `1677e5040ad9`.
+From: fiveages submodules. Commit `5da2936c97bc`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
-| 100 | `assets/end_effector/parallel_link/urdf/parallel_link_standalone.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 9.5 |  |
-| 100 | `assets/end_effector/pinch_gripper/urdf/pinch_gripper_standalone.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
-| 90 | `assets/robot/openarm_v1.0/urdf/example/v1.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 0 |  |
-| 90 | `assets/robot/openarm_v1.0/urdf/openarm_v10.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 0 |  |
-| 25 | `assets/robot/openarm_v2.0/urdf/example/v2.urdf` | urdf | 15 · 10 · 0 · 0 · 0 · 0 · 0 | 1 visual mesh file(s) missing |
-| 25 | `assets/robot/openarm_v2.0/urdf/openarm_v20.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: &lt;class 'xacrodoc.packages.PackageNotFoundError'&gt;: Package not found: zed_description Package not found: zed_description |
-| 25 | `urdf/openarm.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: &lt;class 'xacrodoc.packages.PackageNotFoundError'&gt;: Package not found: zed_description Package not found: zed_description |
+| 100 | `xacro/component.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 9.6 |  |
+| 91 | `xacro/robot.xacro` | xacro | 15 · 10 · 20 · 12.3 · 8.5 · 20 · 4.8 |  |
+| 91 | `xacro/ros2_control/robot.xacro` | xacro | 15 · 10 · 20 · 12.3 · 8.5 · 20 · 4.8 |  |
+| 88 | `xacro/components/body.xacro` | xacro | 15 · 10 · 20 · 7.5 · 6.2 · 20 · 9.2 |  |
 
 </details>
 
@@ -471,9 +504,9 @@ From: fiveages submodules. Commit `b7ae0bea9ab8`.
 
 </details>
 
-<details><summary><b>fiveages-sim/robot-descriptions-common</b>: best 100, 28 robot(s), Apache-2.0, last commit 2026-11-17</summary>
+<details><summary><b>fiveages-sim/robot-descriptions-common</b>: best 100, 30 robot(s), Apache-2.0, last commit 2026-12-15</summary>
 
-From: fiveages submodules. Commit `3464e5484c73`. Also 4 SDF file(s), not measured.
+From: fiveages submodules. Commit `5b8e1aa529df`. Also 4 SDF file(s), not measured.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -487,6 +520,8 @@ From: fiveages submodules. Commit `3464e5484c73`. Also 4 SDF file(s), not measur
 | 100 | `gripper/hitbot_description/xacro/gripper.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
 | 99 | `gripper/dh_description/xacro/hand.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 9.4 |  |
 | 99 | `gripper/dh_description/xacro/ros2_control/hand.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 9.4 |  |
+| 96 | `dexhands/ruiyan_description/xacro/hand.xacro` | xacro | 15 · 10 · 20 · 11.6 · 10 · 20 · 9.2 |  |
+| 96 | `dexhands/ruiyan_description/xacro/ros2_control/hand.xacro` | xacro | 15 · 10 · 20 · 11.6 · 10 · 20 · 9.2 |  |
 | 60 | `dexhands/brainco_description/xacro/ros2_control/hand.xacro` | xacro | 15 · 10 · 20 · 15 · 0 · 0 · 0 |  |
 | 60 | `dexhands/linkerhand_description/xacro/ros2_control/hand.xacro` | xacro | 15 · 10 · 20 · 15 · 0 · 0 · 0 |  |
 | 60 | `dexhands/theohand_description/xacro/ros2_control/hand.xacro` | xacro | 15 · 10 · 20 · 15 · 0 · 0 · 0 |  |
@@ -503,14 +538,14 @@ From: fiveages submodules. Commit `3464e5484c73`. Also 4 SDF file(s), not measur
 | 25 | `gripper/inspire_description/xacro/ros2_control/hand.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
 | 25 | `gripper/jodell_description/xacro/gripper.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
 | 25 | `gripper/marvin_gripper_description/xacro/gripper.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 25 | `gripper/robotiq_gripper_description/xacro/gripper.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: &lt;class 'xacrodoc.packages.PackageNotFoundError'&gt;: Package not found: robotiq_description Package not found: robotiq_description |
-| 25 | `gripper/robotiq_gripper_description/xacro/ros2_control/gripper.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: &lt;class 'xacrodoc.packages.PackageNotFoundError'&gt;: Package not found: robotiq_description Package not found: robotiq_description |
+| 25 | `gripper/robotiq_gripper_description/xacro/gripper.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | 9 visual mesh file(s) missing |
+| 25 | `gripper/robotiq_gripper_description/xacro/ros2_control/gripper.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | 9 visual mesh file(s) missing |
 
 </details>
 
-<details><summary><b>fiveages-sim/robot-descriptions-dobot</b>: best 100, 7 robot(s), Apache-2.0, last commit 2026-11-16</summary>
+<details><summary><b>fiveages-sim/robot-descriptions-dobot</b>: best 100, 7 robot(s), Apache-2.0, last commit 2026-12-11</summary>
 
-From: fiveages submodules. Commit `ac62a415469b`.
+From: fiveages submodules. Commit `912841eb04e3`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -524,9 +559,9 @@ From: fiveages submodules. Commit `ac62a415469b`.
 
 </details>
 
-<details><summary><b>fiveages-sim/robot-descriptions-galbot</b>: best 100, 24 robot(s), Apache-2.0, last commit 2026-10-10</summary>
+<details><summary><b>fiveages-sim/robot-descriptions-galbot</b>: best 100, 24 robot(s), Apache-2.0, last commit 2026-12-15</summary>
 
-From: fiveages submodules. Commit `11a1a1f0d20d`.
+From: fiveages submodules. Commit `55daf8f6c12c`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -554,6 +589,19 @@ From: fiveages submodules. Commit `11a1a1f0d20d`.
 | 88 | `galbot_s1_description/xacro/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 7.8 · 20 · 0 |  |
 | 88 | `galbot_s1_description/xacro/ros2_control/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 7.8 · 20 · 0 |  |
 | 25 | `galbot_foxtrot_description/xacro/components/suction_cup.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+
+</details>
+
+<details><summary><b>fiveages-sim/robot-descriptions-ht</b>: best 100, 4 robot(s), no licence named, last commit 2026-11-26</summary>
+
+From: fiveages submodules. Commit `f389cfa66063`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 100 | `panthera_ht_description/xacro/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 9.9 |  |
+| 100 | `panthera_ht_description/xacro/ros2_control/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 9.9 |  |
+| 98 | `openarm_ht_description/xacro/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 8.5 |  |
+| 98 | `openarm_ht_description/xacro/ros2_control/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 8.5 |  |
 
 </details>
 
@@ -730,9 +778,9 @@ From: awesome-robot-descriptions. Commit `d37b75142d53`.
 
 </details>
 
-<details><summary><b>learnsyslab/gym-pybullet-drones</b>: best 100, 5 robot(s), MIT, last commit 2026-11-13</summary>
+<details><summary><b>learnsyslab/gym-pybullet-drones</b>: best 100, 5 robot(s), MIT, last commit 2026-12-12</summary>
 
-From: awesome-robot-descriptions, robot_descriptions.py. Commit `410c2395947f`.
+From: awesome-robot-descriptions, robot_descriptions.py. Commit `a997b0528a04`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -744,9 +792,9 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `410c2395947f`.
 
 </details>
 
-<details><summary><b>mesh-iit/ergocub-software</b>: best 100, 18 robot(s), BSD-3-Clause, last commit 2026-11-03</summary>
+<details><summary><b>mesh-iit/ergocub-software</b>: best 100, 18 robot(s), BSD-3-Clause, last commit 2026-12-15</summary>
 
-From: awesome-robot-descriptions, robot_descriptions.py. Commit `6c255e258cd1`.
+From: awesome-robot-descriptions, robot_descriptions.py. Commit `81c5265a941d`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -793,28 +841,6 @@ From: awesome-robot-descriptions. Commit `39ad110d8f2e`.
 | 100 | `ur_description/urdf/ur8long.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
 | 25 | `ur_description/urdf/ur.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: &#91;Errno 2&#93; No such file or directory: '.\\' when evaluating expression 'xacro.load_yaml(joint_limits_parameters_file)' when evaluating expression 'config_joint_limit_parameters&#91;'joint_limits'&#93;' when evaluating expression 'sec_limits&#91;'shoulder_pan'&#93;&#91;'min_position'&#93;' |
 | 25 | `ur_gazebo/urdf/ur.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: &#91;Errno 2&#93; No such file or directory: '.\\' when evaluating expression 'xacro.load_yaml(joint_limits_parameters_file)' when evaluating expression 'config_joint_limit_parameters&#91;'joint_limits'&#93;' when evaluating expression 'sec_limits&#91;'shoulder_pan'&#93;&#91;'min_position'&#93;' |
-
-</details>
-
-<details><summary><b>SCHUNK-SE-Co-KG/schunk_svh_ros_driver</b>: best 100, 13 robot(s), GPL-3.0, last commit 2026-11-19</summary>
-
-From: awesome-robot-descriptions. Commit `67bcc89cd5ca`.
-
-| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
-|--:|---|---|---|---|
-| 100 | `schunk_svh_description/urdf/svh-standalone.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
-| 100 | `schunk_svh_driver/urdf/schunk_svh_driver.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
-| 100 | `schunk_svh_simulation/urdf/schunk_svh_simulation.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
-| 25 | `schunk_svh_driver/urdf/parameters/finger_spread.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 25 | `schunk_svh_driver/urdf/parameters/index_finger_distal.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 25 | `schunk_svh_driver/urdf/parameters/index_finger_proximal.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 25 | `schunk_svh_driver/urdf/parameters/middle_finger_distal.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 25 | `schunk_svh_driver/urdf/parameters/middle_finger_proximal.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 25 | `schunk_svh_driver/urdf/parameters/pinky.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 25 | `schunk_svh_driver/urdf/parameters/ring_finger.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 25 | `schunk_svh_driver/urdf/parameters/thumb_flexion.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 25 | `schunk_svh_driver/urdf/parameters/thumb_opposition.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 25 | `schunk_svh_simulation/etc/svh_mujoco.xml` | mjcf | 15 · 10 · 0 · 0 · 0 · 0 · 0 | 23 visual mesh file(s) missing |
 
 </details>
 
@@ -894,9 +920,9 @@ From: robot_descriptions.py. Commit `c0b8ad5f813f`.
 
 </details>
 
-<details><summary><b>google-deepmind/mujoco</b>: best 97, 365 robot(s), Apache-2.0, last commit 2026-11-19</summary>
+<details><summary><b>google-deepmind/mujoco</b>: best 97, 386 robot(s), Apache-2.0, last commit 2026-12-15</summary>
 
-From: awesome-robot-descriptions, robot_descriptions.py. Commit `be581a690cdd`.
+From: awesome-robot-descriptions, robot_descriptions.py. Commit `1e2ca7803a7a`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -932,15 +958,15 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `be581a690cdd`.
 | 85 | `model/arch/roman.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `model/balloons/balloons.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `model/flex/basket.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `model/flex/bowl_sdf.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `model/flex/cloth_sdf.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `model/flex/hollow_vs_solid.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `model/flex/mannequin.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `model/flex/mechanisms/cantilever.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `model/flex/pinch.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `model/flex/strain.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `model/humanoid/humanoid.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `model/humanoid/humanoid100.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `model/plastic/clay.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| | and 325 more, in `audit.json` | | | |
+| 85 | `model/flex/tape_lift.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| | and 346 more, in `audit.json` | | | |
 
 </details>
 
@@ -1006,36 +1032,18 @@ From: fiveages robots. Commit `bd491829961a`.
 
 </details>
 
-<details><summary><b>enactic/openarm_mujoco</b>: best 95, 24 robot(s), Apache-2.0, last commit 2026-11-19</summary>
+<details><summary><b>enactic/openarm_description</b>: best 95, 6 robot(s), Apache-2.0, last commit 2026-12-08</summary>
 
-From: robot_descriptions.py. Commit `ed2046f30981`.
+From: robot_descriptions.py. Commit `1717c4fa8948`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
-| 95 | `v2/cell/cell.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 14.6 · 10 |  |
-| 92 | `v2/openarm_bimanual_cell.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 12 · 9.9 |  |
-| 92 | `v2/openarm_bimanual_model.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 12 · 9.9 |  |
-| 85 | `v2/cell/articulated_cell_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `v2/cell/demo.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `v2/cell/move_puck_cell_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `v2/cell/peg_socket_cell_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `v2/cell/tool_cell_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `v2/cell/valve_cell_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `v2/pedestal/articulated_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `v2/pedestal/balance_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `v2/pedestal/catch_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `v2/pedestal/move_puck_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `v2/pedestal/peg_socket_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `v2/pedestal/throw_multi_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `v2/pedestal/throw_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `v2/pedestal/tool_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `v2/pedestal/valve_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 83 | `v0.3/openarm.mjcf.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 2.6 · 10 |  |
-| 83 | `v1/openarm.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 8.6 · 4.7 |  |
-| 82 | `v0.3/openarm_bimanual.mjcf.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 2.5 · 10 |  |
-| 79 | `v1/openarm_bimanual.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 8.7 · 0 |  |
-| 78 | `v2/cell/bottle_cell_scene.xml` | mjcf | 15 · 10 · 20 · 7.5 · 10 · 5 · 10 |  |
-| 78 | `v2/pedestal/bottle_scene.xml` | mjcf | 15 · 10 · 20 · 7.5 · 10 · 5 · 10 |  |
+| 95 | `assets/robot/openarm_v1.0/urdf/example/v1.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 5 |  |
+| 95 | `assets/robot/openarm_v1.0/urdf/openarm_v10.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 5 |  |
+| 25 | `assets/robot/openarm_v2.0/urdf/example/v2.urdf` | urdf | 15 · 10 · 0 · 0 · 0 · 0 · 0 | 1 visual mesh file(s) missing |
+| 25 | `assets/robot/openarm_v2.0/urdf/openarm_v20.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: &lt;class 'xacrodoc.packages.PackageNotFoundError'&gt;: Package not found: zed_description Package not found: zed_description |
+| 25 | `urdf/component.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: component must be a type/product identifier, such as end_effector/pinch_gripper. when evaluating expression 'xacro.fatal(message)' |
+| 25 | `urdf/openarm.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: &lt;class 'xacrodoc.packages.PackageNotFoundError'&gt;: Package not found: zed_description Package not found: zed_description |
 
 </details>
 
@@ -1081,26 +1089,6 @@ From: robot_descriptions.py. Commit `80a2aacca2dc`.
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
 | 95 | `urdf/jvrc1.urdf` | urdf | 15 · 5 · 20 · 15 · 10 · 20 · 10 |  |
-
-</details>
-
-<details><summary><b>SCHUNK-SE-Co-KG/schunk_description</b>: best 95, 11 robot(s), GPL-3.0, last commit 2024-06-07</summary>
-
-From: awesome-robot-descriptions. Commit `f88f51309a1d`.
-
-| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
-|--:|---|---|---|---|
-| 95 | `egp_description/urdf/egp.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 20 · 10 |  |
-| 95 | `egu_description/urdf/egu_50.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 20 · 10 |  |
-| 95 | `pzn_plus_description/urdf/pzn_plus.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 20 · 10 |  |
-| 94 | `pzv_64_description/urdf/pzv_64.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 8.9 · 20 · 10 |  |
-| 94 | `ur_schunk_gripper_description/urdf/ur_schunk_gripper.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 9.4 · 20 · 10 |  |
-| 20 | `egp_description/urdf/egp.gazebo.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 20 | `egu_description/urdf/egu_50.gazebo.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 20 | `egu_description/urdf/egu_50_base_link.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 20 | `egu_description/urdf/egu_50_fingers_link.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 20 | `pzn_plus_description/urdf/pzn_plus.gazebo.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 20 | `pzv_64_description/urdf/pzv_64.gazebo.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
 
 </details>
 
@@ -1225,9 +1213,9 @@ From: awesome-robot-descriptions. Commit `ddd2fffd9de4`. Also 5 SDF file(s), not
 
 </details>
 
-<details><summary><b>RobotLocomotion/drake</b>: best 93, 54 robot(s), NOASSERTION, last commit 2026-11-18</summary>
+<details><summary><b>RobotLocomotion/drake</b>: best 93, 52 robot(s), NOASSERTION, last commit 2026-12-15</summary>
 
-From: robot_descriptions.py. Commit `407526d3e2bd`. Also 89 SDF file(s), not measured.
+From: robot_descriptions.py. Commit `732239e6cab3`. Also 89 SDF file(s), not measured.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -1244,8 +1232,6 @@ From: robot_descriptions.py. Commit `407526d3e2bd`. Also 89 SDF file(s), not mea
 | 85 | `examples/kuka_iiwa_arm/models/objects/simple_cuboid.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `examples/kuka_iiwa_arm/models/objects/simple_cylinder.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `examples/kuka_iiwa_arm/models/objects/yellow_post.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `examples/multibody/strandbeest/model/StrandbeestBushings.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
-| 85 | `examples/multibody/strandbeest/model/StrandbeestConstraints.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `examples/pendulum/Pendulum.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `examples/quadrotor/office.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `multibody/benchmarks/free_body/uniform_solid_cylinder.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
@@ -1271,7 +1257,9 @@ From: robot_descriptions.py. Commit `407526d3e2bd`. Also 89 SDF file(s), not mea
 | 60 | `bindings/pydrake/visualization/test/massless_robot.urdf` | urdf | 15 · 10 · 20 · 15 · 0 · 0 · 0 |  |
 | 60 | `multibody/benchmarks/acrobot/double_pendulum.urdf` | urdf | 15 · 10 · 20 · 15 · 0 · 0 · 0 |  |
 | 60 | `multibody/parsing/test/sdf_parser_test/imported_joint_frames.urdf` | urdf | 15 · 10 · 20 · 15 · 0 · 0 · 0 |  |
-| | and 14 more, in `audit.json` | | | |
+| 60 | `multibody/parsing/test/sdf_parser_test/joint_named_world.urdf` | urdf | 15 · 10 · 20 · 15 · 0 · 0 · 0 |  |
+| 60 | `multibody/parsing/test/sdf_parser_test/world_weld.urdf` | urdf | 15 · 10 · 20 · 15 · 0 · 0 · 0 |  |
+| | and 12 more, in `audit.json` | | | |
 
 </details>
 
@@ -1325,9 +1313,42 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `d3afe76132fc`. 
 
 </details>
 
-<details><summary><b>fiveages-sim/fa-s2-description</b>: best 92, 3 robot(s), no licence named, last commit 2026-11-12</summary>
+<details><summary><b>enactic/openarm_mujoco</b>: best 92, 24 robot(s), Apache-2.0, last commit 2026-12-08</summary>
 
-From: fiveages submodules. Commit `91ac627054d3`.
+From: robot_descriptions.py. Commit `e7deadedb4ef`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 92 | `v2/cell/assembly.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 12.1 · 9.5 |  |
+| 91 | `v2/bimanual/assembly.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 11.5 · 9.8 |  |
+| 87 | `v1/components/single_arm.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 9.5 · 7.9 |  |
+| 85 | `v2/cell/task_scenes/articulated_cell_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `v2/cell/task_scenes/demo.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `v2/cell/task_scenes/move_puck_cell_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `v2/cell/task_scenes/peg_socket_cell_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `v2/cell/task_scenes/tool_cell_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `v2/cell/task_scenes/valve_cell_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `v2/pedestal/task_scenes/articulated_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `v2/pedestal/task_scenes/balance_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `v2/pedestal/task_scenes/catch_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `v2/pedestal/task_scenes/move_puck_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `v2/pedestal/task_scenes/peg_socket_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `v2/pedestal/task_scenes/throw_multi_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `v2/pedestal/task_scenes/throw_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `v2/pedestal/task_scenes/tool_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `v2/pedestal/task_scenes/valve_scene.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 83 | `v0.3/openarm.mjcf.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 2.6 · 10 |  |
+| 83 | `v1/pedestal/assembly.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 8.8 · 4.4 |  |
+| 82 | `v0.3/openarm_bimanual.mjcf.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 2.5 · 10 |  |
+| 79 | `v2/pedestal/assembly.xml` | mjcf | 15 · 10 · 20 · 15 · 0 · 9.2 · 10 |  |
+| 78 | `v2/cell/task_scenes/bottle_cell_scene.xml` | mjcf | 15 · 10 · 20 · 7.5 · 10 · 5 · 10 |  |
+| 78 | `v2/pedestal/task_scenes/bottle_scene.xml` | mjcf | 15 · 10 · 20 · 7.5 · 10 · 5 · 10 |  |
+
+</details>
+
+<details><summary><b>fiveages-sim/fa-s2-description</b>: best 92, 3 robot(s), no licence named, last commit 2026-12-15</summary>
+
+From: fiveages submodules. Commit `dd7b75b93a42`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -1337,9 +1358,9 @@ From: fiveages submodules. Commit `91ac627054d3`.
 
 </details>
 
-<details><summary><b>fiveages-sim/fa-w1-description</b>: best 92, 4 robot(s), no licence named, last commit 2026-10-10</summary>
+<details><summary><b>fiveages-sim/fa-w1-description</b>: best 92, 4 robot(s), no licence named, last commit 2026-12-04</summary>
 
-From: fiveages submodules. Commit `b0f8b6f649d0`.
+From: fiveages submodules. Commit `445a61be9ff9`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -1350,9 +1371,9 @@ From: fiveages submodules. Commit `b0f8b6f649d0`.
 
 </details>
 
-<details><summary><b>fiveages-sim/fa-w2-components</b>: best 92, 1 robot(s), no licence named, last commit 2026-10-21</summary>
+<details><summary><b>fiveages-sim/fa-w2-components</b>: best 92, 1 robot(s), no licence named, last commit 2026-12-11</summary>
 
-From: fiveages submodules. Commit `78c595884616`.
+From: fiveages submodules. Commit `bc4754594a8c`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -1360,9 +1381,9 @@ From: fiveages submodules. Commit `78c595884616`.
 
 </details>
 
-<details><summary><b>fiveages-sim/fa-w2-description</b>: best 92, 3 robot(s), no licence named, last commit 2026-11-12</summary>
+<details><summary><b>fiveages-sim/fa-w2-description</b>: best 92, 3 robot(s), no licence named, last commit 2026-12-15</summary>
 
-From: fiveages submodules. Commit `812e1615b922`.
+From: fiveages submodules. Commit `d34b37242c4d`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -1372,22 +1393,9 @@ From: fiveages submodules. Commit `812e1615b922`.
 
 </details>
 
-<details><summary><b>fiveages-sim/robot-descriptions-ht</b>: best 92, 4 robot(s), no licence named, last commit 2026-11-16</summary>
+<details><summary><b>fiveages-sim/robot-descriptions-rokae</b>: best 92, 4 robot(s), no licence named, last commit 2026-12-15</summary>
 
-From: fiveages submodules. Commit `4b7810f95bb5`.
-
-| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
-|--:|---|---|---|---|
-| 92 | `panthera_ht_description/xacro/robot.xacro` | xacro | 7.5 · 10 · 20 · 15 · 10 · 20 · 9.9 |  |
-| 92 | `panthera_ht_description/xacro/ros2_control/robot.xacro` | xacro | 7.5 · 10 · 20 · 15 · 10 · 20 · 9.9 |  |
-| 91 | `openarm_ht_description/xacro/robot.xacro` | xacro | 7.5 · 10 · 20 · 15 · 10 · 20 · 8.5 |  |
-| 91 | `openarm_ht_description/xacro/ros2_control/robot.xacro` | xacro | 7.5 · 10 · 20 · 15 · 10 · 20 · 8.5 |  |
-
-</details>
-
-<details><summary><b>fiveages-sim/robot-descriptions-rokae</b>: best 92, 4 robot(s), no licence named, last commit 2026-11-19</summary>
-
-From: fiveages submodules. Commit `e5cca775371d`.
+From: fiveages submodules. Commit `ae67fcd8a12a`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -1398,9 +1406,9 @@ From: fiveages submodules. Commit `e5cca775371d`.
 
 </details>
 
-<details><summary><b>fiveages-sim/robot-descriptions-tianji</b>: best 92, 13 robot(s), no licence named, last commit 2026-11-16</summary>
+<details><summary><b>fiveages-sim/robot-descriptions-tianji</b>: best 92, 13 robot(s), no licence named, last commit 2026-12-15</summary>
 
-From: fiveages submodules. Commit `9bca827ae4c6`.
+From: fiveages submodules. Commit `8e55b183c41e`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -1420,9 +1428,9 @@ From: fiveages submodules. Commit `9bca827ae4c6`.
 
 </details>
 
-<details><summary><b>google-deepmind/mujoco_menagerie</b>: best 92, 131 robot(s), NOASSERTION, last commit 2026-11-10</summary>
+<details><summary><b>google-deepmind/mujoco_menagerie</b>: best 92, 132 robot(s), NOASSERTION, last commit 2026-12-13</summary>
 
-From: awesome-robot-descriptions, robot_descriptions.py. Commit `370c43965323`.
+From: awesome-robot-descriptions, robot_descriptions.py. Commit `c78175e250ba`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -1466,7 +1474,7 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `370c43965323`.
 | 85 | `franka_fr3_duo/fr3_duo.xml` | mjcf | 7.5 · 10 · 20 · 15 · 10 · 16.5 · 6.2 |  |
 | 85 | `franka_fr3_duo/fr3_duo_with_spine.xml` | mjcf | 7.5 · 10 · 20 · 15 · 10 · 16.4 · 6.1 |  |
 | 85 | `hello_robot_stretch/scene.xml` | mjcf | 7.5 · 10 · 20 · 9.7 · 10 · 18.7 · 8.7 |  |
-| | and 91 more, in `audit.json` | | | |
+| | and 92 more, in `audit.json` | | | |
 
 </details>
 
@@ -1491,9 +1499,9 @@ From: robot_descriptions.py. Commit `5f5178e69c13`.
 
 </details>
 
-<details><summary><b>RobotLocomotion/models</b>: best 92, 44 robot(s), no licence named, last commit 2026-11-05</summary>
+<details><summary><b>RobotLocomotion/models</b>: best 92, 44 robot(s), no licence named, last commit 2026-12-08</summary>
 
-From: awesome-robot-descriptions, robot_descriptions.py. Commit `a7ba22fa4f54`. Also 45 SDF file(s), not measured.
+From: awesome-robot-descriptions, robot_descriptions.py. Commit `da07bdf71c42`. Also 45 SDF file(s), not measured.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -1704,6 +1712,41 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `6c4b0f375fe4`.
 
 </details>
 
+<details><summary><b>robot-descriptions/halodi-robot-models</b>: best 90, 26 robot(s), Apache-2.0, last commit 2022-05-18 **archived**</summary>
+
+From: awesome-robot-descriptions, robot_descriptions.py. Commit `5d1d5eb3c15c`. Also 8 SDF file(s), not measured.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 90 | `eve_r3_description/urdf.in/qbhand.left.in.urdf` | urdf | 15 · 0 · 20 · 15 · 10 · 20 · 10 |  |
+| 90 | `eve_r3_description/urdf.in/qbhand.right.in.urdf` | urdf | 15 · 0 · 20 · 15 · 10 · 20 · 10 |  |
+| 90 | `eve_r3_description/urdf.in/robotiq_hand-e.left.in.urdf` | urdf | 15 · 0 · 20 · 15 · 10 · 20 · 10 |  |
+| 90 | `eve_r3_description/urdf.in/robotiq_hand-e.right.in.urdf` | urdf | 15 · 0 · 20 · 15 · 10 · 20 · 10 |  |
+| 90 | `halodi-robot-models-unity-support/Packages/halodi-robot-models/Runtime/Halodi/Models/robotiq_hand-e.urdf` | urdf | 15 · 0 · 20 · 15 · 10 · 20 · 10 |  |
+| 90 | `halodi-robot-models-unity-support/Packages/halodi-robot-models/Runtime/Halodi/Models/robotiq_hand-e/robotiq_hand-e.urdf` | urdf | 15 · 0 · 20 · 15 · 10 · 20 · 10 |  |
+| 90 | `robotiq_hand-e/robotiq_hand-e.urdf` | urdf | 15 · 0 · 20 · 15 · 10 · 20 · 10 |  |
+| 85 | `eve_r3_description/urdf.in/robotiq_2f_85.left.in.urdf` | urdf | 15 · 0 · 20 · 15 · 8.2 · 16.4 · 10 |  |
+| 85 | `eve_r3_description/urdf.in/robotiq_2f_85.right.in.urdf` | urdf | 15 · 0 · 20 · 15 · 8.2 · 16.4 · 10 |  |
+| 85 | `halodi-robot-models-unity-support/Packages/halodi-robot-models/Runtime/Halodi/Models/robotiq_2f_85.urdf` | urdf | 15 · 0 · 20 · 15 · 8.2 · 16.4 · 10 |  |
+| 85 | `halodi-robot-models-unity-support/Packages/halodi-robot-models/Runtime/Halodi/Models/robotiq_2f_85_gripper_visualization/robotiq_2f_85.urdf` | urdf | 15 · 0 · 20 · 15 · 8.2 · 16.4 · 10 |  |
+| 85 | `robotiq_2f_85_gripper_visualization/robotiq_2f_85.urdf` | urdf | 15 · 0 · 20 · 15 · 8.2 · 16.4 · 10 |  |
+| 84 | `eve_r3_description/urdf/eve_r3_robotiq_hand-e.urdf` | urdf | 15 · 0 · 20 · 8.7 · 10 · 20 · 10 |  |
+| 84 | `halodi-robot-models-unity-support/Packages/halodi-robot-models/Runtime/Halodi/Models/eve_r3_robotiq_hand-e.urdf` | urdf | 15 · 0 · 20 · 8.7 · 10 · 20 · 10 |  |
+| 83 | `eve_r3_description/urdf/eve_r3_robotiq_2f_85.urdf` | urdf | 15 · 0 · 20 · 10.2 · 9.1 · 18.3 · 10 |  |
+| 83 | `halodi-robot-models-unity-support/Packages/halodi-robot-models/Runtime/Halodi/Models/eve_r3_robotiq_2f_85.urdf` | urdf | 15 · 0 · 20 · 10.2 · 9.1 · 18.3 · 10 |  |
+| 82 | `eve_r3_description/urdf.in/eve_r3_head.in.urdf` | urdf | 15 · 0 · 20 · 7.5 · 10 · 20 · 10 |  |
+| 82 | `eve_r3_description/urdf.in/eve_r3_left_arm.in.urdf` | urdf | 15 · 0 · 20 · 7.5 · 10 · 20 · 10 |  |
+| 82 | `eve_r3_description/urdf.in/eve_r3_leg.in.urdf` | urdf | 15 · 0 · 20 · 7.5 · 10 · 20 · 10 |  |
+| 82 | `eve_r3_description/urdf.in/eve_r3_right_arm.in.urdf` | urdf | 15 · 0 · 20 · 7.5 · 10 · 20 · 10 |  |
+| 82 | `eve_r3_description/urdf.in/eve_r3_upper_body.in.urdf` | urdf | 15 · 0 · 20 · 7.5 · 10 · 20 · 10 |  |
+| 82 | `eve_r3_description/urdf/eve_r3.urdf` | urdf | 15 · 0 · 20 · 7.5 · 10 · 20 · 10 |  |
+| 82 | `eve_r3_description/urdf/eve_r3_upper_body.urdf` | urdf | 15 · 0 · 20 · 7.5 · 10 · 20 · 10 |  |
+| 82 | `halodi-robot-models-unity-support/Packages/halodi-robot-models/Runtime/Halodi/Models/eve_r3.urdf` | urdf | 15 · 0 · 20 · 7.5 · 10 · 20 · 10 |  |
+| 82 | `halodi-robot-models-unity-support/Packages/halodi-robot-models/Runtime/Halodi/Models/eve_r3_upper_body.urdf` | urdf | 15 · 0 · 20 · 7.5 · 10 · 20 · 10 |  |
+| 79 | `robotiq_2f_85_gripper_visualization/urdf/robotiq_arg2f_85_model.xacro` | xacro | 15 · 0 · 20 · 15 · 0.9 · 18.2 · 10 |  |
+
+</details>
+
 <details><summary><b>robot-descriptions/jvrc_description</b>: best 90, 1 robot(s), BSD-2-Clause, last commit 2025-01-09 **archived**</summary>
 
 From: awesome-robot-descriptions. Commit `704b766e0e62`.
@@ -1722,6 +1765,18 @@ From: awesome-robot-descriptions. Commit `df3ce76f7009`.
 |--:|---|---|---|---|
 | 90 | `crazyflie_description/urdf/crazyflie.urdf.xacro` | xacro | 15 · 0 · 20 · 15 · 10 · 20 · 10 |  |
 | 90 | `crazyflie_description/urdf/crazyflie2.urdf.xacro` | xacro | 15 · 0 · 20 · 15 · 10 · 20 · 10 |  |
+
+</details>
+
+<details><summary><b>fiveages-sim/fa-w2r-description</b>: best 89, 3 robot(s), no licence named, last commit 2026-12-15</summary>
+
+From: fiveages submodules. Commit `a046e173a646`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 89 | `xacro/component.xacro` | xacro | 7.5 · 10 · 20 · 15 · 8.8 · 20 · 7.7 |  |
+| 80 | `xacro/robot.xacro` | xacro | 7.5 · 10 · 20 · 15 · 6.2 · 20 · 0.9 |  |
+| 80 | `xacro/ros2_control/robot.xacro` | xacro | 7.5 · 10 · 20 · 15 · 6.2 · 20 · 0.9 |  |
 
 </details>
 
@@ -1886,9 +1941,9 @@ From: awesome-robot-descriptions. Commit `1a3c8590189d`.
 
 </details>
 
-<details><summary><b>i2rt-robotics/i2rt</b>: best 85, 30 robot(s), MIT, last commit 2026-11-16</summary>
+<details><summary><b>i2rt-robotics/i2rt</b>: best 85, 35 robot(s), MIT, last commit 2026-11-26</summary>
 
-From: robot_descriptions.py. Commit `234d895b3e54`.
+From: robot_descriptions.py. Commit `efd1e43186ab`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -1904,23 +1959,28 @@ From: robot_descriptions.py. Commit `234d895b3e54`.
 | 85 | `i2rt/robot_models/arm/yam_pro/v1/yam_pro.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `i2rt/robot_models/arm/yam_ultra/v2/yam_ultra.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `i2rt/robot_models/arm/yam_ultra/v2/yam_ultra.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `i2rt/robot_models/gripper/crank_4310/crank_4310.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `i2rt/robot_models/gripper/crank_4310/crank_4310.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `i2rt/robot_models/gripper/flexible_4310/flexible_4310.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `i2rt/robot_models/gripper/flexible_4310/flexible_4310.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `i2rt/robot_models/gripper/linear_3507/linear_3507.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `i2rt/robot_models/gripper/linear_3507/linear_3507.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `i2rt/robot_models/gripper/linear_4310/linear_4310.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `i2rt/robot_models/gripper/linear_4310/linear_4310.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `i2rt/robot_models/gripper/yam_teaching_handle/v1/yam_teaching_handle.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `i2rt/robot_models/gripper/yam_teaching_handle/v1/yam_teaching_handle.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `i2rt/robot_models/gripper/yam_teaching_handle/v2/yam_teaching_handle.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `i2rt/robot_models/gripper/yam_teaching_handle/v2/yam_teaching_handle.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `i2rt/robot_models/linearbot/linearbot.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `i2rt/robot_models/station/yam_station_crank_4310_d405/yam_station_crank_4310_d405.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 9.8 |  |
-| 85 | `i2rt/robot_models/station/yam_station_crank_4310_d405/yam_station_crank_4310_d405.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 9.8 |  |
+| 85 | `i2rt/robot_models/yumi/yumi.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 9.8 |  |
 | 84 | `i2rt/robot_models/arm/yam_ultra/v1/yam_ultra.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 9.2 |  |
 | 84 | `i2rt/robot_models/station/yam_station_linear_4310_d405/yam_station_linear_4310_d405.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 9.3 |  |
-| 84 | `i2rt/robot_models/station/yam_station_linear_4310_d405/yam_station_linear_4310_d405.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 9.3 |  |
-| 84 | `i2rt/robot_models/station/yambox_linear_4310_d405_decxin/yambox_linear_4310_d405_decxin.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 9.2 |  |
-| 84 | `i2rt/robot_models/station/yambox_linear_4310_d405_decxin/yambox_linear_4310_d405_decxin.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 9.2 |  |
+| 84 | `i2rt/robot_models/station/yambox_linear_4310_d405_mf118/yambox_linear_4310_d405_mf118.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 9.2 |  |
 | 82 | `i2rt/robot_models/arm/yam_ultra/v1/yam_ultra.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 7.5 |  |
+| 75 | `i2rt/robot_models/yumi/yumi.urdf` | urdf | 15 · 10 · 20 · 15 · 0 · 5 · 9.8 |  |
 | 72 | `i2rt/robot_models/linearbot/linearbot.xml` | mjcf | 15 · 10 · 20 · 1.7 · 10 · 5 · 10 |  |
+| 60 | `i2rt/robot_models/gripper/no_gripper/no_gripper.urdf` | urdf | 15 · 10 · 20 · 15 · 0 · 0 · 0 |  |
 | 60 | `i2rt/robot_models/gripper/no_gripper/no_gripper.xml` | mjcf | 15 · 10 · 20 · 15 · 0 · 0 · 0 |  |
 
 </details>
@@ -2031,39 +2091,19 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `42b4e72ffc37`. 
 
 </details>
 
-<details><summary><b>roboninecom/SO-ARM102</b>: best 85, 3 robot(s), CC-BY-4.0, last commit 2026-11-19</summary>
+<details><summary><b>roboninecom/SO-ARM102</b>: best 85, 7 robot(s), CC-BY-4.0, last commit 2026-12-15</summary>
 
-From: awesome-robot-descriptions, robot_descriptions.py. Commit `c35b70c372a3`.
+From: awesome-robot-descriptions, robot_descriptions.py. Commit `ca29fb446ec1`. Also 1 SDF file(s), not measured.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
+| 85 | `simulation/mjcf/so_arm_102.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `simulation/urdf/so_arm_102.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `simulation/urdf/so_arm_102.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 25 | `simulation/ros2/so_arm_102_gazebo/config/gazebo.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: No such file or directory: simulation/ros2/so_arm_102_description/urdf/so_arm_102.xacro &#91;Errno 2&#93; No such file or directory: 'simulation/ros2/so_arm_102_description/urd |
+| 25 | `simulation/ros2/so_arm_102_hardware/config/follower.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: No such file or directory: simulation/ros2/so_arm_102_description/urdf/so_arm_102.xacro &#91;Errno 2&#93; No such file or directory: 'simulation/ros2/so_arm_102_description/urd |
+| 25 | `simulation/ros2/so_arm_102_moveit_config/config/mock.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: No such file or directory: simulation/ros2/so_arm_102_description/urdf/so_arm_102.xacro &#91;Errno 2&#93; No such file or directory: 'simulation/ros2/so_arm_102_description/urd |
 | 25 | `simulation/urdf/materials.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-
-</details>
-
-<details><summary><b>robot-descriptions/halodi-robot-models</b>: best 85, 15 robot(s), Apache-2.0, last commit 2022-05-18 **archived**</summary>
-
-From: awesome-robot-descriptions, robot_descriptions.py. Commit `5d1d5eb3c15c`. Also 4 SDF file(s), not measured.
-
-| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
-|--:|---|---|---|---|
-| 85 | `eve_r3_description/urdf.in/robotiq_2f_85.left.in.urdf` | urdf | 15 · 0 · 20 · 15 · 8.2 · 16.4 · 10 |  |
-| 85 | `eve_r3_description/urdf.in/robotiq_2f_85.right.in.urdf` | urdf | 15 · 0 · 20 · 15 · 8.2 · 16.4 · 10 |  |
-| 83 | `eve_r3_description/urdf/eve_r3_robotiq_2f_85.urdf` | urdf | 15 · 0 · 20 · 10.2 · 9.1 · 18.3 · 10 |  |
-| 82 | `eve_r3_description/urdf.in/eve_r3_head.in.urdf` | urdf | 15 · 0 · 20 · 7.5 · 10 · 20 · 10 |  |
-| 82 | `eve_r3_description/urdf.in/eve_r3_left_arm.in.urdf` | urdf | 15 · 0 · 20 · 7.5 · 10 · 20 · 10 |  |
-| 82 | `eve_r3_description/urdf.in/eve_r3_leg.in.urdf` | urdf | 15 · 0 · 20 · 7.5 · 10 · 20 · 10 |  |
-| 82 | `eve_r3_description/urdf.in/eve_r3_right_arm.in.urdf` | urdf | 15 · 0 · 20 · 7.5 · 10 · 20 · 10 |  |
-| 82 | `eve_r3_description/urdf.in/eve_r3_upper_body.in.urdf` | urdf | 15 · 0 · 20 · 7.5 · 10 · 20 · 10 |  |
-| 15 | `eve_r3_description/urdf.in/qbhand.left.in.urdf` | urdf | 15 · 0 · 0 · 0 · 0 · 0 · 0 | 7 visual mesh file(s) missing |
-| 15 | `eve_r3_description/urdf.in/qbhand.right.in.urdf` | urdf | 15 · 0 · 0 · 0 · 0 · 0 · 0 | 7 visual mesh file(s) missing |
-| 15 | `eve_r3_description/urdf.in/robotiq_hand-e.left.in.urdf` | urdf | 15 · 0 · 0 · 0 · 0 · 0 · 0 | 4 visual mesh file(s) missing |
-| 15 | `eve_r3_description/urdf.in/robotiq_hand-e.right.in.urdf` | urdf | 15 · 0 · 0 · 0 · 0 · 0 · 0 | 4 visual mesh file(s) missing |
-| 15 | `eve_r3_description/urdf/eve_r3.urdf` | urdf | 15 · 0 · 0 · 0 · 0 · 0 · 0 | 9 visual mesh file(s) missing |
-| 15 | `eve_r3_description/urdf/eve_r3_robotiq_hand-e.urdf` | urdf | 15 · 0 · 0 · 0 · 0 · 0 · 0 | 4 visual mesh file(s) missing |
-| 15 | `eve_r3_description/urdf/eve_r3_upper_body.urdf` | urdf | 15 · 0 · 0 · 0 · 0 · 0 · 0 | 9 visual mesh file(s) missing |
 
 </details>
 
@@ -2117,9 +2157,9 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `6258f95d23d8`.
 
 </details>
 
-<details><summary><b>limxdynamics/humanoid-description</b>: best 84, 8 robot(s), Apache-2.0, last commit 2026-11-05</summary>
+<details><summary><b>limxdynamics/humanoid-description</b>: best 84, 8 robot(s), Apache-2.0, last commit 2026-11-26</summary>
 
-From: awesome-robot-descriptions, robot_descriptions.py. Commit `4c0a3c71200b`.
+From: awesome-robot-descriptions, robot_descriptions.py. Commit `cfbacf6a8bf0`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -2134,9 +2174,9 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `4c0a3c71200b`.
 
 </details>
 
-<details><summary><b>limxdynamics/tron1-robot-description</b>: best 84, 52 robot(s), Apache-2.0, last commit 2026-11-05</summary>
+<details><summary><b>limxdynamics/tron1-robot-description</b>: best 84, 52 robot(s), Apache-2.0, last commit 2026-12-11</summary>
 
-From: awesome-robot-descriptions, robot_descriptions.py. Commit `ac417d44656d`.
+From: awesome-robot-descriptions, robot_descriptions.py. Commit `106a2c6b9549`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -2199,9 +2239,9 @@ From: awesome-robot-descriptions. Commit `9a8e4fbcf665`.
 
 </details>
 
-<details><summary><b>limxdynamics/tron2-robot-description</b>: best 83, 73 robot(s), Apache-2.0, last commit 2026-11-13</summary>
+<details><summary><b>limxdynamics/tron2-robot-description</b>: best 83, 82 robot(s), Apache-2.0, last commit 2026-12-14</summary>
 
-From: awesome-robot-descriptions, robot_descriptions.py. Commit `d81d2a83a3c7`.
+From: awesome-robot-descriptions, robot_descriptions.py. Commit `6c01fc07eb0d`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -2212,27 +2252,28 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `d81d2a83a3c7`.
 | 82 | `tron2b/WF_TRON2B/urdf/robot.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 7.1 |  |
 | 81 | `tron2a/SFYG_TRON2A/urdf/robot.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 4.6 · 6.5 |  |
 | 81 | `tron2a/WFYG_TRON2A/urdf/robot.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 4.6 · 6.6 |  |
-| 81 | `tron2b/DA_TRON2B/urdf/robot.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 6 |  |
+| 81 | `tron2b/DACH_TRON2B/urdf/robot.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 5.8 |  |
+| 81 | `tron2b/DACH_TRON2B/urdf/robot_grasper.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 5.8 |  |
+| 81 | `tron2b/DA_TRON2B/urdf/robot.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 6.4 |  |
 | 81 | `tron2b/SFYG_TRON2B/urdf/robot.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 6.2 |  |
 | 80 | `tron2a/SF_TRON2A/xml/robot.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 5.5 |  |
-| 80 | `tron2b/DACH_TRON2B/urdf/robot.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 5.4 |  |
-| 80 | `tron2b/DACH_TRON2B/urdf/robot_grasper.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 5.4 |  |
-| 80 | `tron2b/DACH_TRON2B/urdf/robot_zeromass_graser.urdf` | urdf | 15 · 10 · 20 · 15 · 9.2 · 5 · 5.4 |  |
+| 80 | `tron2b/DACH_TRON2B/urdf/robot_zeromass_graser.urdf` | urdf | 15 · 10 · 20 · 15 · 9.2 · 5 · 5.8 |  |
 | 80 | `tron2b/SF_TRON2B/xml/robot.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 5.1 |  |
 | 80 | `tron2b/WFYG_TRON2B/urdf/robot.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 5.5 |  |
 | 79 | `tron2a/DA_TRON2A/xml/robot.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 4.1 |  |
 | 79 | `tron2a/WF_TRON2A/xml/robot.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 4.4 |  |
+| 79 | `tron2b/DAM_TRON2B/urdf/robot.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 3.6 |  |
 | 79 | `tron2b/WF_TRON2B/xml/robot.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 4.3 |  |
 | 78 | `tron2a/SF_TRON2A/urdf/robot_rl.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 0 · 8.1 |  |
 | 78 | `tron2a/WFYG_TRON2A/xml/robot.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 2.5 |  |
-| 78 | `tron2b/DASF_TRON2B/urdf/robot.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 2.6 |  |
-| 78 | `tron2b/DASF_TRON2B/urdf/robot_zeromass_graser.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 2.6 |  |
+| 78 | `tron2b/DASF_TRON2B/urdf/robot.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 3 |  |
+| 78 | `tron2b/DASF_TRON2B/urdf/robot_zeromass_graser.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 3 |  |
 | 78 | `tron2b/SF_TRON2B/urdf/robot_rl.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 0 · 7.8 |  |
 | 77 | `tron2a/DA_TRON2A/urdf/robot_rl.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 0 · 7.4 |  |
 | 77 | `tron2a/SFYG_TRON2A/xml/robot.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 2.2 |  |
 | 77 | `tron2a/WFYG_TRON2A/urdf/robot_rl.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 0 · 6.6 |  |
 | 77 | `tron2a/WF_TRON2A/urdf/robot_rl.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 0 · 7.1 |  |
-| 77 | `tron2b/DA_TRON2B/xml/robot.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 1.6 |  |
+| 77 | `tron2b/DA_TRON2B/xml/robot.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 2.4 |  |
 | 77 | `tron2b/SFYG_TRON2B/xml/robot.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 1.8 |  |
 | 77 | `tron2b/WF_TRON2B/urdf/robot_rl.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 0 · 7.1 |  |
 | 76 | `tron2a/DACH_TRON2A/urdf/robot.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 0 · 5.5 |  |
@@ -2240,12 +2281,11 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `d81d2a83a3c7`.
 | 76 | `tron2a/DACH_TRON2A/xml/robot.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 0.7 |  |
 | 76 | `tron2a/DACH_TRON2A/xml/robot_grasper.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 0.7 |  |
 | 76 | `tron2a/SFYG_TRON2A/urdf/robot_rl.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 0 · 6.5 |  |
-| 76 | `tron2b/DACH_TRON2B/xml/robot_grasper.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 0.5 |  |
-| 76 | `tron2b/DA_TRON2B/urdf/robot_rl.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 0 · 6 |  |
-| 76 | `tron2b/SFYG_TRON2B/urdf/robot_rl.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 0 · 6.2 |  |
-| 76 | `tron2b/WFYG_TRON2B/urdf/robot_rl.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 0 · 5.5 |  |
-| 76 | `tron2b/WFYG_TRON2B/xml/robot.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 0.9 |  |
-| | and 33 more, in `audit.json` | | | |
+| 76 | `tron2b/DACH_TRON2B/urdf/robot_rl.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 0 · 5.8 |  |
+| 76 | `tron2b/DACH_TRON2B/xml/robot.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 1.3 |  |
+| 76 | `tron2b/DACH_TRON2B/xml/robot_grasper.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 1.3 |  |
+| 76 | `tron2b/DA_TRON2B/urdf/robot_rl.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 0 · 6.4 |  |
+| | and 42 more, in `audit.json` | | | |
 
 </details>
 
@@ -2483,20 +2523,6 @@ From: awesome-robot-descriptions. Commit `0602b0c1e6a6`.
 
 </details>
 
-<details><summary><b>upkie/upkie_description</b>: best 80, 5 robot(s), Apache-2.0, last commit 2025-11-25</summary>
-
-From: awesome-robot-descriptions, robot_descriptions.py. Commit `94735fbe6137`.
-
-| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
-|--:|---|---|---|---|
-| 80 | `urdf/upkie.urdf` | urdf | 15 · 10 · 20 · 12.5 · 10 · 4 · 8.2 |  |
-| 80 | `urdf/upkie_camera.urdf` | urdf | 15 · 10 · 20 · 12.5 · 10 · 4 · 8.1 |  |
-| 25 | `xacro/upkie.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: No such file or directory: .\.\xacro/utils/box_inertia.xacro &#91;Errno 2&#93; No such file or directory: '.\\.\\xacro/utils/box_inertia.xacro' |
-| 25 | `xacro/upkie_camera.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: No such file or directory: .\.\xacro/utils/box_inertia.xacro &#91;Errno 2&#93; No such file or directory: '.\\.\\xacro/utils/box_inertia.xacro' |
-| 25 | `xacro/utils/materials.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-
-</details>
-
 <details><summary><b>fiveages-sim/robot_descriptions/manipulator/lerobot/so_arm_description</b>: best 79, 3 robot(s), Apache-2.0, last commit 2026-09-08</summary>
 
 From: fiveages robots. Commit `bd491829961a`.
@@ -2569,9 +2595,9 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `7bb2f23485a7`.
 
 </details>
 
-<details><summary><b>userguide-galaxea/robot_descriptions</b>: best 78, 13 robot(s), no licence named, last commit 2026-11-12</summary>
+<details><summary><b>userguide-galaxea/robot_descriptions</b>: best 78, 14 robot(s), no licence named, last commit 2026-11-26</summary>
 
-From: awesome-robot-descriptions. Commit `72008ea950a4`.
+From: awesome-robot-descriptions. Commit `a19269bcff8c`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -2579,8 +2605,9 @@ From: awesome-robot-descriptions. Commit `72008ea950a4`.
 | 78 | `a1y_description/urdf/a1y.urdf` | urdf | 7.5 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 78 | `a1z_description/a1z_flange_description/urdf/A1Z_Flange.urdf` | urdf | 7.5 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 77 | `a1z_description/a1z_g1z_description/urdf/A1Z_G1Z.urdf` | urdf | 7.5 · 10 · 20 · 15 · 10 · 5 · 9.8 |  |
-| 76 | `lemo_description/urdf/LEMO.urdf` | urdf | 7.5 · 10 · 20 · 15 · 10 · 5 · 8 |  |
+| 76 | `a1z_description/a1z_g1z_camera_description/urdf/A1Z_G1Z_CAMERA.urdf` | urdf | 7.5 · 10 · 20 · 15 · 9 · 5 · 9.6 |  |
 | 75 | `r1_description/urdf/r1_v2_1_0.urdf` | urdf | 7.5 · 10 · 20 · 15 · 10 · 5 · 7.4 |  |
+| 74 | `lemo_description/urdf/LEMO.urdf` | urdf | 7.5 · 10 · 20 · 15 · 9.1 · 5 · 7.6 |  |
 | 71 | `r1pro_description/r1pro_g1z_2026_description/urdf/r1pro_2026.urdf` | urdf | 7.5 · 10 · 20 · 12.7 · 10 · 5 · 5.6 |  |
 | 18 | `a1_description/urdf/A1_URDF_0607_0028.urdf` | urdf | 7.5 · 10 · 0 · 0 · 0 · 0 · 0 | 9 visual mesh file(s) missing |
 | 18 | `a1x_description/meshes/mmp_revB_invconfig_upright_a1x.urdf` | urdf | 7.5 · 10 · 0 · 0 · 0 · 0 · 0 | 30 visual mesh file(s) missing |
@@ -2602,9 +2629,9 @@ From: fiveages robots. Commit `bd491829961a`.
 
 </details>
 
-<details><summary><b>limxdynamics/luna-description</b>: best 76, 3 robot(s), Apache-2.0, last commit 2026-11-05</summary>
+<details><summary><b>limxdynamics/luna-description</b>: best 76, 3 robot(s), Apache-2.0, last commit 2026-11-26</summary>
 
-From: robot_descriptions.py. Commit `e5132226c9d6`.
+From: robot_descriptions.py. Commit `e49a9a800409`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -2691,6 +2718,20 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `dc636c94d307`.
 | 15 | `urdf/crane/crane.urdf.xacro` | xacro | 15 · 0 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
 | 15 | `urdf/materials.urdf.xacro` | xacro | 15 · 0 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
 | 15 | `urdf/talos_full_common.urdf.xacro` | xacro | 15 · 0 · 0 · 0 · 0 · 0 · 0 | XacroException: No such file or directory: urdf/arm/arm.urdf.xacro &#91;Errno 2&#93; No such file or directory: 'urdf/arm/arm.urdf.xacro' |
+
+</details>
+
+<details><summary><b>upkie/upkie_description</b>: best 75, 5 robot(s), Apache-2.0, last commit 2025-11-25</summary>
+
+From: awesome-robot-descriptions, robot_descriptions.py. Commit `94735fbe6137`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 75 | `urdf/upkie.urdf` | urdf | 15 · 5 · 20 · 12.5 · 10 · 4 · 8.2 |  |
+| 75 | `urdf/upkie_camera.urdf` | urdf | 15 · 5 · 20 · 12.5 · 10 · 4 · 8.1 |  |
+| 20 | `xacro/upkie.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | XacroException: No such file or directory: .\.\xacro/utils/box_inertia.xacro &#91;Errno 2&#93; No such file or directory: '.\\.\\xacro/utils/box_inertia.xacro' |
+| 20 | `xacro/upkie_camera.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | XacroException: No such file or directory: .\.\xacro/utils/box_inertia.xacro &#91;Errno 2&#93; No such file or directory: '.\\.\\xacro/utils/box_inertia.xacro' |
+| 20 | `xacro/utils/materials.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
 
 </details>
 
@@ -2867,9 +2908,9 @@ From: awesome-robot-descriptions. Commit `6998d896ba8b`.
 
 </details>
 
-<details><summary><b>Gepetto/example-robot-data</b>: best 70, 69 robot(s), BSD-2-Clause, last commit 2026-11-05</summary>
+<details><summary><b>Gepetto/example-robot-data</b>: best 70, 69 robot(s), BSD-2-Clause, last commit 2026-12-01</summary>
 
-From: awesome-robot-descriptions, robot_descriptions.py. Commit `78b6101a6387`. Also 5 SDF file(s), not measured.
+From: awesome-robot-descriptions, robot_descriptions.py. Commit `8f5f4206ef32`. Also 5 SDF file(s), not measured.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -3112,9 +3153,9 @@ From: fiveages robots. Commit `bd491829961a`.
 
 </details>
 
-<details><summary><b>flexivrobotics/flexiv_description</b>: best 25, 1 robot(s), Apache-2.0, last commit 2026-11-16</summary>
+<details><summary><b>flexivrobotics/flexiv_description</b>: best 25, 1 robot(s), Apache-2.0, last commit 2026-12-04</summary>
 
-From: awesome-robot-descriptions, robot_descriptions.py. Commit `2fc4f62329fa`.
+From: awesome-robot-descriptions, robot_descriptions.py. Commit `4345ffdffafd`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -3132,9 +3173,9 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `3377978fefa3`.
 
 </details>
 
-<details><summary><b>pal-robotics/pal_urdf_utils</b>: best 25, 1 robot(s), Apache-2.0, last commit 2026-10-06</summary>
+<details><summary><b>pal-robotics/pal_urdf_utils</b>: best 25, 1 robot(s), Apache-2.0, last commit 2026-11-23</summary>
 
-From: robot_descriptions.py. Commit `e8600a339a3a`.
+From: robot_descriptions.py. Commit `f5871001173e`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -3249,9 +3290,9 @@ From: awesome-robot-descriptions. Commit `cc1a4eb9b279`.
 
 </details>
 
-<details><summary><b>hello-robot/stretch4_urdf</b>: best 18, 8 robot(s), NOASSERTION, last commit 2026-11-06</summary>
+<details><summary><b>hello-robot/stretch4_urdf</b>: best 18, 8 robot(s), NOASSERTION, last commit 2026-12-07</summary>
 
-From: robot_descriptions.py. Commit `46aaace1c235`.
+From: robot_descriptions.py. Commit `80a5380ecc67`.
 
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
@@ -3263,6 +3304,16 @@ From: robot_descriptions.py. Commit `46aaace1c235`.
 | 18 | `stretch4_urdf/SE4_tools/eoa_wrist_dw4_tool_sg4/eoa_wrist_dw4_tool_sg4.urdf` | urdf | 7.5 · 10 · 0 · 0 · 0 · 0 · 0 | 7 visual mesh file(s) missing |
 | 18 | `stretch4_urdf/SE4_tools/eoa_wrist_dw4_tool_sg4_v2/eoa_wrist_dw4_tool_sg4.urdf` | urdf | 7.5 · 10 · 0 · 0 · 0 · 0 · 0 | 7 visual mesh file(s) missing |
 | 18 | `stretch4_urdf/SE4_tools/eoa_wrist_dw4_tool_tablet/eoa_wrist_dw4_tool_tablet.urdf` | urdf | 7.5 · 10 · 0 · 0 · 0 · 0 · 0 | 1 visual mesh file(s) missing |
+
+</details>
+
+<details><summary><b>poppy-project/poppy-humanoid</b>: best 18, 1 robot(s), no licence named, last commit 2026-12-03</summary>
+
+From: robot_descriptions.py. Commit `7e2d9c73c51d`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 18 | `hardware/URDF/robots/Poppy_Humanoid.URDF` | urdf | 7.5 · 10 · 0 · 0 · 0 · 0 · 0 | 26 visual mesh file(s) missing |
 
 </details>
 
@@ -3381,7 +3432,6 @@ Cloned, but holding no URDF, robot xacro or MJCF robot (SDF, meshes only, or ano
 
 - [fiveages-sim/robot_descriptions/manipulator/hightorque/panthera_ht_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/manipulator/hightorque/panthera_ht_description)
 - [gbionics/awesome-urdf](https://github.com/gbionics/awesome-urdf)
-- [jhu-lcsr-attic/bhand_model](https://github.com/jhu-lcsr-attic/bhand_model)
 - [ros-naoqi/nao_meshes](https://github.com/ros-naoqi/nao_meshes)
 - [start-jsk/rtmros_choreonoid](https://github.com/start-jsk/rtmros_choreonoid)
 - [stephane-caron/awesome-open-source-robots](https://github.com/stephane-caron/awesome-open-source-robots)
@@ -3389,7 +3439,6 @@ Cloned, but holding no URDF, robot xacro or MJCF robot (SDF, meshes only, or ano
 
 ## Could not be audited
 
-- [fiveages-sim/agibot-g2-description](https://github.com/fiveages-sim/agibot-g2-description): GitHub: GET repos/fiveages-sim/agibot-g2-description: not found
-- [fiveages-sim/fa-w2r-description](https://github.com/fiveages-sim/fa-w2r-description): GitHub: GET repos/fiveages-sim/fa-w2r-description: not found
 - [fiveages-sim/robot-descriptions-ubtech](https://github.com/fiveages-sim/robot-descriptions-ubtech): GitHub: GET repos/fiveages-sim/robot-descriptions-ubtech: not found
+- [jhu-lcsr-attic/bhand_model](https://github.com/jhu-lcsr-attic/bhand_model): clone failed: error: invalid path 'cad/BarrettHand280-SolidWorks/B4157.SLDPRT:Zone.Identifier'
 
