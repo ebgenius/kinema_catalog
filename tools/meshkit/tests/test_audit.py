@@ -399,24 +399,31 @@ def test_a_narrowed_run_without_both_outputs_is_refused_before_anything_runs(
     assert not (tmp_path / "audit").exists()
 
 
-@pytest.mark.parametrize("narrowed", [["--repo", "a/b"], ["--only", "a/b"], ["--forks-only"]])
+@pytest.mark.parametrize("narrowed", [["--repo", "a/b"], ["--only", "a/b"], ["--forks-only"],
+                                      ["--forks-only", "--only", "a/b"]])
 def test_a_narrowed_run_with_both_outputs_writes_only_there(tmp_path, monkeypatch, narrowed):
     from meshkit import cli, upstream
 
+    committed = {tmp_path / "audit" / "audit.md": "the committed report\n",
+                 tmp_path / "audit" / "audit.json": "{\"committed\": true}\n"}
+    for path, text in committed.items():
+        write(path, text)
     seen = {}
 
     def run(*a, **k):
         seen.update(k)
-        raise audit.SelectionError("stop here")
+        return audit.Audit("now", dict(audit.WEIGHTS), [])
 
     monkeypatch.setattr(audit, "run", run)
     monkeypatch.setattr(upstream, "token", lambda: "t")
-    with pytest.raises(SystemExit, match="stop here"):
-        cli.main(["--root", str(tmp_path), "audit", *narrowed,
-                  "--markdown", str(tmp_path / "out" / "k.md"),
-                  "--json", str(tmp_path / "out" / "k.json")])
+    out = tmp_path / "out"
+    assert cli.main(["--root", str(tmp_path), "audit", *narrowed,
+                     "--markdown", str(out / "k.md"), "--json", str(out / "k.json")]) == 0
     assert seen, "the audit did not run"
-    assert not (tmp_path / "audit").exists()
+    assert json.loads((out / "k.json").read_text(encoding="utf-8"))["generated"] == "now"
+    assert "k.json" in (out / "k.md").read_text(encoding="utf-8")
+    for path, text in committed.items():
+        assert path.read_text(encoding="utf-8") == text, f"{path.name} was written over"
 
 
 @pytest.mark.parametrize("uri, path", [
