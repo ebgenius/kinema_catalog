@@ -420,11 +420,15 @@ def cmd_audit(args) -> int:
     from meshkit.catalog import CatalogError
 
     root = _root(args)
-    # --repo audits only what it names: written over the committed audit, that
-    # would replace every other row with these few.
-    if args.repo and not (args.markdown and args.json):
-        raise SystemExit("meshkit: --repo audits only the repositories it names; give "
-                         "--markdown and --json, so audit/audit.md is not replaced")
+    # A narrowed run measures only part of what the committed audit covers:
+    # written over audit/audit.md, it would replace every other row with these
+    # few. So it writes only where it is told to.
+    narrowed = ("--repo" if args.repo else "--only" if args.only
+                else "--forks-only" if args.forks_only else None)
+    if narrowed and not (args.markdown and args.json):
+        raise SystemExit(f"meshkit: {narrowed} audits only part of the catalog and its "
+                         "candidates; give --markdown and --json, so audit/audit.md is "
+                         "not replaced")
     markdown_path = args.markdown or root / "audit" / "audit.md"
     json_path = args.json or root / "audit" / "audit.json"
     if _same_file(markdown_path, json_path):

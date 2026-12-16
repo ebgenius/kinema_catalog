@@ -381,14 +381,49 @@ def test_repo_refuses_a_repository_github_does_not_know(tmp_path, monkeypatch):
         audit.gather(tmp_path, github, repos=["no/such"])
 
 
-def test_repo_without_both_outputs_is_refused_before_anything_runs(tmp_path, monkeypatch):
+@pytest.mark.parametrize("narrowed, flag", [
+    (["--repo", "a/b"], "--repo"),
+    (["--only", "a/b"], "--only"),
+    (["--forks-only"], "--forks-only"),
+    (["--forks-only", "--only", "a/b"], "--only"),
+])
+def test_a_narrowed_run_without_both_outputs_is_refused_before_anything_runs(
+        tmp_path, monkeypatch, narrowed, flag):
     from meshkit import cli
 
     monkeypatch.setattr(audit, "run", lambda *a, **k: pytest.fail("the audit ran"))
     for extra in ([], ["--markdown", str(tmp_path / "k.md")],
                   ["--json", str(tmp_path / "k.json")]):
-        with pytest.raises(SystemExit, match="--repo audits only"):
-            cli.main(["--root", str(tmp_path), "audit", "--repo", "a/b", *extra])
+        with pytest.raises(SystemExit, match=f"{flag} audits only part"):
+            cli.main(["--root", str(tmp_path), "audit", *narrowed, *extra])
+    assert not (tmp_path / "audit").exists()
+
+
+@pytest.mark.parametrize("narrowed", [["--repo", "a/b"], ["--only", "a/b"], ["--forks-only"],
+                                      ["--forks-only", "--only", "a/b"]])
+def test_a_narrowed_run_with_both_outputs_writes_only_there(tmp_path, monkeypatch, narrowed):
+    from meshkit import cli, upstream
+
+    committed = {tmp_path / "audit" / "audit.md": "the committed report\n",
+                 tmp_path / "audit" / "audit.json": "{\"committed\": true}\n"}
+    for path, text in committed.items():
+        write(path, text)
+    seen = {}
+
+    def run(*a, **k):
+        seen.update(k)
+        return audit.Audit("now", dict(audit.WEIGHTS), [])
+
+    monkeypatch.setattr(audit, "run", run)
+    monkeypatch.setattr(upstream, "token", lambda: "t")
+    out = tmp_path / "out"
+    assert cli.main(["--root", str(tmp_path), "audit", *narrowed,
+                     "--markdown", str(out / "k.md"), "--json", str(out / "k.json")]) == 0
+    assert seen, "the audit did not run"
+    assert json.loads((out / "k.json").read_text(encoding="utf-8"))["generated"] == "now"
+    assert "k.json" in (out / "k.md").read_text(encoding="utf-8")
+    for path, text in committed.items():
+        assert path.read_text(encoding="utf-8") == text, f"{path.name} was written over"
 
 
 @pytest.mark.parametrize("uri, path", [
