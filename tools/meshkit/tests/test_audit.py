@@ -381,14 +381,42 @@ def test_repo_refuses_a_repository_github_does_not_know(tmp_path, monkeypatch):
         audit.gather(tmp_path, github, repos=["no/such"])
 
 
-def test_repo_without_both_outputs_is_refused_before_anything_runs(tmp_path, monkeypatch):
+@pytest.mark.parametrize("narrowed, flag", [
+    (["--repo", "a/b"], "--repo"),
+    (["--only", "a/b"], "--only"),
+    (["--forks-only"], "--forks-only"),
+    (["--forks-only", "--only", "a/b"], "--only"),
+])
+def test_a_narrowed_run_without_both_outputs_is_refused_before_anything_runs(
+        tmp_path, monkeypatch, narrowed, flag):
     from meshkit import cli
 
     monkeypatch.setattr(audit, "run", lambda *a, **k: pytest.fail("the audit ran"))
     for extra in ([], ["--markdown", str(tmp_path / "k.md")],
                   ["--json", str(tmp_path / "k.json")]):
-        with pytest.raises(SystemExit, match="--repo audits only"):
-            cli.main(["--root", str(tmp_path), "audit", "--repo", "a/b", *extra])
+        with pytest.raises(SystemExit, match=f"{flag} audits only part"):
+            cli.main(["--root", str(tmp_path), "audit", *narrowed, *extra])
+    assert not (tmp_path / "audit").exists()
+
+
+@pytest.mark.parametrize("narrowed", [["--repo", "a/b"], ["--only", "a/b"], ["--forks-only"]])
+def test_a_narrowed_run_with_both_outputs_writes_only_there(tmp_path, monkeypatch, narrowed):
+    from meshkit import cli, upstream
+
+    seen = {}
+
+    def run(*a, **k):
+        seen.update(k)
+        raise audit.SelectionError("stop here")
+
+    monkeypatch.setattr(audit, "run", run)
+    monkeypatch.setattr(upstream, "token", lambda: "t")
+    with pytest.raises(SystemExit, match="stop here"):
+        cli.main(["--root", str(tmp_path), "audit", *narrowed,
+                  "--markdown", str(tmp_path / "out" / "k.md"),
+                  "--json", str(tmp_path / "out" / "k.json")])
+    assert seen, "the audit did not run"
+    assert not (tmp_path / "audit").exists()
 
 
 @pytest.mark.parametrize("uri, path", [
