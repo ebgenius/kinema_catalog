@@ -19,10 +19,11 @@ beside the forks, under ``descriptions/``, is ``catalog/descriptions/x``), and
 every reference to one becomes ``package://kinema_catalog_<family>/...``.
 
 A flat URDF rendered here names files by this machine's absolute paths, and
-those must never ship: a path that cannot be mapped into the package -- one
-outside the catalog, or one under it that is not there -- refuses the build,
-and no zip is written. Built files never go into git: the default output is
-``dist/``, which git ignores.
+those must never ship. A reference the package cannot carry refuses the build,
+and no zip is written: a path outside the catalog, one under it that is not
+there, a ``package://`` no fork has or several forks could mean, a file a mesh
+reads that is missing or would not be reached from the mesh's copy. Built files
+never go into git: the default output is ``dist/``, which git ignores.
 """
 
 from __future__ import annotations
@@ -31,13 +32,17 @@ import copy
 import importlib.util
 import json
 import os
+import posixpath
 import re
 import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import unquote
+from xml.sax.saxutils import escape
 
+from meshkit.catalog import SCHEMA_VERSION
 from meshkit.catalog import load as load_catalog
 from meshkit.scan import Scanner, mesh_base, strip_file_uri
 
@@ -49,6 +54,11 @@ EPOCH = (1980, 1, 1, 0, 0, 0)
 LICENCE_NAMES = re.compile(r"^(licen[cs]e|copying)([._-].*)?$", re.IGNORECASE)
 _DRIVE = re.compile(r"^/?([A-Za-z]:[/\\].*)$")
 _PACKAGE = re.compile(r"^package://([^/]+)/(.+)$")
+# The last part of a path that names a file: a ROS topic or namespace
+# (``/camera/depth/points``) or a device (``/dev/ttyUSB0``) has no suffix.
+_SUFFIXED = re.compile(r"\.[A-Za-z][A-Za-z0-9]{0,5}$")
+# What a package.xml's <version> takes (REP 149).
+_VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 
 
 class BuildError(RuntimeError):
@@ -62,6 +72,13 @@ def package_name(family: str) -> str:
     return name
 
 
+def check_version(version: str) -> str:
+    if not _VERSION.fullmatch(version):
+        raise BuildError(f"version {version!r} is not MAJOR.MINOR.PATCH, which "
+                         "package.xml needs")
+    return version
+
+
 @dataclass
 class _Package:
     root: Path                       # the catalog's root
@@ -71,29 +88,55 @@ class _Package:
     files: dict[Path, str] = field(default_factory=dict)
     problems: list[str] = field(default_factory=list)
 
-    def place(self, path: Path) -> str:
-        """``path``'s place in the package, recorded to be copied."""
+    def place(self, path: Path, who: str) -> str | None:
+        """``path``'s place in the package, recorded to be copied; None, with a
+        problem recorded, for a file outside the catalog."""
         path = path.resolve()
-        if path not in self.files:
-            src = self.root / "src"
-            if path.is_relative_to(src):
-                where = path.relative_to(src).as_posix()
-            else:
-                where = "catalog/" + path.relative_to(self.root).as_posix()
-            self.files[path] = where
-            for companion in _companions(path):
-                if companion.is_file() and companion.resolve().is_relative_to(self.root):
-                    self.place(companion)
-        return self.files[path]
+        if path in self.files:
+            return self.files[path]
+        if not path.is_relative_to(self.root):
+            self.problems.append(f"{who}: {path} is outside the catalog, and the package "
+                                 "cannot carry it")
+            return None
+        src = self.root / "src"
+        if path.is_relative_to(src):
+            where = path.relative_to(src).as_posix()
+        else:
+            where = "catalog/" + path.relative_to(self.root).as_posix()
+        self.files[path] = where
+        mesh = path.relative_to(self.root).as_posix()
+        for written, companion in _companions(path):
+            self._companion(mesh, where, written, companion)
+        return where
 
-    def uri(self, path: Path) -> str:
-        return f"package://{self.name}/{self.place(path)}"
+    def _companion(self, mesh: str, where: str, written: str, companion: Path) -> None:
+        """A file a mesh reads, carried so that the mesh's copy still finds it."""
+        who = f"{mesh} reads {written!r}"
+        if _absolute(written):
+            self.problems.append(f"{who}: an absolute path, which no copy of the mesh "
+                                 "can reach")
+            return
+        if not companion.is_file():
+            self.problems.append(f"{who}, which is not there")
+            return
+        placed = self.place(companion, who)
+        if placed is None:
+            return
+        reached = posixpath.normpath(posixpath.join(posixpath.dirname(where),
+                                                    written.replace("\\", "/")))
+        if reached != placed:
+            self.problems.append(f"{who}: its copy is {placed}, which the mesh's copy, "
+                                 f"{where}, would not reach")
+
+    def uri(self, path: Path, who: str) -> str | None:
+        where = self.place(path, who)
+        return None if where is None else f"package://{self.name}/{where}"
 
 
-def _companions(path: Path) -> list[Path]:
-    """The files a mesh reads beside itself: a DAE's images, an OBJ's
-    material library and its maps, a glTF's buffers and images. A ``.glb``
-    carries its own."""
+def _companions(path: Path) -> list[tuple[str, Path]]:
+    """The files a mesh reads beside itself, each as the mesh writes it
+    (decoded) and as a path: a DAE's images, an OBJ's material library and its
+    maps, a glTF's buffers and images. A ``.glb`` carries its own."""
     suffix = path.suffix.lower()
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
@@ -101,7 +144,11 @@ def _companions(path: Path) -> list[Path]:
         return []
     names: list[str] = []
     if suffix == ".dae":
-        names = re.findall(r"<init_from>\s*([^<]+?)\s*</init_from>", text)
+        # An <image>'s <init_from> is a file (in COLLADA 1.5, inside a <ref>); a
+        # <surface>'s names an <image> by its id.
+        for image in re.findall(r"<image\b.*?</image>", text, re.DOTALL):
+            for value in re.findall(r"<init_from>(.*?)</init_from>", image, re.DOTALL):
+                names.append(re.sub(r"</?ref>", "", value))
     elif suffix == ".obj":
         names = re.findall(r"^\s*mtllib\s+(.+?)\s*$", text, re.MULTILINE)
     elif suffix == ".mtl":
@@ -117,18 +164,33 @@ def _companions(path: Path) -> list[Path]:
                  for item in document.get(key, [])]
     found = []
     for name in names:
-        name = strip_file_uri(name.strip())
-        if not name or name.startswith("data:") or "://" in name:
+        if not isinstance(name, str) or not name.strip() or name.strip().startswith("data:"):
             continue
-        candidate = Path(name) if Path(name).is_absolute() else path.parent / name
-        found.append(candidate)
+        name = name.strip()
+        name = strip_file_uri(name)
+        if "://" in name:
+            continue
+        if suffix in (".dae", ".gltf"):     # URIs, which may be percent-encoded
+            name = unquote(name)
+        candidate = Path(name) if _absolute(name) else path.parent / name
+        found.append((name, candidate))
     return found
 
 
-def _local_path(text: str, root: Path) -> Path | None:
-    """The file of this machine ``text`` names, if it names one: an absolute
-    path (``file://`` or not) that exists, or that is under the catalog."""
-    text = strip_file_uri(text.strip())
+def _absolute(name: str) -> bool:
+    """``name`` is an absolute path, on any system: ``/x``, ``\\x`` or ``C:/x``."""
+    return name.startswith(("/", "\\")) or bool(re.match(r"[A-Za-z]:", name))
+
+
+def _local_path(text: str, root: Path, *, a_file: bool = False) -> Path | None:
+    """The file of this machine ``text`` names, if it names one: a ``file://``
+    URI or a drive path; an absolute path under the catalog, or that is a file,
+    or whose last part has a file's suffix. ``/camera/points`` and
+    ``/dev/ttyUSB0`` are a topic and a device, not files. With ``a_file``, the
+    value is known to name a file, and any absolute path does."""
+    text = text.strip()
+    uri = text.startswith("file://")
+    text = strip_file_uri(text)
     drive = _DRIVE.match(text)
     if drive:
         text = drive.group(1)
@@ -138,8 +200,9 @@ def _local_path(text: str, root: Path) -> Path | None:
     try:
         resolved = path.resolve()
     except (OSError, RuntimeError):
-        return None
-    if resolved.is_relative_to(root) or drive or resolved.is_file():
+        return Path(text)
+    if (uri or drive or a_file or resolved.is_relative_to(root) or resolved.is_file()
+            or _SUFFIXED.search(path.name)):
         return resolved
     return None
 
@@ -159,7 +222,9 @@ def _rewrite(package: _Package, entry: dict, tree: ET.Element) -> None:
         meshes.add(id(mesh))
         matches, reason = scanner.resolve(name, source, fork=entry["submodule"], base=base)
         if len(matches) == 1:
-            mesh.set("filename", package.uri(matches[0]))
+            uri = package.uri(matches[0], f"{where}: mesh {name!r}")
+            if uri is not None:
+                mesh.set("filename", uri)
         else:
             package.problems.append(
                 f"{where}: mesh {name!r} " + (f"is ambiguous ({len(matches)} files)"
@@ -170,41 +235,69 @@ def _rewrite(package: _Package, entry: dict, tree: ET.Element) -> None:
         values = [(k, v) for k, v in element.attrib.items()
                   if not (id(element) in meshes and k == "filename")]
         for key, value in values:
-            new = _mapped(package, where, value)
+            new = _mapped(package, entry, value)
             if new is not None:
                 element.set(key, new)
         if element.text and element.text.strip():
-            new = _mapped(package, where, element.text)
+            new = _mapped(package, entry, element.text,
+                          a_file=element.tag == "parameters")
             if new is not None:
                 element.text = new
 
 
-def _mapped(package: _Package, where: str, value: str) -> str | None:
-    """``value`` pointed into the package, or None to leave it as it is."""
+def _mapped(package: _Package, entry: dict, value: str, *,
+            a_file: bool = False) -> str | None:
+    """``value`` pointed into the package, or None to leave it as it is.
+    ``a_file``: the value is known to name a file (a ros2_control
+    ``<parameters>``), so a relative path is one too, read from the entry's
+    folder."""
+    where = entry["id"]
     stripped = value.strip()
     named = _PACKAGE.match(stripped)
     if named:
-        found = package.scanner.packages.get(named.group(1))
-        if not found:
-            return None              # a package of ROS itself, resolved where it runs
-        target = (found[0].root / named.group(2)).resolve()
-        if target.is_file():
-            return package.uri(target)
-        package.problems.append(f"{where}: {stripped} is not a file in the catalog")
-        return None
-    path = _local_path(stripped, package.root)
+        return _package_file(package, entry, named.group(1), named.group(2), stripped)
+    path = _local_path(stripped, package.root, a_file=a_file)
+    if path is None and a_file and "://" not in stripped:
+        path = (package.root / entry["entry"]).parent.joinpath(stripped).resolve()
     if path is None:
         return None
     if path.is_relative_to(package.root) and path.is_file():
-        return package.uri(path)
+        return package.uri(path, f"{where}: {stripped}")
     package.problems.append(f"{where}: {stripped} is a path on this machine that the "
                             "package cannot carry")
     return None
 
 
-def _licences(root: Path, paths) -> dict[Path, str]:
+def _package_file(package: _Package, entry: dict, name: str, rest: str,
+                  written: str) -> str | None:
+    """A ``package://`` reference that is not a mesh's, pointed into the package:
+    to the entry's own fork's package of that name if it has the file, as the
+    scanner prefers for a mesh, else to the one package of that name that has it."""
+    where = entry["id"]
+    found = package.scanner.packages.get(name)
+    if not found:
+        package.problems.append(f"{where}: {written} names {name}, which no fork of "
+                                "the catalog has")
+        return None
+    own = [p for p in found if p.fork == entry["submodule"]]
+    for group in (own, found):
+        targets = sorted({(p.root / rest).resolve() for p in group} , key=str)
+        targets = [t for t in targets if t.is_file()]
+        if len(targets) == 1:
+            return package.uri(targets[0], f"{where}: {written}")
+        if len(targets) > 1:
+            package.problems.append(
+                f"{where}: {written} could be {len(targets)} files, in "
+                + ", ".join(sorted({p.fork for p in group})))
+            return None
+    package.problems.append(f"{where}: {written} is not a file in the catalog")
+    return None
+
+
+def _licences(root: Path, paths, problems: list[str]) -> dict[Path, str]:
     """The LICENSE files above each of ``paths``, up to its fork's root (or the
-    catalog's own, for a file kept beside the forks)."""
+    catalog's own, for a file kept beside the forks). One that is a link to a
+    file outside the catalog is a problem: it is not the catalog's to carry."""
     found: dict[Path, str] = {}
     src = root / "src"
     for path in paths:
@@ -215,7 +308,11 @@ def _licences(root: Path, paths) -> dict[Path, str]:
                 if item.is_file() and LICENCE_NAMES.match(item.name):
                     rel = (item.relative_to(src).as_posix() if item.is_relative_to(src)
                            else "catalog/" + item.relative_to(root).as_posix())
-                    found[item.resolve()] = rel
+                    target = item.resolve()
+                    if not target.is_relative_to(root):
+                        problems.append(f"{rel}: links to {target}, outside the catalog")
+                        continue
+                    found[target] = rel
             if folder == top or folder == folder.parent:
                 break
             folder = folder.parent
@@ -230,21 +327,24 @@ def _unturn(root: Path):
     if spec is None or spec.loader is None:
         raise BuildError(f"cannot load {path}")
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.unturn
+    try:
+        spec.loader.exec_module(module)
+        return module.unturn
+    except Exception as exc:  # noqa: BLE001 - whatever stops it loading
+        raise BuildError(f"cannot load {path}: {type(exc).__name__}: {exc}") from None
 
 
 def _package_xml(name: str, family: str, version: str, licences: list[str]) -> str:
     lines = [
         '<?xml version="1.0"?>',
         '<package format="3">',
-        f"  <name>{name}</name>",
-        f"  <version>{version}</version>",
-        f"  <description>The {family} robots of kinema_catalog: flat URDFs with "
+        f"  <name>{escape(name)}</name>",
+        f"  <version>{escape(check_version(version))}</version>",
+        f"  <description>The {escape(family)} robots of kinema_catalog: flat URDFs with "
         "glTF visuals.</description>",
         '  <maintainer email="kinema_catalog@users.noreply.github.com">'
         "kinema_catalog</maintainer>",
-        *(f"  <license>{licence}</license>" for licence in licences),
+        *(f"  <license>{escape(licence)}</license>" for licence in licences),
         "  <buildtool_depend>ament_cmake</buildtool_depend>",
         "  <export>",
         "    <build_type>ament_cmake</build_type>",
@@ -290,6 +390,10 @@ def _readme(name: str, family: str, entries: list[dict], parameters: bool) -> st
         "|---|---|---|",
         *(f"| {e['name']} | `urdf/{e['id']}.urdf` | {e['licence']} |" for e in entries),
         "",
+        "`catalog.json` is the catalog's own record of these robots, as its schema has it: "
+        "`entry` and `mesh_base` are paths in kinema_catalog, at the commit each fork is "
+        "pinned to. A robot's URDF here is `urdf/<id>.urdf`.",
+        "",
     ]
     if parameters:
         lines += [
@@ -308,6 +412,7 @@ def build_glb(root: Path, family: str, out: Path, *, version: str = "0.0.0",
     cannot be carried whole."""
     root = root.resolve()
     name = package_name(family)
+    check_version(version)
     entries = [e for e in load_catalog(root) if e["family"] == family]
     if not entries:
         raise BuildError(f"no catalog entry in family {family!r}")
@@ -342,38 +447,44 @@ def build_glb(root: Path, family: str, out: Path, *, version: str = "0.0.0",
             ET.indent(robot)
             urdfs[where] = (b'<?xml version="1.0"?>\n'
                             + ET.tostring(robot, encoding="utf-8") + b"\n")
-    if package.problems:
-        raise BuildError(f"{family}: not built, {len(package.problems)} problem(s):\n  "
-                         + "\n  ".join(package.problems))
     files = dict(package.files)
     # Above each entry's own file too: a robot of primitives names no file.
     covered = [*files, *((root / e["entry"]).resolve() for e in entries)]
-    files.update({p: w for p, w in _licences(root, covered).items() if p not in files})
+    files.update({p: w for p, w in _licences(root, covered, package.problems).items()
+                  if p not in files})
+    if package.problems:
+        problems = list(dict.fromkeys(package.problems))
+        raise BuildError(f"{family}: not built, {len(problems)} problem(s):\n  "
+                         + "\n  ".join(problems))
     licences = sorted({e["licence"] for e in entries if e.get("licence")})
     folders = sorted({"urdf", *(w.split("/", 1)[0] for w in files.values())})
     generated = {
         "package.xml": _package_xml(name, family, version, licences).encode(),
         "CMakeLists.txt": _cmakelists(name, folders).encode(),
         "README.md": _readme(name, family, entries, parameters).encode(),
-        "catalog.json": (json.dumps({"entries": entries}, indent=2, ensure_ascii=False)
-                         + "\n").encode(),
+        # The catalog's own shape, so that its schema and loader read it.
+        "catalog.json": (json.dumps({"schema_version": SCHEMA_VERSION, "entries": entries},
+                                    indent=2, ensure_ascii=False) + "\n").encode(),
         **urdfs,
     }
-    out.mkdir(parents=True, exist_ok=True)
     target = out / f"{family}-glb.zip"
     # Written beside the target and moved over it whole: a failed build
     # leaves the last good zip, not half of one.
-    handle, partial = tempfile.mkstemp(prefix=f".{family}-glb-", suffix=".zip", dir=out)
-    os.close(handle)
+    partial = None
     try:
+        out.mkdir(parents=True, exist_ok=True)
+        handle, partial = tempfile.mkstemp(prefix=f".{family}-glb-", suffix=".zip", dir=out)
+        os.close(handle)
         with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as archive:
             for where, data in sorted(generated.items()):
                 _add(archive, f"{name}/{where}", data)
             for path, where in sorted(files.items(), key=lambda item: item[1]):
                 _add(archive, f"{name}/{where}", path.read_bytes())
         os.replace(partial, target)
+    except OSError as exc:
+        raise BuildError(f"{family}: not built, cannot write {target}: {exc}") from None
     finally:
-        if os.path.exists(partial):
+        if partial and os.path.exists(partial):
             os.remove(partial)
     progress(f"{target}: {len(entries)} robots, {len(files)} files")
     return target

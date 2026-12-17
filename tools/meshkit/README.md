@@ -615,7 +615,7 @@ uv run meshkit build --all --version 0.1.0 # every family, the packages at 0.1.0
 uv run meshkit build kuka --out somewhere # elsewhere than dist/
 ```
 
-A release carries each family as zips (step 8, #26). `build` writes the `-glb` one:
+A release carries each family as zips (#26). `build` writes the `-glb` one:
 `<family>-glb.zip`, a ROS 2 package named `kinema_catalog_<family>` for RViz, Gazebo
 and the other ROS tools. Unzip it into a workspace's `src/` and `colcon build`. It
 holds:
@@ -636,14 +636,30 @@ holds:
   plain path, so the zip's README says to pass the installed file instead.
 - **The LICENSE files** (`LICENSE`, `LICENCE`, `COPYING`, with any extension) in the
   folder of each of those files and every folder above it, up to its fork's root.
-- **The family's slice of `catalog.json`**, a `package.xml` naming each entry's licence,
-  and a `CMakeLists.txt` that installs it all under `share/`.
+- **The family's slice of `catalog.json`**, in the catalog's own shape (its paths are
+  kinema_catalog's, as the schema has them; a robot's URDF is `urdf/<id>.urdf`), a
+  `package.xml` naming each entry's licence, and a `CMakeLists.txt` that installs it all
+  under `share/`.
 
 A flat URDF rendered here names files by this machine's absolute paths, and those must
 never ship. A family is **refused, and no zip written**, when one of its entries doesn't
-render, names a mesh that isn't there or could be several files, or names a path the
-package can't carry: one outside the catalog, or one under it that isn't there. The last
-zip stays as it was. `--all` builds the families it can and names the ones it refused.
+render, or names something the package can't carry whole:
+
+- a mesh that isn't there or could be several files;
+- a path that names a file but is outside the catalog, or under it and not there. A value
+  is taken for a file when it is a `file://` URI, a drive path, a `<parameters>`, or an
+  absolute path whose last part has a suffix; `/camera/points` and `/dev/ttyUSB0` are a
+  topic and a device, and are left as they are. A relative `<parameters>` is read from the
+  entry's folder;
+- a `package://` that no fork has, or that several forks have and none is the entry's own
+  (the entry's own fork wins, as it does for a mesh);
+- a file a mesh reads (a texture, a buffer, a material library) that isn't there, is named
+  by an absolute path, or whose copy the mesh's copy would not reach by the path it
+  writes;
+- a LICENSE that links outside the catalog.
+
+The last zip stays as it was. `--all` builds the families it can and names the ones it
+refused. `--version` takes `MAJOR.MINOR.PATCH`, as `package.xml` does.
 A zip is written beside its target and moved over it whole, and its entries carry a fixed
 date, so building the same tree twice gives the same bytes.
 

@@ -1,7 +1,9 @@
 """build against a small synthetic catalog: one fork, every kind of file a URDF names."""
 
+import json
 import re
 import shutil
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
@@ -35,6 +37,7 @@ ENTRY_TEXT = """<?xml version="1.0"?>
   <gazebo>
     <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
       <parameters>$(find arm_description)/config/controllers.yaml</parameters>
+      <topic>/camera/depth/points</topic>
     </plugin>
   </gazebo>
 </robot>
@@ -42,7 +45,9 @@ ENTRY_TEXT = """<?xml version="1.0"?>
 
 DAE_TEXT = """<?xml version="1.0"?>
 <COLLADA><library_images><image id="i"><init_from>textures/skin.png</init_from></image>
-</library_images></COLLADA>
+</library_images><library_effects><effect id="e"><profile_COMMON><newparam sid="s">
+<surface type="2D"><init_from>i</init_from></surface></newparam></profile_COMMON></effect>
+</library_effects></COLLADA>
 """
 
 
@@ -103,6 +108,12 @@ def test_the_zip_is_a_package_holding_every_file_its_urdfs_name(catalog):
         urdf = archive.read(f"{PACKAGE}/urdf/arm.urdf").decode()
         package_xml = archive.read(f"{PACKAGE}/package.xml").decode()
         cmake = archive.read(f"{PACKAGE}/CMakeLists.txt").decode()
+        catalog_json = json.loads(archive.read(f"{PACKAGE}/catalog.json"))
+    # The catalog's own shape, which its loader and schema read.
+    assert catalog_json["schema_version"] == meshkit.catalog.SCHEMA_VERSION
+    assert [e["id"] for e in catalog_json["entries"]] == ["arm"]
+    # A topic is not a file, and is left as it is.
+    assert "<topic>/camera/depth/points</topic>" in urdf
     # Nothing of this machine's, and every reference is a file of the package.
     assert str(catalog) not in urdf and str(catalog).replace("\\", "/") not in urdf
     references = re.findall(r"package://([^/<\"]+)/([^<\"\s]+)", urdf)
@@ -120,8 +131,14 @@ def test_the_rviz_lyrical_copy_turns_back_each_gltf_mesh_only(catalog):
         turned = archive.read(f"{PACKAGE}/urdf/rviz_lyrical/arm.urdf").decode()
     assert "-1.5707963268" not in plain
     # The GLB visual is turned back; the STL collision and the DAE are not.
-    assert turned.count('rpy="-1.5707963268 0 0"') == 1
-    assert 'scale="1 2 3"' in turned
+    blocks = {mesh.get("filename").rsplit("/", 1)[-1]: block
+              for tag in ("visual", "collision")
+              for block in ET.fromstring(turned).iter(tag)
+              for mesh in block.iter("mesh")}
+    assert set(blocks) == {"base.glb", "base.stl", "tool.dae"}
+    assert blocks["base.glb"].find("origin").get("rpy") == "-1.5707963268 0 0"
+    assert all(blocks[name].find("origin") is None for name in ("base.stl", "tool.dae"))
+    assert blocks["tool.dae"].find("geometry/mesh").get("scale") == "1 2 3"
 
 
 def test_a_mesh_that_is_not_there_refuses_the_build_and_keeps_the_last_zip(catalog):
@@ -166,3 +183,118 @@ def test_the_command_refuses_a_family_the_catalog_does_not_have(catalog, monkeyp
         main(["build", "nope"])
     assert main(["build", "--all", "--out", str(catalog / "out")]) == 0
     assert (catalog / "out" / "test-glb.zip").is_file()
+
+
+def replace_in_entry(root: Path, old: str, new: str) -> None:
+    entry = root / ARM / "urdf" / "arm.urdf.xacro"
+    text = entry.read_text()
+    assert old in text
+    entry.write_text(text.replace(old, new))
+
+
+def test_a_file_path_that_is_not_there_refuses_the_build(catalog):
+    # Not on this machine, and not under the catalog: a stale workspace's path.
+    replace_in_entry(catalog, "$(find arm_description)/config/controllers.yaml",
+                     "/home/ci/ws/src/arm/config/controllers.yaml")
+    with pytest.raises(BuildError, match="/home/ci/ws/.* cannot carry"):
+        build(catalog)
+
+
+def test_a_relative_parameters_file_is_read_from_the_entry_folder(catalog):
+    replace_in_entry(catalog, "$(find arm_description)/config/controllers.yaml",
+                     "../config/controllers.yaml")
+    with zipfile.ZipFile(build(catalog)) as archive:
+        urdf = archive.read(f"{PACKAGE}/urdf/arm.urdf").decode()
+    assert (f"<parameters>package://{PACKAGE}/arm_fork/arm_description/config/"
+            "controllers.yaml</parameters>") in urdf
+
+
+def test_a_package_no_fork_has_refuses_the_build(catalog):
+    replace_in_entry(catalog, "$(find arm_description)/config/controllers.yaml",
+                     "package://nowhere_description/config/controllers.yaml")
+    with pytest.raises(BuildError, match="names nowhere_description, which no fork"):
+        build(catalog)
+
+
+def test_a_package_reference_prefers_the_entry_fork_and_refuses_a_guess(catalog):
+    # Another fork with a package of the same name: the entry's own wins.
+    write(catalog, "src/other_fork/arm_description/package.xml",
+          "<package><name>arm_description</name></package>")
+    write(catalog, "src/other_fork/arm_description/config/controllers.yaml", "other: {}\n")
+    replace_in_entry(catalog, "$(find arm_description)/config/controllers.yaml",
+                     "package://arm_description/config/controllers.yaml")
+    with zipfile.ZipFile(build(catalog)) as archive:
+        assert "arm_fork/arm_description/config/controllers.yaml" in \
+            archive.read(f"{PACKAGE}/urdf/arm.urdf").decode()
+    # Two forks, neither the entry's, with a package of one name: no guess.
+    for fork in ("one_fork", "two_fork"):
+        write(catalog, f"src/{fork}/shared_config/package.xml",
+              "<package><name>shared_config</name></package>")
+        write(catalog, f"src/{fork}/shared_config/c.yaml", f"{fork}: {{}}\n")
+    replace_in_entry(catalog, "package://arm_description/config/controllers.yaml",
+                     "package://shared_config/c.yaml")
+    with pytest.raises(BuildError, match="could be 2 files, in one_fork, two_fork"):
+        build(catalog)
+
+
+def test_a_file_a_mesh_reads_that_is_not_there_refuses_the_build(catalog):
+    (catalog / ARM / "meshes" / "visual" / "textures" / "skin.png").unlink()
+    with pytest.raises(BuildError, match="tool.dae reads 'textures/skin.png', which is not "
+                                         "there"):
+        build(catalog)
+
+
+def test_a_file_a_mesh_reads_must_be_reached_from_the_mesh_copy(catalog):
+    # Kept beside the forks, its copy goes under catalog/: the path the mesh
+    # writes no longer leads to it.
+    write(catalog, "descriptions/skin.png", b"\x89PNG elsewhere")
+    dae = catalog / ARM / "meshes" / "visual" / "tool.dae"
+    dae.write_text(DAE_TEXT.replace("textures/skin.png",
+                                    "../../../../../descriptions/skin.png"))
+    with pytest.raises(BuildError, match="its copy is catalog/descriptions/skin.png, which "
+                                         "the mesh's copy, .*, would not reach"):
+        build(catalog)
+
+
+def test_a_gltf_names_its_files_as_uris(catalog):
+    write(catalog, f"{ARM}/meshes/visual/tool.gltf", json.dumps(
+        {"buffers": [{"uri": "tool%20data.bin"},
+                     {"uri": "data:application/octet-stream;base64,AAAA"}],
+         "images": [{"uri": "textures/skin.png"}]}))
+    write(catalog, f"{ARM}/meshes/visual/tool data.bin", b"\0" * 4)
+    replace_in_entry(catalog, "meshes/visual/tool.dae", "meshes/visual/tool.gltf")
+    with zipfile.ZipFile(build(catalog)) as archive:
+        names = set(archive.namelist())
+    assert f"{PACKAGE}/arm_fork/arm_description/meshes/visual/tool data.bin" in names
+    assert f"{PACKAGE}/arm_fork/arm_description/meshes/visual/textures/skin.png" in names
+
+
+def test_a_version_package_xml_cannot_take_is_refused(catalog, monkeypatch):
+    with pytest.raises(BuildError, match="not MAJOR.MINOR.PATCH"):
+        build_glb(catalog, "test", catalog / "dist", version="1&2", progress=lambda _: None)
+    monkeypatch.chdir(catalog)
+    with pytest.raises(SystemExit) as stopped:
+        main(["build", "test", "--version", "1&2"])
+    assert stopped.value.code == 2
+
+
+def test_the_command_needs_a_family_or_all(catalog, monkeypatch):
+    monkeypatch.chdir(catalog)
+    with pytest.raises(SystemExit) as stopped:
+        main(["build"])
+    assert stopped.value.code == 2
+
+
+def test_the_command_reports_a_missing_catalog_without_a_traceback(catalog, monkeypatch):
+    (catalog / "catalog.json").unlink()
+    monkeypatch.chdir(catalog)
+    with pytest.raises(SystemExit, match="^meshkit: .*catalog.json not found"):
+        main(["build", "--all"])
+
+
+def test_a_launcher_script_that_will_not_load_refuses_the_build(catalog, monkeypatch):
+    (catalog / "docker" / "rviz_description.py").unlink()
+    with pytest.raises(BuildError, match="cannot load"):
+        build(catalog)
+    monkeypatch.chdir(catalog)
+    assert main(["build", "--all"]) == 1
