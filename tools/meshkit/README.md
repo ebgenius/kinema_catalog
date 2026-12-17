@@ -629,13 +629,14 @@ holds:
 - **Every file the URDFs name**, kept where its fork keeps it, under a folder named for
   the fork: `src/kuka_robot_descriptions/x` is `kuka_robot_descriptions/x` (one kept
   beside the forks, under `descriptions/`, is `catalog/descriptions/x`). That is the
-  `.glb` visuals with their smoothing baked in, collision meshes as they were, the images
-  a `.dae` or a `.gltf` reads and an `.obj`'s material library, and anything else a URDF
-  points at, such as a ros2_control `<parameters>` YAML. Every reference to one becomes
+  `.glb` visuals with their smoothing baked in, collision meshes as they were, the files a
+  mesh reads (a `.dae`'s images, a `.gltf`'s or a `.glb`'s external buffers and images,
+  an `.obj`'s material libraries and their maps), and anything else a URDF points at, such as a ros2_control `<parameters>` YAML. Every reference to one becomes
   `package://kinema_catalog_<family>/...`. `gz_ros2_control` reads `<parameters>` as a
   plain path, so the zip's README says to pass the installed file instead.
 - **The LICENSE files** (`LICENSE`, `LICENCE`, `COPYING`, with any extension) in the
-  folder of each of those files and every folder above it, up to its fork's root.
+  folder of each of those files and every folder above it, up to its fork's root. One
+  that is a link is carried as the file it links to, in its own place.
 - **The family's slice of `catalog.json`**, in the catalog's own shape (its paths are
   kinema_catalog's, as the schema has them; a robot's URDF is `urdf/<id>.urdf`), a
   `package.xml` naming each entry's licence, and a `CMakeLists.txt` that installs it all
@@ -657,7 +658,7 @@ render, or names something the package can't carry whole:
   images, an `.obj`'s material libraries and their maps) that isn't there, is
   named by an absolute path, or whose copy the mesh's copy would not reach by the path it
   writes; or a mesh that can't be read for them;
-- a LICENSE that links outside the catalog.
+- a LICENSE that links outside the catalog, or to a file that isn't there.
 
 The last zip stays as it was. `--all` builds the families it can and names the ones it
 refused. `--version` takes `MAJOR.MINOR.PATCH`, as `package.xml` does.

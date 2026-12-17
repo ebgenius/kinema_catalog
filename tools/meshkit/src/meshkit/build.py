@@ -360,14 +360,17 @@ def _package_file(package: _Package, entry: dict, name: str, rest: str,
     return None
 
 
-def _licences(root: Path, paths, problems: list[str]) -> dict[Path, str]:
+def _licences(root: Path, paths, problems: list[str]) -> dict[str, Path]:
     """The LICENSE files above each of ``paths``, up to its fork's root (or the
-    catalog's own, for a file kept beside the forks). One that is a link to a
-    file outside the catalog is a problem: it is not the catalog's to carry.
+    catalog's own, for a file kept beside the forks): each place in the
+    package -> the file whose bytes go there. Kept by place, so two LICENSEs
+    that are one file (a link to another) are both carried. One that is a link
+    to a file outside the catalog, or to nothing, is a problem: it is not the
+    catalog's to carry, or there is nothing to carry.
 
     ``paths`` are resolved, so the walk goes up real folders, not through a
     link; one outside the catalog is a problem, and not walked."""
-    found: dict[Path, str] = {}
+    found: dict[str, Path] = {}
     src = root / "src"
     for path in paths:
         if not path.is_relative_to(root):
@@ -382,14 +385,20 @@ def _licences(root: Path, paths, problems: list[str]) -> dict[Path, str]:
                 problems.append(f"{folder} cannot be read for its LICENSE: {exc}")
                 break
             for item in items:
-                if item.is_file() and LICENCE_NAMES.match(item.name):
-                    rel = (item.relative_to(src).as_posix() if item.is_relative_to(src)
-                           else "catalog/" + item.relative_to(root).as_posix())
-                    target = item.resolve()
-                    if not target.is_relative_to(root):
-                        problems.append(f"{rel}: links to {target}, outside the catalog")
-                        continue
-                    found[target] = rel
+                if not LICENCE_NAMES.match(item.name):
+                    continue
+                rel = (item.relative_to(src).as_posix() if item.is_relative_to(src)
+                       else "catalog/" + item.relative_to(root).as_posix())
+                if item.is_symlink() and not item.exists():
+                    problems.append(f"{rel}: links to {os.readlink(item)}, which is not there")
+                    continue
+                if not item.is_file():
+                    continue
+                target = item.resolve()
+                if not target.is_relative_to(root):
+                    problems.append(f"{rel}: links to {target}, outside the catalog")
+                    continue
+                found[rel] = target
             if folder == top or folder == folder.parent:
                 break
             folder = folder.parent
@@ -432,12 +441,19 @@ def _package_xml(name: str, family: str, version: str, licences: list[str]) -> s
     return "\n".join(lines)
 
 
+def _cmake_quoted(text: str) -> str:
+    """One CMake argument, whatever is in it: a space or a ``;`` does not
+    split a quoted argument, and ``\\``, ``"`` and ``$`` are escaped."""
+    return '"' + re.sub(r'([\\"$])', r"\\\1", text) + '"'
+
+
 def _cmakelists(name: str, folders: list[str]) -> str:
     return "\n".join([
         "cmake_minimum_required(VERSION 3.10)",
         f"project({name} NONE)",
         "find_package(ament_cmake REQUIRED)",
-        f"install(DIRECTORY {' '.join(folders)} DESTINATION share/${{PROJECT_NAME}})",
+        f"install(DIRECTORY {' '.join(map(_cmake_quoted, folders))} "
+        "DESTINATION share/${PROJECT_NAME})",
         "install(FILES catalog.json DESTINATION share/${PROJECT_NAME})",
         "ament_package()",
         "",
@@ -529,17 +545,18 @@ def build_glb(root: Path, family: str, out: Path, *, version: str = "0.0.0",
             ET.indent(robot)
             urdfs[where] = (b'<?xml version="1.0"?>\n'
                             + ET.tostring(robot, encoding="utf-8") + b"\n")
-    files = dict(package.files)
+    # Each place in the package -> the file whose bytes go there.
+    files = {where: path for path, where in package.files.items()}
     # Above each entry's own file too: a robot of primitives names no file.
-    covered = [*files, *((root / e["entry"]).resolve() for e in entries)]
-    files.update({p: w for p, w in _licences(root, covered, package.problems).items()
-                  if p not in files})
+    covered = [*package.files, *((root / e["entry"]).resolve() for e in entries)]
+    for where, path in _licences(root, covered, package.problems).items():
+        files.setdefault(where, path)
     if package.problems:
         problems = list(dict.fromkeys(package.problems))
         raise BuildError(f"{family}: not built, {len(problems)} problem(s):\n  "
                          + "\n  ".join(problems))
     licences = sorted({e["licence"] for e in entries if e.get("licence")})
-    folders = sorted({"urdf", *(w.split("/", 1)[0] for w in files.values())})
+    folders = sorted({"urdf", *(w.split("/", 1)[0] for w in files)})
     generated = {
         "package.xml": _package_xml(name, family, version, licences).encode(),
         "CMakeLists.txt": _cmakelists(name, folders).encode(),
@@ -560,7 +577,7 @@ def build_glb(root: Path, family: str, out: Path, *, version: str = "0.0.0",
         with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as archive:
             for where, data in sorted(generated.items()):
                 _add(archive, f"{name}/{where}", data)
-            for path, where in sorted(files.items(), key=lambda item: item[1]):
+            for where, path in sorted(files.items()):
                 _add(archive, f"{name}/{where}", path.read_bytes())
         os.replace(partial, target)
     except OSError as exc:

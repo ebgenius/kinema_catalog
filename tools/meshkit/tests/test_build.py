@@ -129,7 +129,7 @@ def test_the_zip_is_a_package_holding_every_file_its_urdfs_name(catalog):
     assert (f"<parameters>package://{PACKAGE}/arm_fork/arm_description/config/"
             "controllers.yaml</parameters>") in urdf
     assert f"<name>{PACKAGE}</name>" in package_xml and "<license>MIT</license>" in package_xml
-    assert "install(DIRECTORY arm_fork urdf DESTINATION share/${PROJECT_NAME})" in cmake
+    assert 'install(DIRECTORY "arm_fork" "urdf" DESTINATION share/${PROJECT_NAME})' in cmake
 
 
 def test_the_rviz_lyrical_copy_turns_back_each_gltf_mesh_only(catalog):
@@ -426,3 +426,33 @@ def test_a_package_path_as_written_wins_over_its_decoded_spelling(catalog):
         names = set(archive.namelist())
     assert f"{PACKAGE}/arm_fork/arm_description/config/my%20controllers.yaml" in names
     assert f"{PACKAGE}/arm_fork/arm_description/config/my controllers.yaml" not in names
+
+
+def test_cmake_quotes_each_folder():
+    from meshkit.build import _cmakelists
+
+    assert 'install(DIRECTORY "my fork" "a;b" "x\\"y" "urdf" DESTINATION' in \
+        _cmakelists("p", ["my fork", "a;b", 'x"y', "urdf"])
+
+
+def symlink(link: Path, target: Path) -> None:
+    try:
+        link.symlink_to(target)
+    except OSError as exc:      # Windows without the privilege to make one
+        pytest.skip(f"cannot make a symlink here: {exc}")
+
+
+def test_a_licence_that_links_to_another_is_carried_in_both_places(catalog):
+    (catalog / ARM / "LICENSE.txt").unlink()
+    symlink(catalog / ARM / "LICENSE.txt", catalog / "src" / "arm_fork" / "LICENSE")
+    with zipfile.ZipFile(build(catalog)) as archive:
+        assert archive.read(f"{PACKAGE}/arm_fork/arm_description/LICENSE.txt") == \
+            archive.read(f"{PACKAGE}/arm_fork/LICENSE") == b"MIT, the fork's"
+
+
+def test_a_licence_that_links_to_nothing_refuses_the_build(catalog):
+    (catalog / ARM / "LICENSE.txt").unlink()
+    symlink(catalog / ARM / "LICENSE.txt", catalog / "nowhere")
+    with pytest.raises(BuildError, match="LICENSE.txt: links to .*nowhere, which is not "
+                                         "there"):
+        build(catalog)
