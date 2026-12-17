@@ -162,6 +162,22 @@ check_all() {
     R_FAMILY=$family; R_SUB=$sub; R_TYPE=$type; R_PATH=$path
     R_ARGS=$args; R_MESH=$mesh; R_LABEL=$label
     KINEMA_ROBOT=$id
+    # An MJCF entry is for Kinema: no URDF, so no viewer path. It is held to
+    # reading whole instead, includes and asset files (mjcf_check.py).
+    if [ "$type" = mjcf ]; then
+      if said=$(python3 "$CATALOG/docker/mjcf_check.py" "$CATALOG/$path" 2>&1); then
+        printf '  %-14s \033[32mok\033[0m    %s \033[2m(MJCF: %s)\033[0m\n' "$id" "$R_LABEL" "$said"
+        pass=$((pass + 1))
+      else
+        printf '  %-14s \033[31mFAIL\033[0m  %s\n' "$id" "$R_LABEL"
+        while IFS= read -r line; do
+          if [ -n "$line" ]; then printf '  %-14s       %s\n' "" "$line"; fi
+        done <<< "$(grep '^error' <<< "$said" | head -n 5 || true)"
+        failed+=("$id")
+        fail=$((fail + 1))
+      fi
+      continue
+    fi
     # Its errors are kept for the FAIL line; xacro's progress and info are not.
     if said=$( generate_urdf 2>&1 >/dev/null ); then
       printf '  %-14s \033[32mok\033[0m    %s\n' "$id" "$R_LABEL"
@@ -471,6 +487,8 @@ main() {
   fi
 
   lookup "$KINEMA_ROBOT" || die "unknown robot '$KINEMA_ROBOT' (see ./kinema_catalog.sh --list)"
+  [ "$R_TYPE" != mjcf ] \
+    || die "'$KINEMA_ROBOT' is an MJCF model, for Kinema: RViz and Gazebo read URDF"
 
   bold "$R_LABEL  [$R_FAMILY]  ROS 2 $ROS_DISTRO"
   build_index

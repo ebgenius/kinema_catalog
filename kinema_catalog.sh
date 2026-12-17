@@ -118,6 +118,9 @@ EOF
 # standard library only. The rows are collected first and checked, because a
 # failed process substitution would otherwise look like an empty catalog.
 declare -a IDS FAMILIES SUBS LABELS
+# MJCF entries are for Kinema: RViz and Gazebo read URDF, so they are listed
+# apart and can't be launched.
+declare -a MJCF_IDS=()
 load_catalog() {
   [ -f "$CATALOG_JSON" ] || die "catalog not found: $CATALOG_JSON"
   command -v python3 >/dev/null 2>&1 \
@@ -126,6 +129,7 @@ load_catalog() {
   rows=$(python3 "$CATALOG_ROWS" "$CATALOG_JSON") || die "could not read $CATALOG_JSON"
   while IFS=$'\t' read -r id family sub type path args mesh label; do
     [ -n "$id" ] || continue
+    if [ "$type" = mjcf ]; then MJCF_IDS+=("$id"); continue; fi
     IDS+=("$id"); FAMILIES+=("$family"); SUBS+=("$sub"); LABELS+=("$label")
   done <<< "$rows"
   [ "${#IDS[@]}" -gt 0 ] || die "no robots found in $CATALOG_JSON"
@@ -171,6 +175,17 @@ list_robots() {
     done
     if [ "$shown" -gt 0 ]; then printf '\n'; fi
   done
+  if [ "${#MJCF_IDS[@]}" -gt 0 ]; then
+    printf '%sMJCF, for Kinema%s %s(RViz and Gazebo read URDF, so these are not launched)%s\n' \
+      "$B" "$N" "$DIM" "$N"
+    printf '  %s\n' "${MJCF_IDS[*]}"
+  fi
+}
+
+is_mjcf() {
+  local id
+  for id in "${MJCF_IDS[@]}"; do [ "$id" = "$1" ] && return 0; done
+  return 1
 }
 
 pick_robot() {
@@ -425,6 +440,9 @@ if [ "$DO_SHELL" = 1 ]; then
 fi
 
 [ -n "$ROBOT" ] || ROBOT=$(pick_robot)
+if is_mjcf "$ROBOT"; then
+  die "'$ROBOT' is an MJCF model, for Kinema: RViz and Gazebo read URDF"
+fi
 idx=$(index_of "$ROBOT") || die "unknown robot '$ROBOT' — try ./kinema_catalog.sh --list"
 [ -n "$VIEWER" ] || VIEWER=$(pick_viewer)
 case "$VIEWER" in rviz|gz|none) ;; *) die "unknown viewer '$VIEWER' (rviz or gz)" ;; esac

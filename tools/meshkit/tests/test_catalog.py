@@ -190,8 +190,8 @@ def test_the_family_is_the_file_name(tmp_path):
         catalog.build(tmp_path)
 
 
-def test_entry_must_be_xacro_or_urdf_inside_the_repository(tmp_path):
-    for entry, message in [("src/arm_fork/robot.sdf", ".xacro or .urdf"),
+def test_entry_must_be_xacro_urdf_or_mjcf_inside_the_repository(tmp_path):
+    for entry, message in [("src/arm_fork/robot.sdf", r".xacro, .urdf or .xml \(MJCF\)"),
                            ("../elsewhere/arm.urdf", "relative to the repository root"),
                            ("/elsewhere/arm.urdf", "relative to the repository root")]:
         make(tmp_path, entries=ENTRY.format(id="arm", submodule="arm_fork").replace(
@@ -304,3 +304,54 @@ def test_catalog_rows_fails_loudly_on_an_unreadable_file(tmp_path):
     assert result.returncode == 1
     assert result.stdout == ""
     assert "cannot read" in result.stderr
+
+
+# ------------------------------------------------------------------ MJCF (#42)
+
+MJCF = """\
+  - id: arm_mj
+    name: Arm (MJCF)
+    category: arm
+    submodule: arm_fork
+    entry: src/arm_fork/mjcf/arm.xml
+    licence: MIT
+"""
+
+
+def test_an_xml_entry_is_an_mjcf_one(tmp_path):
+    root = make(tmp_path, entries=MJCF)
+    (root / "src" / "arm_fork" / "mjcf").mkdir()
+    (root / "src" / "arm_fork" / "mjcf" / "arm.xml").write_text("<mujoco/>", encoding="utf-8")
+    document = catalog.build(root)
+    [entry] = document["entries"]
+    assert (entry["format"], entry["args"], entry["mesh_base"]) == ("mjcf", {}, None)
+    schema = json.loads((REPO / catalog.SCHEMA_FILE).read_text(encoding="utf-8"))
+    jsonschema.validate(document, schema, cls=jsonschema.Draft202012Validator)
+
+
+@pytest.mark.parametrize("extra", ["    args:\n      dof: \"7\"\n",
+                                   "    mesh_base: src/arm_fork/mjcf\n"])
+def test_an_mjcf_entry_takes_no_args_or_mesh_base(tmp_path, extra):
+    with pytest.raises(catalog.CatalogError, match="an MJCF entry takes no"):
+        catalog.build(make(tmp_path, entries=MJCF + extra))
+
+
+def test_the_schema_and_meshkit_hold_the_same_formats():
+    entry = json.loads((REPO / catalog.SCHEMA_FILE).read_text(encoding="utf-8"))["$defs"]["entry"]
+    assert set(entry["properties"]["format"]["enum"]) == set(catalog.FORMATS.values())
+
+
+@pytest.mark.parametrize(("entry", "valid"), [
+    ({"entry": "src/x/x.xml", "format": "mjcf"}, True),
+    ({"entry": "src/x/x.urdf", "format": "mjcf"}, False),       # not an MJCF file
+    ({"entry": "src/x/x.xml", "format": "mjcf", "args": {"a": "1"}}, False),
+    ({"entry": "src/x/x.xml", "format": "mjcf", "mesh_base": "src/x"}, False),
+])
+def test_the_schema_holds_an_mjcf_entry_to_its_shape(entry, valid):
+    schema = json.loads((REPO / catalog.SCHEMA_FILE).read_text(encoding="utf-8"))
+    document = {"schema_version": catalog.SCHEMA_VERSION, "entries": [{
+        "id": "x", "name": "X", "kind": "robot", "category": "arm", "family": "acme",
+        "maker": "Acme", "tags": [], "licence": "MIT", "submodule": "x",
+        "args": {}, "mesh_base": None, **entry}]}
+    errors = list(jsonschema.Draft202012Validator(schema).iter_errors(document))
+    assert (not errors) == valid, errors

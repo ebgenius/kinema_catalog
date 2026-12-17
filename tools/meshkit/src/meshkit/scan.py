@@ -497,6 +497,8 @@ class Scanner:
         # yielding nothing: skipped, its robots' rendered references would
         # vanish without a word and their meshes read as unreferenced.
         for entry in load_catalog(self.root):
+            if entry["format"] == "mjcf":
+                continue        # no URDF to render: MuJoCo reads its meshes itself
             yield {"id": entry["id"], "fork": entry["submodule"], "type": entry["format"],
                    "path": entry["entry"], "args": entry["args"],
                    "mesh_base": entry.get("mesh_base")}

@@ -4,7 +4,8 @@ Companion catalog to [kinema](https://github.com/ebgenius/kinema), the Blender a
 real robotic animations in Blender.
 
 This repo collects **forks of popular public ROS 2 robot description packages** (URDF/Xacro,
-meshes, configs) as submodules, so they can be worked on with three goals:
+meshes, configs), and of MuJoCo models (MJCF) for Kinema, as submodules, so they can be
+worked on with three goals:
 
 1. **Improve the descriptions** — fix joint limits, inertias, collision geometry, naming.
 2. **Modernise the meshes** — migrate away from `.dae` (COLLADA) toward better long-term
@@ -72,8 +73,13 @@ nothing else.
 ./kinema_catalog.sh --check          # flatten every robot, report what breaks
 ```
 
+An MJCF entry (a MuJoCo model, `format: mjcf`) is for Kinema: RViz and Gazebo read URDF,
+so `--list` shows those apart and the launcher won't open one.
+
 `--check` is the one to run after editing a description or swapping meshes: it
 processes every entry in the catalog and tells you which ones stopped resolving.
+An MJCF entry is held to reading whole: every include and every mesh or texture file
+there, and a body in its world.
 An entry that renders a robot with no links fails too, with the reason under its
 FAIL line: a xacro that only defines macros produces exactly that, without an error
 of its own. One with links but no visual at all is a warning, since RViz would show
@@ -158,6 +164,16 @@ gripper and Dex hands from `unitree_ros`, above.
 | `schunk_description` | [SCHUNK-SE-Co-KG/…](https://github.com/SCHUNK-SE-Co-KG/schunk_description) | `ros1` | SCHUNK EGP, EGU 50, PZN-plus, PZV 64; the fingers are fixed and don't open |
 | `schunk_svh_ros_driver` | [SCHUNK-SE-Co-KG/…](https://github.com/SCHUNK-SE-Co-KG/schunk_svh_ros_driver) | `ros2` | SCHUNK SVH five-finger hand |
 
+### MuJoCo models (MJCF)
+
+For Kinema, which reads MJCF. Where a robot has a ROS description too, the catalog keeps
+both, and the entry's `format` tells them apart. Each Menagerie model carries its own
+licence, in its folder.
+
+| Package | Upstream | Branch | Robots |
+| --- | --- | --- | --- |
+| `mujoco_menagerie` | [google-deepmind/mujoco_menagerie](https://github.com/google-deepmind/mujoco_menagerie) | `main` | UR5e (`ur5e_mjcf`) |
+
 ## Layout
 
 - `kinema_catalog.sh` / `.ps1` — the launcher described above.
@@ -188,6 +204,9 @@ HTTPS override:
 ```sh
 # first checkout
 git submodule update --init --recursive
+# ...without mujoco_menagerie (647 MB of history, a 2.1 GB checkout), which only
+# its MJCF entries need: set this once, before the line above
+git config submodule.src/mujoco_menagerie.update none
 # ...or, without an SSH key
 git -c url."https://github.com/".insteadOf=git@github.com: submodule update --init --recursive
 

@@ -26,11 +26,11 @@ entries:
 | `name` | yes | Human-readable name. |
 | `category` | a robot's | Which robot; on every `robot`, and on nothing else. See below. |
 | `submodule` | yes | The fork under `src/` that holds the description. The launcher clones it on demand. |
-| `entry` | yes | The file to open, relative to the repository root, ending in `.xacro` or `.urdf`; the format follows from the suffix. Usually inside the submodule; otherwise a wrapper kept in this repository under `descriptions/` (see the Clearpath platforms). |
+| `entry` | yes | The file to open, relative to the repository root, ending in `.xacro`, `.urdf`, or `.xml` for an MJCF model; the format follows from the suffix. Usually inside the submodule; otherwise a wrapper kept in this repository under `descriptions/` (see the Clearpath platforms). |
 | `licence` | yes | The description's licence, as an SPDX expression. |
 | `licence_note` | no | What the licence restricts, where it restricts anything (the UR20's and UR30's meshes). |
-| `args` | no | xacro arguments, passed as `name:=value`. Values are strings, without whitespace. |
-| `mesh_base` | no | For a URDF that names meshes by relative path: the directory they resolve against, relative to the repository root. |
+| `args` | no | xacro arguments, passed as `name:=value`. Values are strings, without whitespace. Not on an MJCF entry. |
+| `mesh_base` | no | For a URDF that names meshes by relative path: the directory they resolve against, relative to the repository root. Not on an MJCF entry, whose `<compiler meshdir>` says where its meshes are. |
 | `kind` | no | How the entry is used; `robot` by default. See below. |
 | `tags` | no | What `kind` and `category` leave out, from the list below. |
 
@@ -39,6 +39,20 @@ in, and optional fields have their defaults (`kind: robot`, `tags: []`, `args: {
 `mesh_base: null`). `category` is there for a robot and absent for anything else.
 [`../catalog.schema.json`](../catalog.schema.json) describes the file; it is schema
 version 2.
+
+### An MJCF entry
+
+An entry whose file ends in `.xml` is a MuJoCo model, `format: mjcf`, for Kinema. It
+takes no `args` or `mesh_base`: MuJoCo reads the model as it is. Where a robot has a ROS
+description too, keep both entries, with the same `name` and an id ending in `_mjcf`
+(`ur5e` and `ur5e_mjcf`): a reader tells them apart by `format`. Give the robot's file,
+not Menagerie's `scene.xml`, which only adds a floor and lights around it. The licence is
+the model's own: Menagerie keeps one `LICENSE` per model folder.
+
+The launcher can't open one (RViz and Gazebo read URDF), and the `-glb` zip, a ROS
+package, leaves it out. `--check` holds it to reading whole instead. Adding `mjcf` did not
+change `schema_version`: a reader that doesn't know a format leaves that entry out, so an
+older Kinema keeps reading the rest of the catalog.
 
 ## What an entry is
 

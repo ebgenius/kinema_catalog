@@ -562,7 +562,8 @@ uv run meshkit wire --entry ur5e --unwire               # back to the source mes
 
 `convert` writes the GLBs and leaves the description alone, so RViz, Gazebo and Kinema
 keep loading the `.dae`, `.stl` or `.obj`. `wire` changes the description's visual
-references to `.glb`, in the fork, for the catalog entries you name:
+references to `.glb`, in the fork, for the catalog entries you name. It edits URDF and
+xacro: an MJCF entry named with `--entry` is refused, and `--fork` leaves one out.
 
 - **Only what the entry uses.** The entry is rendered with its catalog arguments, and xacro
   reports every file it read: macros, and YAML such as Universal Robots'
@@ -617,8 +618,9 @@ uv run meshkit build kuka --out somewhere # elsewhere than dist/
 
 A release carries each family as zips (#26). `build` writes the `-glb` one:
 `<family>-glb.zip`, a ROS 2 package named `kinema_catalog_<family>` for RViz, Gazebo
-and the other ROS tools. Unzip it into a workspace's `src/` and `colcon build`. It
-holds:
+and the other ROS tools. Unzip it into a workspace's `src/` and `colcon build`. An
+MJCF entry is left out, since those tools can't read one, and a family of MJCF entries
+alone has no `-glb` zip (`--all` skips it). It holds:
 
 - **One flat URDF per entry** in `urdf/`, rendered with the entry's own arguments, as
   `--check` renders it.

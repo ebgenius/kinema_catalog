@@ -506,3 +506,25 @@ def test_a_yaml_key_that_does_not_load_is_its_own_key():
     found = list(wiring._visual_references(Path("visual.yaml"), text))
     assert [(raw, hints, problem) for _, raw, hints, problem in found] == \
         [("m.dae", ("p",), None)]
+
+
+def with_an_mjcf_entry(root: Path) -> Path:
+    write(root, "src/arm_fork/mjcf/arm.xml", "<mujoco><worldbody><body/></worldbody></mujoco>")
+    source = root / "catalog" / "test.yaml"
+    source.write_text(source.read_text(encoding="utf-8") + """\
+  - id: arm_mjcf
+    name: Arm
+    category: arm
+    submodule: arm_fork
+    entry: src/arm_fork/mjcf/arm.xml
+    licence: MIT
+""", encoding="utf-8")
+    meshkit.catalog.write(root)
+    return root
+
+
+def test_an_mjcf_entry_is_named_as_not_wired_and_left_out_of_its_fork(catalog):
+    with_an_mjcf_entry(catalog)
+    with pytest.raises(wiring.WireError, match="MJCF entries are not wired yet: arm_mjcf"):
+        wiring.rows(catalog, entries=["arm_mjcf"])
+    assert [r["id"] for r in wiring.rows(catalog, forks=["arm_fork"])] == ["arm"]

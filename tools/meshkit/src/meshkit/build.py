@@ -48,6 +48,9 @@ from meshkit.catalog import load as load_catalog
 from meshkit.scan import Scanner, mesh_base, strip_file_uri
 
 MESH_SUFFIXES = (".dae", ".stl", ".obj", ".glb", ".gltf")
+# The formats a ROS package carries: an MJCF entry is for Kinema, and RViz and
+# Gazebo cannot read it, so the -glb zip leaves it out.
+ROS_FORMATS = ("urdf", "xacro")
 PREFIX = "kinema_catalog_"
 # A zip's entries carry this date, so that building the same tree twice
 # gives the same bytes.
@@ -548,9 +551,13 @@ def build_glb(root: Path, family: str, out: Path, *, version: str = "0.0.0",
     root = root.resolve()
     name = package_name(family)
     check_version(version)
-    entries = [e for e in load_catalog(root) if e["family"] == family]
-    if not entries:
+    everything = [e for e in load_catalog(root) if e["family"] == family]
+    if not everything:
         raise BuildError(f"no catalog entry in family {family!r}")
+    entries = [e for e in everything if e["format"] in ROS_FORMATS]
+    left_out = [e["id"] for e in everything if e["format"] not in ROS_FORMATS]
+    if not entries:
+        raise BuildError(f"{family}: no URDF or xacro entry, so no ROS package to build")
     if scanner is None:
         scanner = Scanner(root, suffixes=MESH_SUFFIXES)
         scanner.index()
@@ -562,9 +569,6 @@ def build_glb(root: Path, family: str, out: Path, *, version: str = "0.0.0",
         row = {"id": entry["id"], "fork": entry["submodule"], "type": entry["format"],
                "path": entry["entry"], "args": entry["args"],
                "mesh_base": entry.get("mesh_base")}
-        if entry["format"] not in ("urdf", "xacro"):
-            package.problems.append(f"{entry['id']}: {entry['format']} is not a URDF")
-            continue
         try:
             tree = ET.fromstring(scanner._render(row))
         except Exception as exc:  # noqa: BLE001 - xacro raises its own types
@@ -627,7 +631,8 @@ def build_glb(root: Path, family: str, out: Path, *, version: str = "0.0.0",
     finally:
         if partial and os.path.exists(partial):
             os.remove(partial)
-    progress(f"{target}: {len(entries)} robots, {len(files)} files")
+    progress(f"{target}: {len(entries)} robots, {len(files)} files"
+             + (f"; left out, not URDF: {', '.join(left_out)}" if left_out else ""))
     return target
 
 
@@ -639,4 +644,5 @@ def _add(archive: zipfile.ZipFile, name: str, data: bytes) -> None:
 
 
 def families(root: Path) -> list[str]:
-    return sorted({e["family"] for e in load_catalog(root)})
+    """The families with a ROS package to build: one URDF or xacro entry at least."""
+    return sorted({e["family"] for e in load_catalog(root) if e["format"] in ROS_FORMATS})

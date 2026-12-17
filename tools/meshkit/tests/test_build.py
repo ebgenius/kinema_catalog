@@ -473,3 +473,38 @@ def test_a_file_directly_under_src_goes_under_catalog(catalog):
     assert f"{PACKAGE}/catalog/src/shared.yaml" in names
     assert f"{PACKAGE}/shared.yaml" not in names
     assert '"./catalog"' in cmake and "shared.yaml" not in cmake
+
+
+def test_an_mjcf_entry_is_left_out_of_the_ros_package(catalog):
+    write(catalog, "src/arm_fork/mjcf/arm.xml", "<mujoco><worldbody><body/></worldbody></mujoco>")
+    source = catalog / "catalog" / "test.yaml"
+    source.write_text(source.read_text(encoding="utf-8") + """\
+  - id: arm_mjcf
+    name: Arm
+    category: arm
+    submodule: arm_fork
+    entry: src/arm_fork/mjcf/arm.xml
+    licence: MIT
+""", encoding="utf-8")
+    meshkit.catalog.write(catalog)
+    said = []
+    with zipfile.ZipFile(build_glb(catalog, "test", catalog / "dist",
+                                   progress=said.append)) as archive:
+        names = set(archive.namelist())
+        entries = json.loads(archive.read(f"{PACKAGE}/catalog.json"))["entries"]
+    assert [e["id"] for e in entries] == ["arm"]
+    assert not any("mjcf" in n for n in names)
+    assert said and said[0].endswith("left out, not URDF: arm_mjcf")
+
+
+def test_a_family_of_mjcf_entries_alone_has_no_ros_package(catalog, monkeypatch):
+    source = catalog / "catalog" / "test.yaml"
+    write(catalog, "src/arm_fork/mjcf/arm.xml", "<mujoco><worldbody><body/></worldbody></mujoco>")
+    source.write_text(source.read_text(encoding="utf-8").replace(
+        f"entry: {ARM}/urdf/arm.urdf.xacro", "entry: src/arm_fork/mjcf/arm.xml"),
+        encoding="utf-8")
+    meshkit.catalog.write(catalog)
+    with pytest.raises(BuildError, match="no URDF or xacro entry"):
+        build(catalog)
+    from meshkit.build import families
+    assert families(catalog) == []
