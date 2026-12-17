@@ -43,6 +43,10 @@ def binary_stl(triangles: int) -> bytes:
      "mjcf"),
     ("scene.xml", '<mujoco><include file="arm.xml"/><worldbody><geom type="plane"/>'
                   '</worldbody></mujoco>', None),
+    ("arm.srdf.xacro", f'<robot {XACRO} name="arm"><xacro:arm_srdf/></robot>', None),
+    ("arm_moveit.xacro", f'<robot {XACRO} name="arm"><xacro:arg name="p" default=""/>'
+                         '<group name="arm"><chain base_link="a" tip_link="b"/></group>'
+                         '</robot>', None),
     ("other.xml", "<launch/>", None),
     ("broken.urdf", "<robot", None),
 ])
@@ -1032,9 +1036,30 @@ def test_the_rest_of_a_fork_is_every_robot_its_entries_do_not_render(tmp_path):
     write(fork / "arm" / "urdf" / "arm.urdf", urdf(link("a", None, mass=1)))
     write(fork / "hand" / "urdf" / "hand.urdf", urdf(link("h", None, mass=1)))
     spec = {"dir": str(fork), "folder": "", "root": str(tmp_path), "packages": {},
-            "entries": None, "exclude": [str(tmp_path / "src/arm/arm/urdf/arm.urdf")],
+            "entries": None, "exclude": [{"path": str(tmp_path / "src/arm/arm/urdf/arm.urdf"),
+                                          "format": "urdf", "args": None}],
             "path_base": None, "scrub": []}
     assert [r["path"] for r in audit.audit_repo(spec)["robots"]] == ["hand/urdf/hand.urdf"]
+
+
+def test_a_file_an_entry_includes_is_not_in_the_rest(tmp_path):
+    # A wrapper under descriptions/ includes its fork's robot file, with the
+    # entry's arguments; that file is the entry's robot, not another one.
+    fork = tmp_path / "src" / "base"
+    write(fork / "urdf" / "base.urdf.xacro", f"""<robot name="base" {XACRO}>
+  <xacro:arg name="wheels" default="4"/>
+  <link name="body"/>
+</robot>""")
+    write(fork / "urdf" / "cart.urdf.xacro", '<robot name="cart"><link name="c"/></robot>')
+    wrapper = write(tmp_path / "descriptions" / "base.urdf.xacro",
+                    f"""<robot name="base" {XACRO}>
+  <xacro:include filename="../src/base/urdf/base.urdf.xacro"/>
+</robot>""")
+    spec = {"dir": str(fork), "folder": "", "root": str(tmp_path), "packages": {},
+            "entries": None,
+            "exclude": [{"path": str(wrapper), "format": "xacro", "args": {"wheels": "3"}}],
+            "path_base": None, "scrub": []}
+    assert [r["path"] for r in audit.audit_repo(spec)["robots"]] == ["urdf/cart.urdf.xacro"]
 
 
 def test_the_rest_of_a_fork_is_a_candidate_and_shows_only_when_it_has_something():
@@ -1058,6 +1083,15 @@ def test_the_rest_of_a_fork_is_a_candidate_and_shows_only_when_it_has_something(
     assert "[me/arm (the catalog's fork)](https://github.com/me/arm)" in text
     assert "me/leg (the catalog's fork)" not in text and "no robot file" not in text
     assert "every other robot in the catalog's forks" in text
+    shown = audit.Audit("now", dict(audit.WEIGHTS), [fork, bare, rest, empty]).as_json()
+    assert [r["key"] for r in shown["repos"]] == ["fork:arm", "fork:leg", "rest:arm"]
+
+
+def test_a_forks_only_report_says_it_has_no_candidates():
+    fork = audit.RepoReport("fork:arm", "me/arm", "", ["catalog"], "arm", "MIT", False)
+    text = audit.render_markdown(audit.Audit("now", dict(audit.WEIGHTS), [fork], lists=False))
+    assert "`--forks-only` left out every candidate" in text
+    assert "the upstream report's lists" not in text
 
 
 def test_a_fork_that_fails_is_listed_once_not_again_for_its_rest():
@@ -1070,7 +1104,7 @@ def test_a_fork_that_fails_is_listed_once_not_again_for_its_rest():
     assert failed.count("the submodule is not checked out") == 1
 
 
-def test_no_fetch_refuses_the_audits_own_clone_when_its_checkout_failed(tmp_path):
+def test_no_fetch_refuses_a_clone_whose_checkout_failed(tmp_path):
     import subprocess
 
     dest = tmp_path / "x__y"
@@ -1092,6 +1126,8 @@ def test_no_fetch_refuses_the_audits_own_clone_when_its_checkout_failed(tmp_path
     (dest / "deep").rmdir()
     with pytest.raises(RuntimeError, match="nothing checked out"):
         audit.fetch("x/y", tmp_path, update=False)
-    # Someone's own clone is never refused: it is measured as it stands.
+    # Whoever made it: the audit's own clone never gets here (git clone fails,
+    # and the staging folder goes), but an older one, or someone's, can.
     (dest / ".git" / audit.OWNED).unlink()
-    assert audit.fetch("x/y", tmp_path, update=False)[0] == dest
+    with pytest.raises(RuntimeError, match="nothing checked out"):
+        audit.fetch("x/y", tmp_path, update=False)

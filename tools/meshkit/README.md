@@ -178,20 +178,22 @@ is refused. A candidate list that can't be read stops a full audit, but
 not a `--repo` one: the report names the list, whose candidates then supply no packages.
 
 **What is audited.** Every entry in `catalog.json`, rendered with its own arguments;
-every other robot in the catalog's forks, a candidate still; and every repository the
-upstream report's lists name that the catalog doesn't carry (fiveages' README rows are
-folders of its one repository). A fork's other robots are measured from the submodule
-as pinned, shown as the fork's repository marked *(the catalog's fork)*: a list that
-names a forked repository adds its name to that row's sources rather than cloning it
-again. They are candidates, so `--forks-only` leaves them out; `--only <fork>` takes
-both the fork's entries and its other robots. Candidates are shallow-cloned
+every other robot in the catalog's forks, a candidate still (a file an entry includes,
+as a wrapper under `descriptions/` includes its fork's, is that entry's robot); and every
+repository the upstream report's lists name that the catalog doesn't carry (fiveages'
+README rows are folders of its one repository). A fork's other robots are measured
+from the submodule as pinned, shown as the fork's repository marked *(the catalog's
+fork)*: a list that names a forked repository adds its name to that row's sources rather
+than cloning it again. They are candidates, so `--forks-only` leaves them out; `--only <fork>` takes
+both the fork's entries and its other robots. Every other candidate is shallow-cloned
 into a cache outside the repository: `~/.cache/kinema_catalog/audit` (under
 `$XDG_CACHE_HOME` if set), or `--cache`. Not `%LOCALAPPDATA%`, which a packaged Windows
 app has redirected to a folder of its own. The first run clones about
 10 GB; later runs fetch only what changed. Git LFS files are not fetched, and are
 reported as such.
 
-**A robot** is a `.urdf`, a `.xacro` whose `<robot>` does more than define macros, or
+**A robot** is a `.urdf`, a `.xacro` whose `<robot>` does more than define macros (and
+isn't an SRDF, MoveIt's `<robot>` of groups and collision pairs), or
 an MJCF `.xml` with a body of its own (a `scene.xml` that only includes the robot isn't
 a second one). A candidate is one row per robot file, evaluated with its default
 arguments. The catalog is one row per entry, evaluated with the entry's own arguments,
@@ -223,9 +225,9 @@ The audit resets, replaces or deletes only what it made, and marks what it makes
 in before it is moved into place. Anything unmarked at a clone's place is refused and
 left as it is, a clone of the same repository included, since it may be someone's
 checkout with changes in it; `--no-fetch` measures such a clone without touching it.
-`--no-fetch` refuses one of the audit's own clones with nothing checked out, which is
-what a checkout Windows refused leaves (a file name with `:` in it): measured, it would
-pass for a repository with no robot. One missing only a few files, a path too long, is
+`--no-fetch` refuses a clone with nothing checked out though its commit has files,
+whoever made it: that is what a checkout Windows refused leaves (a file name with `:` in
+it), and measured, it would pass for a repository with no robot. One missing only a few files, a path too long, is
 measured as it stands.
 A run removes its own staging folder however it fails. One is left only by a run that
 was killed, and is cleared once its mark is older than the clone time limit (30
