@@ -142,7 +142,7 @@ generate_urdf() {
 # Flatten every catalog entry and report what breaks. One index build for
 # the whole run, so this is cheap enough to use as a CI check on the catalog.
 check_all() {
-  local id family sub type path args mesh label pass=0 fail=0 first_ok="" said line turned
+  local id family sub type path args mesh label pass=0 fail=0 first_ok="" said line turned looked
   local -a failed=() doubted=() massless=()
   # Gazebo's half of the viewer path, when this image has Gazebo: what the
   # launcher would spawn, converted to SDF the way Gazebo converts it (#53).
@@ -172,12 +172,16 @@ check_all() {
       said=$(python3 "$CATALOG/docker/label_check.py" "$CATALOG/catalog.json" "$id" \
                "$GEN_DIR/robot.urdf" 2>&1) || said="label not checked: $said"
       # Links and not one visual: RViz would show nothing. Honest for a frame
-      # tree, so a warning.
-      if ! python3 -c 'import sys, xml.etree.ElementTree as ET
-sys.exit(ET.parse(sys.argv[1]).getroot().find("link/visual") is None)' \
-           "$GEN_DIR/robot.urdf" 2>/dev/null; then
-        said="${said:+$said$'\n'}RViz: no link has a visual, so nothing would show"
-      fi
+      # tree, so a warning. Exit 3 is that answer; anything else is the check
+      # failing, which says so rather than passing for a visual found.
+      looked=$(python3 -c 'import sys, xml.etree.ElementTree as ET
+sys.exit(3 if ET.parse(sys.argv[1]).getroot().find("link/visual") is None else 0)' \
+           "$GEN_DIR/robot.urdf" 2>&1) && looked=0 || looked="$?:$looked"
+      case $looked in
+        0) ;;
+        3:*) said="${said:+$said$'\n'}RViz: no link has a visual, so nothing would show" ;;
+        *) said="${said:+$said$'\n'}visuals not checked: $(tail -n 1 <<< "${looked#*:}")" ;;
+      esac
       # The copy RViz would load, where RViz turns glTF meshes: one it cannot
       # write would stop the launch.
       if rviz_turns_gltf && ! turned=$(python3 "$CATALOG/docker/rviz_description.py" \
@@ -196,10 +200,20 @@ sys.exit(ET.parse(sys.argv[1]).getroot().find("link/visual") is None)' \
       fi
     else
       printf '  %-14s \033[31mFAIL\033[0m  %s\n' "$id" "$R_LABEL"
-      # The error lines only: the cause, without xacro's whole traceback.
+      # The cause, without a whole traceback: the launcher's own error lines,
+      # else the first and last unindented lines anything else printed (no
+      # traceback frames). xacro writes its diagnostic first ("XML parsing
+      # error: ...") and a raised exception ends with its message.
+      said=$(sed 's/\x1b\[[0-9;]*m//g' <<< "$said" \
+             | grep -v -e '^==>' -e '^Traceback' -e '^[[:space:]]' -e '^$' || true)
+      if grep -q '^error' <<< "$said"; then
+        said=$(grep '^error' <<< "$said" | tail -n 3)
+      else
+        said=$( { head -n 1 <<< "$said"; tail -n 1 <<< "$said"; } | uniq)
+      fi
       while IFS= read -r line; do
-        printf '  %-14s       %s\n' "" "$line"
-      done < <(sed 's/\x1b\[[0-9;]*m//g' <<< "$said" | grep '^error' | tail -n 3)
+        if [ -n "$line" ]; then printf '  %-14s       %s\n' "" "$line"; fi
+      done <<< "$said"
       failed+=("$id")
       fail=$((fail + 1))
     fi
