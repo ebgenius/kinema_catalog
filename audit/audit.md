@@ -1,9 +1,9 @@
 # Robot description audit
 
-Written by `meshkit audit` on 2026-12-15 22:18 UTC. Every robot in the catalog's forks, and every robot in the repositories the upstream report's lists name, measured the same way and scored out of 100. [`audit.json`](audit.json) has every measurement.
+Written by `meshkit audit` on 2026-12-17 12:11 UTC. Every catalog entry, every other robot in the catalog's forks, and every robot in the repositories the upstream report's lists name, measured the same way and scored out of 100. [`audit.json`](audit.json) has every measurement.
 
 - **The catalog:** 302 entries in 31 forks.
-- **Candidates:** 3517 robots in 154 of 162 repositories or folders; 2 could not be audited (listed at the end).
+- **Candidates:** 3743 robots in 173 of 181 repositories or folders; 2 could not be audited (listed at the end).
 
 ## How a robot is scored
 
@@ -328,10 +328,28 @@ Not measured: whether Kinema imports the robot, and whether its kinematics match
 
 ## The 100 best-scoring candidates
 
-One row per ROS package: 2569 packages (or files outside any) hold the 3517 candidate robots. Each row shows the package's most complete robot (the file with the most links among those that flatten) and how many robot files the package has; its components and other variants are in the repository's details below.
+One row per ROS package: 2703 packages (or files outside any) hold the 3743 candidate robots. Each row shows the package's most complete robot (the file with the most links among those that flatten) and how many robot files the package has; its components and other variants are in the repository's details below.
 
 | Score | Package | Robot | Links | Files | Repository | Licence | Formats | Triangles |
 |--:|---|---|--:|--:|---|---|---|--:|
+| 100 | irobot_create_description | `irobot_create_common/irobot_create_description/urdf/dock/standard_dock.urdf.xacro` | 5 | 1 | [ebgenius/create3_sim (the catalog's fork)](https://github.com/ebgenius/create3_sim) | BSD-3-Clause | 1 DAE | 56,808 |
+| 100 | dsr_description2 | `dsr_description2/urdf/m0609.urdf` | 9 | 41 | [ebgenius/doosan-robot2 (the catalog's fork)](https://github.com/ebgenius/doosan-robot2) | Apache-2.0 | 10 DAE | 59,380 |
+| 100 | dsr_moveit_config_a0509 | `dsr_moveit2/dsr_moveit_config_a0509/config/a0509.urdf.xacro` | 9 | 1 | [ebgenius/doosan-robot2 (the catalog's fork)](https://github.com/ebgenius/doosan-robot2) | Apache-2.0 | 14 DAE | 89,962 |
+| 100 | dsr_moveit_config_a0912 | `dsr_moveit2/dsr_moveit_config_a0912/config/a0912.urdf.xacro` | 9 | 1 | [ebgenius/doosan-robot2 (the catalog's fork)](https://github.com/ebgenius/doosan-robot2) | Apache-2.0 | 14 DAE | 92,121 |
+| 100 | dsr_moveit_config_h2017 | `dsr_moveit2/dsr_moveit_config_h2017/config/h2017.urdf.xacro` | 9 | 1 | [ebgenius/doosan-robot2 (the catalog's fork)](https://github.com/ebgenius/doosan-robot2) | Apache-2.0 | 10 DAE | 89,394 |
+| 100 | dsr_moveit_config_h2515 | `dsr_moveit2/dsr_moveit_config_h2515/config/h2515.urdf.xacro` | 9 | 1 | [ebgenius/doosan-robot2 (the catalog's fork)](https://github.com/ebgenius/doosan-robot2) | Apache-2.0 | 10 DAE | 89,542 |
+| 100 | dsr_moveit_config_m0609 | `dsr_moveit2/dsr_moveit_config_m0609/config/m0609.urdf.xacro` | 10 | 1 | [ebgenius/doosan-robot2 (the catalog's fork)](https://github.com/ebgenius/doosan-robot2) | Apache-2.0 | 10 DAE | 59,380 |
+| 100 | dsr_moveit_config_m0617 | `dsr_moveit2/dsr_moveit_config_m0617/config/m0617.urdf.xacro` | 9 | 1 | [ebgenius/doosan-robot2 (the catalog's fork)](https://github.com/ebgenius/doosan-robot2) | Apache-2.0 | 10 DAE | 57,412 |
+| 100 | dsr_moveit_config_m1013 | `dsr_moveit2/dsr_moveit_config_m1013/config/m1013.urdf.xacro` | 8 | 1 | [ebgenius/doosan-robot2 (the catalog's fork)](https://github.com/ebgenius/doosan-robot2) | Apache-2.0 | 10 DAE | 102,928 |
+| 100 | dsr_moveit_config_m1509 | `dsr_moveit2/dsr_moveit_config_m1509/config/m1509.urdf.xacro` | 9 | 1 | [ebgenius/doosan-robot2 (the catalog's fork)](https://github.com/ebgenius/doosan-robot2) | Apache-2.0 | 10 DAE | 58,382 |
+| 100 | kuka_cybertech_support | `kuka_cybertech_support/urdf/kr10_r1440_2.urdf.xacro` | 11 | 1 | [ebgenius/kuka_robot_descriptions (the catalog's fork)](https://github.com/ebgenius/kuka_robot_descriptions) | Apache-2.0 | 7 DAE | 141,488 |
+| 100 | kuka_fortec_support | `kuka_fortec_support/urdf/kr640_r2800_2.urdf.xacro` | 11 | 1 | [ebgenius/kuka_robot_descriptions (the catalog's fork)](https://github.com/ebgenius/kuka_robot_descriptions) | Apache-2.0 | 7 DAE | 232,889 |
+| 100 | kuka_resources | `kuka_resources/urdf/dual_arm_template.urdf.xacro` | 21 | 2 | [ebgenius/kuka_robot_descriptions (the catalog's fork)](https://github.com/ebgenius/kuka_robot_descriptions) | Apache-2.0 | 7 GLB | 242,596 |
+| 100 | kinova_gen3_lite_moveit_config | `kortex_moveit_config/kinova_gen3_lite_moveit_config/config/gen3_lite_gen3_lite_2f.urdf.xacro` | 15 | 2 | [ebgenius/ros2_kortex (the catalog's fork)](https://github.com/ebgenius/ros2_kortex) | BSD | 11 GLB | 187,166 |
+| 100 | schunk_svh_driver | `schunk_svh_driver/urdf/schunk_svh_driver.xacro` | 32 | 10 | [ebgenius/schunk_svh_ros_driver (the catalog's fork)](https://github.com/ebgenius/schunk_svh_ros_driver) | GPL-3.0 | 23 GLB | 18,205 |
+| 100 | schunk_svh_simulation | `schunk_svh_simulation/urdf/schunk_svh_simulation.xacro` | 32 | 2 | [ebgenius/schunk_svh_ros_driver (the catalog's fork)](https://github.com/ebgenius/schunk_svh_ros_driver) | GPL-3.0 | 23 GLB | 18,205 |
+| 100 | b2_description | `robots/b2_description/urdf/b2_description.urdf` | 37 | 1 | [ebgenius/unitree_ros (the catalog's fork)](https://github.com/ebgenius/unitree_ros) | BSD-3-Clause | 13 DAE | 81,292 |
+| 100 | - | `robots/h2_description/H2_dae.urdf` | 37 | 1 | [ebgenius/unitree_ros (the catalog's fork)](https://github.com/ebgenius/unitree_ros) | BSD-3-Clause | 34 DAE | 259,500 |
 | 100 | freedom_description | `dexhands/freedom_description/xacro/ros2_control/hand.xacro` | 20 | 2 | [fiveages-sim/robot-descriptions-common](https://github.com/fiveages-sim/robot-descriptions-common) | Apache-2.0 | 9 GLB | 127,888 |
 | 100 | wuji_description | `dexhands/wuji_description/xacro/ros2_control/hands2.xacro` | 67 | 3 | [fiveages-sim/robot-descriptions-common](https://github.com/fiveages-sim/robot-descriptions-common) | Apache-2.0 | 14 GLB | 210,688 |
 | 100 | xhand1_description | `dexhands/xhand1_description/xacro/ros2_control/hand.xacro` | 31 | 2 | [fiveages-sim/robot-descriptions-common](https://github.com/fiveages-sim/robot-descriptions-common) | Apache-2.0 | 13 GLB | 172,496 |
@@ -350,6 +368,7 @@ One row per ROS package: 2569 packages (or files outside any) hold the 3517 cand
 | 100 | - | `gym_pybullet_drones/assets/cf2x.urdf` | 6 | 1 | [learnsyslab/gym-pybullet-drones](https://github.com/learnsyslab/gym-pybullet-drones) | MIT | 1 DAE | 7,058 |
 | 100 | - | `gym_pybullet_drones/assets/racer.urdf` | 6 | 1 | [learnsyslab/gym-pybullet-drones](https://github.com/learnsyslab/gym-pybullet-drones) | MIT | 1 DAE | 7,058 |
 | 100 | ur_description | `ur_description/urdf/ur3.xacro` | 11 | 15 | [ros-industrial/universal_robot](https://github.com/ros-industrial/universal_robot) | BSD AND Universal Robots A/S' Terms and Conditions for Use of Graphical Documentation | 7 DAE | 68,588 |
+| 99 | spot_description | `spot_description/urdf/spot_simple.urdf.xacro` | 14 | 3 | [ebgenius/spot_description (the catalog's fork)](https://github.com/ebgenius/spot_description) | MIT | 13 GLB | 8,948 |
 | 99 | dh_description | `gripper/dh_description/xacro/ros2_control/hand.xacro` | 9 | 3 | [fiveages-sim/robot-descriptions-common](https://github.com/fiveages-sim/robot-descriptions-common) | Apache-2.0 | 8 GLB | 310,376 |
 | 99 | cr5_dual_description | `cr5_dual_description/xacro/ros2_control/robot.xacro` | 19 | 4 | [fiveages-sim/robot-descriptions-dobot](https://github.com/fiveages-sim/robot-descriptions-dobot) | Apache-2.0 | 8 OBJ | 147,838 |
 | 99 | t1_description | `humanoid/booster/t1_description/xacro/robot.xacro` | 25 | 2 | [fiveages-sim/robot_descriptions/humanoid/booster/t1_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/humanoid/booster/t1_description) | Apache-2.0 | 22 OBJ | 168,479 |
@@ -357,21 +376,27 @@ One row per ROS package: 2569 packages (or files outside any) hold the 3517 cand
 | 99 | agilex_aloha_description | `manipulator/agilex/agilex_aloha_description/xacro/base/tracer.xacro` | 13 | 15 | [fiveages-sim/robot_descriptions/manipulator/agilex/agilex_aloha_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/manipulator/agilex/agilex_aloha_description) | Apache-2.0 | 4 OBJ | 269,141 |
 | 99 | elite_ec_description | `manipulator/elite/elite_ec_description/xacro/ros2_control/robot.xacro` | 9 | 3 | [fiveages-sim/robot_descriptions/manipulator/elite/elite_ec_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/manipulator/elite/elite_ec_description) | Apache-2.0 | 7 OBJ | 341,740 |
 | 99 | galaxea_r1lite_description | `manipulator/galaxea/galaxea_r1lite_description/xacro/robot.xacro` | 38 | 3 | [fiveages-sim/robot_descriptions/manipulator/galaxea/galaxea_r1lite_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/manipulator/galaxea/galaxea_r1lite_description) | Apache-2.0 | 17 GLB | 298,033 |
+| 98 | b2w_description | `robots/b2w_description/urdf/b2w_description.urdf` | 26 | 1 | [ebgenius/unitree_ros (the catalog's fork)](https://github.com/ebgenius/unitree_ros) | BSD-3-Clause | 17 DAE | 623,643 |
 | 98 | arx5_description | `arx5_description/xacro/ros2_control/robot.xacro` | 16 | 8 | [fiveages-sim/robot-descriptions-arx](https://github.com/fiveages-sim/robot-descriptions-arx) | BSD | 11 GLB | 181,430 |
 | 98 | openarm_ht_description | `openarm_ht_description/xacro/robot.xacro` | 25 | 2 | [fiveages-sim/robot-descriptions-ht](https://github.com/fiveages-sim/robot-descriptions-ht) | MIT | 22 GLB | 470,920 |
 | 98 | airbot_mmk2_description | `humanoid/airbot/airbot_mmk2_description/xacro/robot.xacro` | 32 | 4 | [fiveages-sim/robot_descriptions/humanoid/airbot/airbot_mmk2_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/humanoid/airbot/airbot_mmk2_description) | Apache-2.0 | 14 OBJ | 582,770 |
 | 98 | hsrb_description | `hsrb_description/robots/hsrb4s.urdf.xacro` | 48 | 2 | [hsr-project/hsrb_common](https://github.com/hsr-project/hsrb_common) | BSD-3-Clause-Clear | 22 DAE | 42,322 |
+| 97 | aliengo_description | `robots/aliengo_description/urdf/aliengo.urdf` | 31 | 1 | [ebgenius/unitree_ros (the catalog's fork)](https://github.com/ebgenius/unitree_ros) | BSD-3-Clause | 5 DAE | 87,050 |
 | 97 | agibot_g1_description | `humanoid/agibot/agibot_g1_description/xacro/robot.xacro` | 52 | 5 | [fiveages-sim/robot_descriptions/humanoid/agibot/agibot_g1_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/humanoid/agibot/agibot_g1_description) | Apache-2.0 | 21 GLB | 513,773 |
 | 97 | aidal_description | `humanoid/realman/aidal_description/xacro/robot.xacro` | 44 | 4 | [fiveages-sim/robot_descriptions/humanoid/realman/aidal_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/humanoid/realman/aidal_description) | Apache-2.0 | 21 GLB | 538,788 |
 | 97 | - | `model/plugin/sdf/mug.xml` | 2 | 1 | [google-deepmind/mujoco](https://github.com/google-deepmind/mujoco) | Apache-2.0 | 1 OBJ | 24,544 |
 | 97 | hsrc_description | `hsrc_description/robots/hsrc1s.urdf.xacro` | 46 | 2 | [hsr-project/hsrb_common](https://github.com/hsr-project/hsrb_common) | BSD-3-Clause-Clear | 20 DAE | 24,834 |
+| 96 | dsr_moveit_config_r100_a0509_dual | `dsr_moveit2/dsr_moveit_config_r100_a0509_dual/config/r100_a0509_dual.urdf.xacro` | 33 | 1 | [ebgenius/doosan-robot2 (the catalog's fork)](https://github.com/ebgenius/doosan-robot2) | Apache-2.0 | 20 GLB | 182,888 |
+| 96 | dsr_moveit_config_r100_m1013_dual | `dsr_moveit2/dsr_moveit_config_r100_m1013_dual/config/r100_m1013_dual.urdf.xacro` | 33 | 1 | [ebgenius/doosan-robot2 (the catalog's fork)](https://github.com/ebgenius/doosan-robot2) | Apache-2.0 | 16 GLB | 208,820 |
+| 96 | dsr_moveit_config_r100_m1509_dual | `dsr_moveit2/dsr_moveit_config_r100_m1509_dual/config/r100_m1509_dual.urdf.xacro` | 33 | 1 | [ebgenius/doosan-robot2 (the catalog's fork)](https://github.com/ebgenius/doosan-robot2) | Apache-2.0 | 16 GLB | 119,728 |
+| 96 | a1_description | `robots/a1_description/urdf/a1.urdf` | 23 | 1 | [ebgenius/unitree_ros (the catalog's fork)](https://github.com/ebgenius/unitree_ros) | BSD-3-Clause | 5 DAE | 216,116 |
+| 96 | go2_description | `robots/go2_description/urdf/go2_description.urdf` | 42 | 1 | [ebgenius/unitree_ros (the catalog's fork)](https://github.com/ebgenius/unitree_ros) | BSD-3-Clause | 7 DAE | 398,632 |
+| 96 | h1_description | `robots/h1_description/urdf/h1_with_hand.urdf` | 52 | 4 | [ebgenius/unitree_ros (the catalog's fork)](https://github.com/ebgenius/unitree_ros) | BSD-3-Clause | 49 DAE | 634,936 |
 | 96 | arx_x7s_description | `arx_x7s_description/urdf/arx_x7s.urdf` | 30 | 5 | [fiveages-sim/robot-descriptions-arx](https://github.com/fiveages-sim/robot-descriptions-arx) | BSD | 1 GLB, 15 OBJ | 840,446 |
 | 96 | ruiyan_description | `dexhands/ruiyan_description/xacro/ros2_control/hand.xacro` | 20 | 2 | [fiveages-sim/robot-descriptions-common](https://github.com/fiveages-sim/robot-descriptions-common) | Apache-2.0 | 11 GLB | 348,734 |
-| 96 | zsl1_description | `zsibot/zsl1_description/xacro/robot.xacro` | 17 | 1 | [fiveages-sim/robot-descriptions-quadruped](https://github.com/fiveages-sim/robot-descriptions-quadruped) | BSD3 | 5 OBJ | 837,007 |
 | 96 | zerith_h1_description | `humanoid/zerith/zerith_h1_description/xacro/robot.xacro` | 36 | 3 | [fiveages-sim/robot_descriptions/humanoid/zerith/zerith_h1_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/humanoid/zerith/zerith_h1_description) | Apache-2.0 | 19 GLB | 745,926 |
 | 96 | openarm_description | `manipulator/openarm/openarm_description/xacro/ros2_control/robot.xacro` | 26 | 5 | [fiveages-sim/robot_descriptions/manipulator/openarm/openarm_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/manipulator/openarm/openarm_description) | Apache-2.0 | 11 OBJ | 927,072 |
 | 95 | openarm_description | `assets/robot/openarm_v1.0/urdf/example/v1.urdf` | 26 | 6 | [enactic/openarm_description](https://github.com/enactic/openarm_description) | Apache-2.0 | 11 DAE | 1,100,460 |
-| 95 | unitree_go2_description | `unitree/unitree_go2_description/xacro/robot.xacro` | 21 | 5 | [fiveages-sim/robot-descriptions-quadruped](https://github.com/fiveages-sim/robot-descriptions-quadruped) | BSD | 5 DAE | 381,016 |
 | 95 | agibot_a2_description | `humanoid/agibot/agibot_a2_description/xacro/robot.xacro` | 57 | 2 | [fiveages-sim/robot_descriptions/humanoid/agibot/agibot_a2_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/humanoid/agibot/agibot_a2_description) | Apache-2.0 | 25 OBJ | 709,462 |
 | 95 | - | `model/cards/cards.xml` | 53 | 1 | [google-deepmind/mujoco](https://github.com/google-deepmind/mujoco) | Apache-2.0 | 1 OBJ | 4,028 |
 | 95 | - | `model/cards/house_of_cards.xml` | 26 | 1 | [google-deepmind/mujoco](https://github.com/google-deepmind/mujoco) | Apache-2.0 | 1 OBJ | 1,976 |
@@ -379,16 +404,21 @@ One row per ROS package: 2569 packages (or files outside any) hold the 3517 cand
 | 95 | - | `unitree_robots/go2/go2.xml` | 17 | 1 | [unitreerobotics/unitree_mujoco](https://github.com/unitreerobotics/unitree_mujoco) | BSD-3-Clause | 16 OBJ | 398,432 |
 | 95 | - | `models/rby1a/urdf/model.urdf` | 34 | 1 | [uynitsuj/rby1_description](https://github.com/uynitsuj/rby1_description) | MIT | 29 DAE | 262,104 |
 | 95 | - | `models/rby1t5/urdf/model.urdf` | 34 | 1 | [uynitsuj/rby1_description](https://github.com/uynitsuj/rby1_description) | MIT | 29 DAE | 262,104 |
+| 94 | dsr_moveit_config_r100_a0509 | `dsr_moveit2/dsr_moveit_config_r100_a0509/config/r100_a0509.urdf.xacro` | 26 | 1 | [ebgenius/doosan-robot2 (the catalog's fork)](https://github.com/ebgenius/doosan-robot2) | Apache-2.0 | 20 GLB | 92,926 |
+| 94 | dsr_moveit_config_r100_m1013 | `dsr_moveit2/dsr_moveit_config_r100_m1013/config/r100_m1013.urdf.xacro` | 26 | 1 | [ebgenius/doosan-robot2 (the catalog's fork)](https://github.com/ebgenius/doosan-robot2) | Apache-2.0 | 16 GLB | 105,892 |
+| 94 | dsr_moveit_config_r100_m1509 | `dsr_moveit2/dsr_moveit_config_r100_m1509/config/r100_m1509.urdf.xacro` | 26 | 1 | [ebgenius/doosan-robot2 (the catalog's fork)](https://github.com/ebgenius/doosan-robot2) | Apache-2.0 | 16 GLB | 61,346 |
+| 94 | franka_description | `robots/mobile_fr3_duo_v0_2/mobile_fr3_duo_v0_2.urdf.xacro` | 82 | 5 | [ebgenius/franka_description (the catalog's fork)](https://github.com/ebgenius/franka_description) | Apache-2.0 | 5 DAE, 10 GLB | 1,104,154 |
+| 94 | ur_schunk_gripper_description | `ur_schunk_gripper_description/urdf/ur_schunk_gripper.urdf.xacro` | 22 | 1 | [ebgenius/schunk_description (the catalog's fork)](https://github.com/ebgenius/schunk_description) | GPL-3.0 | 7 DAE, 3 GLB | 152,459 |
+| 94 | - | `robots/b2_description_mujoco/xml/b2.xml` | 13 | 1 | [ebgenius/unitree_ros (the catalog's fork)](https://github.com/ebgenius/unitree_ros) | BSD-3-Clause | 28 OBJ, 3 STL | 499,366 |
 | 94 | arx_lift_description | `arx_lift_description/xacro/robot.xacro` | 41 | 3 | [fiveages-sim/robot-descriptions-arx](https://github.com/fiveages-sim/robot-descriptions-arx) | BSD | 12 GLB, 5 OBJ | 924,728 |
 | 94 | galbot_zero_description | `galbot_zero_description/xacro/robot.xacro` | 63 | 3 | [fiveages-sim/robot-descriptions-galbot](https://github.com/fiveages-sim/robot-descriptions-galbot) | Apache-2.0 | 19 GLB, 4 OBJ | 1,166,425 |
-| 94 | unitree_b2_description | `unitree/unitree_b2_description/xacro/robot.xacro` | 34 | 6 | [fiveages-sim/robot-descriptions-quadruped](https://github.com/fiveages-sim/robot-descriptions-quadruped) | BSD | 5 DAE | 288,093 |
 | 94 | galaxea_r1_description | `humanoid/galaxea/galaxea_r1_description/xacro/robot.xacro` | 45 | 3 | [fiveages-sim/robot_descriptions/humanoid/galaxea/galaxea_r1_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/humanoid/galaxea/galaxea_r1_description) | Apache-2.0 | 21 GLB | 957,744 |
 | 94 | galaxea_r1pro_description | `humanoid/galaxea/galaxea_r1pro_description/xacro/robot.xacro` | 45 | 3 | [fiveages-sim/robot_descriptions/humanoid/galaxea/galaxea_r1pro_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/humanoid/galaxea/galaxea_r1pro_description) | Apache-2.0 | 22 GLB | 913,226 |
 | 94 | - | `galaxea_sim/assets/r1_lite/robot.urdf` | 34 | 1 | [OpenGalaxea/GalaxeaManipSim](https://github.com/OpenGalaxea/GalaxeaManipSim) | Apache-2.0 | 32 OBJ | 305,819 |
 | 94 | - | `galaxea_sim/assets/r1_lite/robot_origin.urdf` | 34 | 1 | [OpenGalaxea/GalaxeaManipSim](https://github.com/OpenGalaxea/GalaxeaManipSim) | Apache-2.0 | 32 OBJ | 305,819 |
 | 94 | - | `unitree_robots/b2/b2.xml` | 13 | 1 | [unitreerobotics/unitree_mujoco](https://github.com/unitreerobotics/unitree_mujoco) | BSD-3-Clause | 28 OBJ, 3 STL | 499,366 |
 | 94 | - | `models/rby1m/urdf/model.urdf` | 36 | 1 | [uynitsuj/rby1_description](https://github.com/uynitsuj/rby1_description) | MIT | 30 DAE | 381,839 |
-| 93 | lite3_description | `deep_robotics/lite3_description/urdf/lite3.urdf` | 19 | 5 | [fiveages-sim/robot-descriptions-quadruped](https://github.com/fiveages-sim/robot-descriptions-quadruped) | MIT | 4 OBJ | 1,179,234 |
+| 93 | laikago_description | `robots/laikago_description/urdf/laikago.urdf` | 21 | 1 | [ebgenius/unitree_ros (the catalog's fork)](https://github.com/ebgenius/unitree_ros) | BSD-3-Clause | 5 DAE | 44,030 |
 | 93 | pm01_description | `humanoid/engineai/pm01_description/xacro/robot.xacro` | 29 | 1 | [fiveages-sim/robot_descriptions/humanoid/engineai/pm01_description](https://github.com/fiveages-sim/robot_descriptions/tree/HEAD/humanoid/engineai/pm01_description) | Apache-2.0 | 14 OBJ | 1,347,049 |
 | 93 | franka_gazebo | `franka_gazebo/test/launch/panda-gazebo.urdf` | 11 | 1 | [frankarobotics/franka_ros](https://github.com/frankarobotics/franka_ros) | Apache-2.0 | 8 DAE | 126,598 |
 | 93 | - | `galaxea_sim/assets/r1_pro/robot.urdf` | 36 | 1 | [OpenGalaxea/GalaxeaManipSim](https://github.com/OpenGalaxea/GalaxeaManipSim) | Apache-2.0 | 36 OBJ | 519,306 |
@@ -402,36 +432,6 @@ One row per ROS package: 2569 packages (or files outside any) hold the 3517 cand
 | 92 | - | `data/cube_gripper_right.urdf` | 2 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 12 |
 | 92 | - | `data/cube_no_friction.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 12 |
 | 92 | - | `data/cube_small.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 12 |
-| 92 | - | `data/cube_soft.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 12 |
-| 92 | - | `data/dinnerware/cup/cup_small.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 8,192 |
-| 92 | - | `data/dinnerware/plate.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 540 |
-| 92 | - | `data/duck_vhacd.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 4,212 |
-| 92 | - | `data/jenga/jenga.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 12 |
-| 92 | - | `data/kuka_iiwa/model_free_base.urdf` | 8 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 8 OBJ | 14,758 |
-| 92 | - | `data/sphere2.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 1,792 |
-| 92 | - | `data/sphere2_rolling_friction.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 1,792 |
-| 92 | - | `data/sphere2red.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 1,792 |
-| 92 | - | `data/sphere_small.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 1,792 |
-| 92 | - | `data/sphere_small_zeroinertia.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 1,792 |
-| 92 | - | `data/sphere_transparent.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 1,792 |
-| 92 | - | `data/sphere_with_restitution.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 1,792 |
-| 92 | - | `data/torus/torus.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 1,152 |
-| 92 | - | `data/torus/torus_with_plane.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 6,354 |
-| 92 | - | `data/torus/torus_with_separate_plane.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 2 OBJ | 6,354 |
-| 92 | - | `data/user_data_test_object.urdf` | 2 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 24 |
-| 92 | - | `examples/pybullet/gym/pybullet_data/cloth_z_up.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 32 |
-| 92 | - | `examples/pybullet/gym/pybullet_data/cube.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 12 |
-| 92 | - | `examples/pybullet/gym/pybullet_data/cube_collisionfilter.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 12 |
-| 92 | - | `examples/pybullet/gym/pybullet_data/cube_rotate.urdf` | 2 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 12 |
-| 92 | - | `examples/pybullet/gym/pybullet_data/cube_small.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 12 |
-| 92 | - | `examples/pybullet/gym/pybullet_data/domino/domino.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 48 |
-| 92 | - | `examples/pybullet/gym/pybullet_data/jenga/jenga.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 12 |
-| 92 | - | `examples/pybullet/gym/pybullet_data/laikago/laikago.urdf` | 13 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 8 OBJ | 36,490 |
-| 92 | - | `examples/pybullet/gym/pybullet_data/soccerball.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 9,048 |
-| 92 | - | `examples/pybullet/gym/pybullet_data/sphere2.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 1,792 |
-| 92 | - | `examples/pybullet/gym/pybullet_data/sphere2red.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 1,792 |
-| 92 | - | `examples/pybullet/gym/pybullet_data/sphere8cube.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 12 |
-| 92 | - | `examples/pybullet/gym/pybullet_data/sphere_small.urdf` | 1 | 1 | [bulletphysics/bullet3](https://github.com/bulletphysics/bullet3) | NOASSERTION | 1 OBJ | 1,792 |
 
 ## Every candidate, by repository
 
@@ -457,6 +457,195 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `ac41fcbcdda5`.
 | 85 | `src/piper_description/urdf/piper_no_gripper_description_gazebo.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 85 | `src/piper_description/urdf/piper_no_gripper_description_old.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
 | 84 | `src/piper_moveit/moveit-1.1.11/moveit_planners/chomp/chomp_interface/test/rrbot.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 3.8 · 10 |  |
+
+</details>
+
+<details><summary><b>ebgenius/create3_sim (the catalog's fork)</b>: best 100, 1 robot(s), BSD-3-Clause, last commit 2026-09-25</summary>
+
+From: the catalog's fork, robots no entry renders. Commit `e38a5feb1be2`. Also 2 SDF file(s), not measured.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 100 | `irobot_create_common/irobot_create_description/urdf/dock/standard_dock.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+
+</details>
+
+<details><summary><b>ebgenius/doosan-robot2 (the catalog's fork)</b>: best 100, 57 robot(s), Apache-2.0, last commit 2026-12-04</summary>
+
+From: the catalog's fork, robots no entry renders. Commit `0aea32466830`. Also 15 SDF file(s), not measured.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 100 | `dsr_description2/urdf/a0509.blue.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/a0509.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/a0509.white.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/a0912.blue.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/a0912.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/a0912.white.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/h2017.blue.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/h2017.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/h2515.blue.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/h2515.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/h2515.white.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/m0609.blue.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/m0609.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/m0609.white.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/m0609_isaac_sim.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/m0617.blue.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/m0617.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/m0617.white.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/m1013.blue.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/m1013.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/m1013.white.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/m1013_isaac_sim.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/m1509.blue.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/m1509.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_description2/urdf/m1509.white.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_moveit2/dsr_moveit_config_a0509/config/a0509.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_moveit2/dsr_moveit_config_a0912/config/a0912.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_moveit2/dsr_moveit_config_h2017/config/h2017.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_moveit2/dsr_moveit_config_h2515/config/h2515.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_moveit2/dsr_moveit_config_m0609/config/m0609.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_moveit2/dsr_moveit_config_m0617/config/m0617.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_moveit2/dsr_moveit_config_m1013/config/m1013.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `dsr_moveit2/dsr_moveit_config_m1509/config/m1509.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 96 | `dsr_moveit2/dsr_moveit_config_r100_a0509_dual/config/r100_a0509_dual.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 5.8 · 19.9 · 10 |  |
+| 96 | `dsr_moveit2/dsr_moveit_config_r100_m1013_dual/config/r100_m1013_dual.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 5.8 · 19.8 · 10 |  |
+| 96 | `dsr_moveit2/dsr_moveit_config_r100_m1509_dual/config/r100_m1509_dual.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 5.8 · 19.8 · 10 |  |
+| 94 | `dsr_moveit2/dsr_moveit_config_r100_a0509/config/r100_a0509.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 4.2 · 19.8 · 10 |  |
+| 94 | `dsr_moveit2/dsr_moveit_config_r100_m1013/config/r100_m1013.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 4.2 · 19.8 · 10 |  |
+| 94 | `dsr_moveit2/dsr_moveit_config_r100_m1509/config/r100_m1509.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 4.2 · 19.8 · 10 |  |
+| 90 | `dsr_description2/urdf/e0509.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 10 · 10 |  |
+| | and 17 more, in `audit.json` | | | |
+
+</details>
+
+<details><summary><b>ebgenius/franka_description (the catalog's fork)</b>: best 100, 5 robot(s), Apache-2.0, last commit 2026-08-17</summary>
+
+From: the catalog's fork, robots no entry renders, robot_descriptions.py. Commit `6546a5ed6444`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 100 | `robots/fr3v2/fr3v2.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 9.7 |  |
+| 100 | `robots/fr3v2_1/fr3v2_1.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 9.7 |  |
+| 96 | `robots/fr3_duo/fr3_duo.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 6.1 |  |
+| 94 | `robots/mobile_fr3_duo_v0_2/mobile_fr3_duo_v0_2.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 9.7 · 18.8 · 5 |  |
+| 94 | `robots/tmrv0_2/tmrv0_2.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 9 · 15.5 · 10 |  |
+
+</details>
+
+<details><summary><b>ebgenius/kuka_robot_descriptions (the catalog's fork)</b>: best 100, 5 robot(s), Apache-2.0, last commit 2026-12-17</summary>
+
+From: the catalog's fork, robots no entry renders. Commit `0638cc1ef36f`. Also 2 SDF file(s), not measured.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 100 | `kuka_cybertech_support/urdf/kr10_r1440_2.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `kuka_fortec_support/urdf/kr640_r2800_2.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 9.8 |  |
+| 100 | `kuka_resources/urdf/dual_arm_template.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 9.8 |  |
+| 100 | `kuka_resources/urdf/robot_with_external_axis_template.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 70 | `kuka_lbr_iiwa_support/urdf/lbr_iiwa14_r820.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 0 · 0 · 10 |  |
+
+</details>
+
+<details><summary><b>ebgenius/ros2_kortex (the catalog's fork)</b>: best 100, 9 robot(s), NOASSERTION, last commit 2026-10-08</summary>
+
+From: the catalog's fork, robots no entry renders, awesome-robot-descriptions, robot_descriptions.py. Commit `80bec72ce4df`. Also 1 SDF file(s), not measured.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 100 | `kortex_moveit_config/kinova_gen3_lite_moveit_config/config/gen3_lite_gen3_lite_2f.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 85 | `kortex_description/robots/gen3_lite.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `kortex_moveit_config/kinova_gen3_lite_moveit_config/config/gen3_lite.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 25 | `kortex_description/grippers/gen3_lite_2f/urdf/GEN3-LITE-GRIPPER_URDF_SIMPLIFIED_V2.urdf` | urdf | 15 · 10 · 0 · 0 · 0 · 0 · 0 | 5 visual mesh file(s) missing |
+| 25 | `kortex_description/multiple_robots/kortex_dual_robots.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: Invalid parameter "sim" |
+| 25 | `kortex_description/robots/gen3_2f85.urdf` | urdf | 15 · 10 · 0 · 0 · 0 · 0 · 0 | 19 visual mesh file(s) missing |
+| 25 | `kortex_description/robots/gen3_robotiq_2f_140.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: Invalid parameter "sim" |
+| 25 | `kortex_description/robots/gen3_robotiq_2f_85.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: Invalid parameter "sim" |
+| 25 | `kortex_description/robots/kinova.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: No such file or directory: kortex_description/arms/NO_ARM_TYPE_DEFINED/7dof/urdf/NO_ARM_TYPE_DEFINED_macro.xacro &#91;Errno 2&#93; No such file or directory: 'kortex_description/arms/NO_ARM_TYPE |
+
+</details>
+
+<details><summary><b>ebgenius/schunk_svh_ros_driver (the catalog's fork)</b>: best 100, 12 robot(s), GPL-3.0, last commit 2026-12-17</summary>
+
+From: the catalog's fork, robots no entry renders, awesome-robot-descriptions. Commit `722143c205c2`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 100 | `schunk_svh_driver/urdf/schunk_svh_driver.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `schunk_svh_simulation/urdf/schunk_svh_simulation.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 25 | `schunk_svh_driver/urdf/parameters/finger_spread.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| 25 | `schunk_svh_driver/urdf/parameters/index_finger_distal.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| 25 | `schunk_svh_driver/urdf/parameters/index_finger_proximal.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| 25 | `schunk_svh_driver/urdf/parameters/middle_finger_distal.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| 25 | `schunk_svh_driver/urdf/parameters/middle_finger_proximal.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| 25 | `schunk_svh_driver/urdf/parameters/pinky.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| 25 | `schunk_svh_driver/urdf/parameters/ring_finger.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| 25 | `schunk_svh_driver/urdf/parameters/thumb_flexion.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| 25 | `schunk_svh_driver/urdf/parameters/thumb_opposition.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| 25 | `schunk_svh_simulation/etc/svh_mujoco.xml` | mjcf | 15 · 10 · 0 · 0 · 0 · 0 · 0 | 23 visual mesh file(s) missing |
+
+</details>
+
+<details><summary><b>ebgenius/spot_description (the catalog's fork)</b>: best 100, 3 robot(s), NOASSERTION, last commit 2026-05-12</summary>
+
+From: the catalog's fork, robots no entry renders, awesome-robot-descriptions. Commit `156d1802bfb1`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 100 | `spot_description/urdf/standalone_arm.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 99 | `spot_description/urdf/spot_simple.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 9.2 · 20 · 10 |  |
+| 97 | `spot_description/urdf/standalone_gripper.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 6.7 · 20 · 10 |  |
+
+</details>
+
+<details><summary><b>ebgenius/unitree_ros (the catalog's fork)</b>: best 100, 78 robot(s), BSD-3-Clause, last commit 2026-12-12</summary>
+
+From: the catalog's fork, robots no entry renders, awesome-robot-descriptions, robot_descriptions.py. Commit `bdb19b5085ab`. Also 1 SDF file(s), not measured.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 100 | `robots/b2_description/urdf/b2_description.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 10 |  |
+| 100 | `robots/h2_description/H2_dae.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 9.7 |  |
+| 98 | `robots/b2w_description/urdf/b2w_description.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 20 · 7.6 |  |
+| 97 | `robots/aliengo_description/urdf/aliengo.urdf` | urdf | 15 · 10 · 20 · 15 · 9.7 · 16.9 · 10 |  |
+| 96 | `robots/a1_description/urdf/a1.urdf` | urdf | 15 · 10 · 20 · 15 · 7.8 · 18.2 · 9.9 |  |
+| 96 | `robots/go2_description/urdf/go2_description.urdf` | urdf | 15 · 10 · 20 · 15 · 7 · 20 · 8.9 |  |
+| 96 | `robots/h1_description/urdf/h1_with_hand.urdf` | urdf | 15 · 10 · 20 · 15 · 9.2 · 19.7 · 7.6 |  |
+| 94 | `robots/b2_description_mujoco/xml/b2.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 16.2 · 8.3 |  |
+| 93 | `robots/laikago_description/urdf/laikago.urdf` | urdf | 15 · 10 · 20 · 15 · 8.1 · 15 · 10 |  |
+| 91 | `robots/b1_description/xacro/b1.urdf` | urdf | 15 · 10 · 20 · 15 · 9.7 · 14.8 · 6.8 |  |
+| 90 | `robots/go1_description/urdf/go1.urdf` | urdf | 15 · 10 · 20 · 15 · 9.7 · 14.6 · 5.2 |  |
+| 90 | `robots/z1_description/xacro/z1.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 10 · 10 |  |
+| 88 | `robots/h2_plus/H2_Plus.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 10.5 · 7 |  |
+| 85 | `robots/g1_description/g1_dual_arm.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 9.8 |  |
+| 85 | `robots/h2_description/H2.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 9.7 |  |
+| 85 | `robots/h2a_description/H2-A.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `robots/h2x_description/h2x.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 9.9 |  |
+| 85 | `robots/r1_7a_description/R1_7a.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `robots/r1_a5_description/r1_a5.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 9.9 |  |
+| 85 | `robots/r1_a7_description/r1_a7.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 9.8 |  |
+| 84 | `robots/a2_description/a2.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 9.5 |  |
+| 84 | `robots/g1_d_description/g1_d_with_dex1_1.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 8.5 |  |
+| 84 | `robots/g1_description/g1_23dof.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 8.9 |  |
+| 84 | `robots/g1_description/g1_29dof.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 9 |  |
+| 84 | `robots/g1_description/g1_29dof_lock_waist.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 9 |  |
+| 84 | `robots/g1_description/g1_29dof_lock_waist_rev_1_0.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 8.9 |  |
+| 84 | `robots/g1_description/g1_29dof_mode_11.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 9.1 |  |
+| 84 | `robots/g1_description/g1_29dof_mode_12.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 9.1 |  |
+| 84 | `robots/g1_description/g1_29dof_mode_13.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 8.7 |  |
+| 84 | `robots/g1_description/g1_29dof_mode_14.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 8.7 |  |
+| 84 | `robots/g1_description/g1_29dof_mode_15.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 8.8 |  |
+| 84 | `robots/g1_description/g1_29dof_mode_15_with_dex1_1.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 8.6 |  |
+| 84 | `robots/g1_description/g1_29dof_mode_16.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 8.8 |  |
+| 84 | `robots/g1_description/g1_29dof_mode_18.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 8.8 |  |
+| 84 | `robots/g1_description/g1_29dof_rev_1_0.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 8.9 |  |
+| 84 | `robots/g1_description/g1_dual_arm.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 9.2 |  |
+| 84 | `robots/g1_description/g1_pl.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 8.7 |  |
+| 84 | `robots/g1_description/g1_pl.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 8.7 |  |
+| 84 | `robots/h2_description/H2_loop.urdf` | urdf | 15 · 10 · 20 · 14.6 · 10 · 5 · 9.5 |  |
+| 84 | `robots/h2_description/H2_loop.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 8.6 |  |
+| | and 38 more, in `audit.json` | | | |
 
 </details>
 
@@ -970,56 +1159,6 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `1e2ca7803a7a`.
 
 </details>
 
-<details><summary><b>fiveages-sim/robot-descriptions-quadruped</b>: best 96, 48 robot(s), no licence named, last commit 2025-12-15</summary>
-
-From: fiveages submodules. Commit `98107c72260b`.
-
-| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
-|--:|---|---|---|---|
-| 96 | `zsibot/zsl1_description/xacro/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 20 · 6.5 |  |
-| 95 | `unitree/unitree_go2_description/urdf/unitree_go2.urdf` | urdf | 15 · 10 · 20 · 15 · 9.5 · 16.8 · 9 |  |
-| 95 | `unitree/unitree_go2_description/xacro/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 9.5 · 16.8 · 9 |  |
-| 95 | `unitree/unitree_go2_description/xacro/ros2_control/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 9.5 · 16.8 · 9 |  |
-| 94 | `unitree/unitree_b2_description/urdf/unitree_b2.urdf` | urdf | 15 · 10 · 20 · 15 · 9.7 · 14.8 · 9.5 |  |
-| 94 | `unitree/unitree_b2_description/xacro/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 9.7 · 14.8 · 9.5 |  |
-| 94 | `unitree/unitree_b2_description/xacro/ros2_control/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 9.7 · 14.8 · 9.5 |  |
-| 93 | `deep_robotics/lite3_description/urdf/lite3.urdf` | urdf | 15 · 10 · 20 · 15 · 9.5 · 18.7 · 4.6 |  |
-| 93 | `deep_robotics/lite3_description/xacro/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 9.5 · 18.7 · 4.6 |  |
-| 93 | `deep_robotics/lite3_description/xacro/ros2_control/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 9.5 · 18.7 · 4.6 |  |
-| 90 | `deep_robotics/x30_description/xacro/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 9.5 · 18.7 · 1.8 |  |
-| 90 | `deep_robotics/x30_description/xacro/ros2_control/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 9.5 · 18.7 · 1.8 |  |
-| 88 | `magiclab/magicdog_description/urdf/magicdog.urdf` | urdf | 15 · 10 · 20 · 15 · 7.4 · 19.3 · 1.4 |  |
-| 88 | `magiclab/magicdog_description/xacro/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 7.4 · 19.3 · 1.4 |  |
-| 88 | `magiclab/magicdog_description/xacro/ros2_control/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 7.4 · 19.3 · 1.4 |  |
-| 87 | `unitree/aliengo_description/urdf/aliengo.urdf` | urdf | 7.5 · 10 · 20 · 15 · 9.7 · 14.8 · 10 |  |
-| 87 | `unitree/aliengo_description/xacro/robot.xacro` | xacro | 7.5 · 10 · 20 · 15 · 9.7 · 14.8 · 10 |  |
-| 87 | `unitree/aliengo_description/xacro/ros2_control/robot.xacro` | xacro | 7.5 · 10 · 20 · 15 · 9.7 · 14.8 · 10 |  |
-| 87 | `unitree/unitree_a1_description/urdf/unitree_a1.urdf` | urdf | 7.5 · 10 · 20 · 15 · 7.8 · 16.8 · 9.9 |  |
-| 87 | `unitree/unitree_a1_description/xacro/robot.xacro` | xacro | 7.5 · 10 · 20 · 15 · 7.8 · 16.8 · 9.9 |  |
-| 87 | `unitree/unitree_a1_description/xacro/ros2_control/robot.xacro` | xacro | 7.5 · 10 · 20 · 15 · 7.8 · 16.8 · 9.9 |  |
-| 86 | `unitree/unitree_go1_description/urdf/unitree_go1.urdf` | urdf | 7.5 · 10 · 20 · 15 · 9.7 · 15.4 · 8 |  |
-| 84 | `unitree/unitree_go1_description/xacro/robot.xacro` | xacro | 7.5 · 10 · 20 · 15 · 7.7 · 15.4 · 8 |  |
-| 84 | `unitree/unitree_go1_description/xacro/ros2_control/robot.xacro` | xacro | 7.5 · 10 · 20 · 15 · 7.7 · 15.4 · 8 |  |
-| 80 | `deep_robotics/x30_description/xacro/imu_link.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 0 · 10 |  |
-| 79 | `magiclab/cyberdog_description/urdf/cyberdog.urdf` | urdf | 0 · 10 · 20 · 15 · 7.5 · 16.8 · 10 |  |
-| 79 | `magiclab/cyberdog_description/xacro/robot.xacro` | xacro | 0 · 10 · 20 · 15 · 7.5 · 16.8 · 10 |  |
-| 79 | `magiclab/cyberdog_description/xacro/ros2_control/robot.xacro` | xacro | 0 · 10 · 20 · 15 · 7.5 · 16.8 · 10 |  |
-| 25 | `deep_robotics/lite3_description/xacro/ros2_control/gazebo.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: &lt;class 'xacrodoc.packages.PackageNotFoundError'&gt;: Package not found: gz_quadruped_hardware Package not found: gz_quadruped_hardware |
-| 25 | `deep_robotics/lite3_description/xacro/ros2_control/ros2_control.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 25 | `deep_robotics/x30_description/urdf/x30.urdf` | urdf | 15 · 10 · 0 · 0 · 0 · 0 · 0 | 4 visual mesh file(s) missing |
-| 25 | `deep_robotics/x30_description/urdf/x30_generated.urdf` | urdf | 15 · 10 · 0 · 0 · 0 · 0 · 0 | 4 visual mesh file(s) missing |
-| 25 | `deep_robotics/x30_description/xacro/ros2_control/gazebo.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: &lt;class 'xacrodoc.packages.PackageNotFoundError'&gt;: Package not found: gz_quadruped_hardware Package not found: gz_quadruped_hardware |
-| 25 | `deep_robotics/x30_description/xacro/ros2_control/ros2_control.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 25 | `magiclab/magicdog_description/xacro/ros2_control/gazebo.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 25 | `unitree/unitree_b2_description/xacro/materials.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 25 | `unitree/unitree_b2_description/xacro/ros2_control/gazebo.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: &lt;class 'xacrodoc.packages.PackageNotFoundError'&gt;: Package not found: gz_quadruped_hardware Package not found: gz_quadruped_hardware |
-| 25 | `unitree/unitree_b2_description/xacro/ros2_control/ros2_control.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 25 | `unitree/unitree_go2_description/xacro/ros2_control/gazebo.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: &lt;class 'xacrodoc.packages.PackageNotFoundError'&gt;: Package not found: gz_quadruped_hardware Package not found: gz_quadruped_hardware |
-| 25 | `unitree/unitree_go2_description/xacro/ros2_control/ros2_control.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| | and 8 more, in `audit.json` | | | |
-
-</details>
-
 <details><summary><b>fiveages-sim/robot_descriptions/humanoid/zerith/zerith_h1_description</b>: best 96, 3 robot(s), Apache-2.0, last commit 2026-09-08</summary>
 
 From: fiveages robots. Commit `bd491829961a`.
@@ -1162,6 +1301,20 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `e4c07203aa0a`.
 | 81 | `models/rby1a/mujoco/assets/FT_SENSOR_R/FT_SENSOR_R.xml` | mjcf | 15 · 5 · 20 · 15 · 10 · 6.3 · 10 |  |
 | 81 | `models/rby1a/mujoco/assets/LINK_1/LINK_1.xml` | mjcf | 15 · 5 · 20 · 15 · 10 · 6.4 · 10 |  |
 | | and 57 more, in `audit.json` | | | |
+
+</details>
+
+<details><summary><b>ebgenius/schunk_description (the catalog's fork)</b>: best 94, 5 robot(s), GPL-3.0, last commit 2024-06-07</summary>
+
+From: the catalog's fork, robots no entry renders, awesome-robot-descriptions. Commit `33a185df5597`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 94 | `ur_schunk_gripper_description/urdf/ur_schunk_gripper.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 9.4 · 20 · 10 |  |
+| 20 | `egp_description/urdf/egp.gazebo.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| 20 | `egu_description/urdf/egu_50.gazebo.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| 20 | `pzn_plus_description/urdf/pzn_plus.gazebo.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| 20 | `pzv_64_description/urdf/pzv_64.gazebo.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
 
 </details>
 
@@ -1390,6 +1543,56 @@ From: fiveages submodules. Commit `d34b37242c4d`.
 | 92 | `xacro/component.xacro` | xacro | 7.5 · 10 · 20 · 15 · 10 · 20 · 9.3 |  |
 | 82 | `xacro/robot.xacro` | xacro | 7.5 · 10 · 20 · 15 · 6.7 · 20 · 2.5 |  |
 | 82 | `xacro/ros2_control/robot.xacro` | xacro | 7.5 · 10 · 20 · 15 · 6.7 · 20 · 2.5 |  |
+
+</details>
+
+<details><summary><b>fiveages-sim/robot-descriptions-quadruped</b>: best 92, 48 robot(s), no licence named, last commit 2025-12-15</summary>
+
+From: fiveages submodules. Commit `98107c72260b`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 92 | `zsibot/zsl1_description/xacro/robot.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 20 · 6.5 |  |
+| 90 | `unitree/unitree_go2_description/urdf/unitree_go2.urdf` | urdf | 15 · 5 · 20 · 15 · 9.5 · 16.8 · 9 |  |
+| 90 | `unitree/unitree_go2_description/xacro/robot.xacro` | xacro | 15 · 5 · 20 · 15 · 9.5 · 16.8 · 9 |  |
+| 90 | `unitree/unitree_go2_description/xacro/ros2_control/robot.xacro` | xacro | 15 · 5 · 20 · 15 · 9.5 · 16.8 · 9 |  |
+| 89 | `unitree/unitree_b2_description/urdf/unitree_b2.urdf` | urdf | 15 · 5 · 20 · 15 · 9.7 · 14.8 · 9.5 |  |
+| 89 | `unitree/unitree_b2_description/xacro/robot.xacro` | xacro | 15 · 5 · 20 · 15 · 9.7 · 14.8 · 9.5 |  |
+| 89 | `unitree/unitree_b2_description/xacro/ros2_control/robot.xacro` | xacro | 15 · 5 · 20 · 15 · 9.7 · 14.8 · 9.5 |  |
+| 88 | `deep_robotics/lite3_description/urdf/lite3.urdf` | urdf | 15 · 5 · 20 · 15 · 9.5 · 18.7 · 4.6 |  |
+| 88 | `deep_robotics/lite3_description/xacro/robot.xacro` | xacro | 15 · 5 · 20 · 15 · 9.5 · 18.7 · 4.6 |  |
+| 88 | `deep_robotics/lite3_description/xacro/ros2_control/robot.xacro` | xacro | 15 · 5 · 20 · 15 · 9.5 · 18.7 · 4.6 |  |
+| 85 | `deep_robotics/x30_description/xacro/robot.xacro` | xacro | 15 · 5 · 20 · 15 · 9.5 · 18.7 · 1.8 |  |
+| 85 | `deep_robotics/x30_description/xacro/ros2_control/robot.xacro` | xacro | 15 · 5 · 20 · 15 · 9.5 · 18.7 · 1.8 |  |
+| 83 | `magiclab/magicdog_description/urdf/magicdog.urdf` | urdf | 15 · 5 · 20 · 15 · 7.4 · 19.3 · 1.4 |  |
+| 83 | `magiclab/magicdog_description/xacro/robot.xacro` | xacro | 15 · 5 · 20 · 15 · 7.4 · 19.3 · 1.4 |  |
+| 83 | `magiclab/magicdog_description/xacro/ros2_control/robot.xacro` | xacro | 15 · 5 · 20 · 15 · 7.4 · 19.3 · 1.4 |  |
+| 82 | `unitree/aliengo_description/urdf/aliengo.urdf` | urdf | 7.5 · 5 · 20 · 15 · 9.7 · 14.8 · 10 |  |
+| 82 | `unitree/aliengo_description/xacro/robot.xacro` | xacro | 7.5 · 5 · 20 · 15 · 9.7 · 14.8 · 10 |  |
+| 82 | `unitree/aliengo_description/xacro/ros2_control/robot.xacro` | xacro | 7.5 · 5 · 20 · 15 · 9.7 · 14.8 · 10 |  |
+| 82 | `unitree/unitree_a1_description/urdf/unitree_a1.urdf` | urdf | 7.5 · 5 · 20 · 15 · 7.8 · 16.8 · 9.9 |  |
+| 82 | `unitree/unitree_a1_description/xacro/robot.xacro` | xacro | 7.5 · 5 · 20 · 15 · 7.8 · 16.8 · 9.9 |  |
+| 82 | `unitree/unitree_a1_description/xacro/ros2_control/robot.xacro` | xacro | 7.5 · 5 · 20 · 15 · 7.8 · 16.8 · 9.9 |  |
+| 81 | `unitree/unitree_go1_description/urdf/unitree_go1.urdf` | urdf | 7.5 · 5 · 20 · 15 · 9.7 · 15.4 · 8 |  |
+| 79 | `unitree/unitree_go1_description/xacro/robot.xacro` | xacro | 7.5 · 5 · 20 · 15 · 7.7 · 15.4 · 8 |  |
+| 79 | `unitree/unitree_go1_description/xacro/ros2_control/robot.xacro` | xacro | 7.5 · 5 · 20 · 15 · 7.7 · 15.4 · 8 |  |
+| 75 | `deep_robotics/x30_description/xacro/imu_link.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 0 · 10 |  |
+| 74 | `magiclab/cyberdog_description/urdf/cyberdog.urdf` | urdf | 0 · 5 · 20 · 15 · 7.5 · 16.8 · 10 |  |
+| 74 | `magiclab/cyberdog_description/xacro/robot.xacro` | xacro | 0 · 5 · 20 · 15 · 7.5 · 16.8 · 10 |  |
+| 74 | `magiclab/cyberdog_description/xacro/ros2_control/robot.xacro` | xacro | 0 · 5 · 20 · 15 · 7.5 · 16.8 · 10 |  |
+| 20 | `deep_robotics/lite3_description/xacro/ros2_control/gazebo.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | XacroException: &lt;class 'xacrodoc.packages.PackageNotFoundError'&gt;: Package not found: gz_quadruped_hardware Package not found: gz_quadruped_hardware |
+| 20 | `deep_robotics/lite3_description/xacro/ros2_control/ros2_control.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| 20 | `deep_robotics/x30_description/urdf/x30.urdf` | urdf | 15 · 5 · 0 · 0 · 0 · 0 · 0 | 4 visual mesh file(s) missing |
+| 20 | `deep_robotics/x30_description/urdf/x30_generated.urdf` | urdf | 15 · 5 · 0 · 0 · 0 · 0 · 0 | 4 visual mesh file(s) missing |
+| 20 | `deep_robotics/x30_description/xacro/ros2_control/gazebo.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | XacroException: &lt;class 'xacrodoc.packages.PackageNotFoundError'&gt;: Package not found: gz_quadruped_hardware Package not found: gz_quadruped_hardware |
+| 20 | `deep_robotics/x30_description/xacro/ros2_control/ros2_control.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| 20 | `magiclab/magicdog_description/xacro/ros2_control/gazebo.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| 20 | `unitree/unitree_b2_description/xacro/materials.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| 20 | `unitree/unitree_b2_description/xacro/ros2_control/gazebo.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | XacroException: &lt;class 'xacrodoc.packages.PackageNotFoundError'&gt;: Package not found: gz_quadruped_hardware Package not found: gz_quadruped_hardware |
+| 20 | `unitree/unitree_b2_description/xacro/ros2_control/ros2_control.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| 20 | `unitree/unitree_go2_description/xacro/ros2_control/gazebo.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | XacroException: &lt;class 'xacrodoc.packages.PackageNotFoundError'&gt;: Package not found: gz_quadruped_hardware Package not found: gz_quadruped_hardware |
+| 20 | `unitree/unitree_go2_description/xacro/ros2_control/ros2_control.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+| | and 8 more, in `audit.json` | | | |
 
 </details>
 
@@ -1908,6 +2111,74 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `24b61c71c07e`.
 
 </details>
 
+<details><summary><b>ebgenius/abb_ros2 (the catalog's fork)</b>: best 85, 2 robot(s), Apache-2.0, last commit 2026-09-08</summary>
+
+From: the catalog's fork, robots no entry renders. Commit `943adb0aaaf3`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 85 | `robot_specific_config/abb_irb4600_support/urdf/irb4600_20_250.xacro` | xacro | 15 · 10 · 20 · 15 · 0 · 15 · 10 |  |
+| 85 | `robot_specific_config/abb_irb4600_support/urdf/irb4600_60_205.xacro` | xacro | 15 · 10 · 20 · 15 · 0 · 15 · 10 |  |
+
+</details>
+
+<details><summary><b>ebgenius/MyCo-ROS2 (the catalog's fork)</b>: best 85, 12 robot(s), MIT, last commit 2026-05-05</summary>
+
+From: the catalog's fork, robots no entry renders. Commit `0e934ca8a74f`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 85 | `myco_10_1000mm/myco_10_1000mm_ros2_gazebo/urdf/MyCo-10-1.00.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `myco_15_1300mm/myco_15_1300mm_ros2_gazebo/urdf/MyCo-15-1.30.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `myco_3_590mm/myco_3_590mm_ros2_gazebo/urdf/MyCo-3-0.59.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `myco_3_5_950mm/myco_3_5_950mm_ros2_gazebo/urdf/MyCo-3.5-0.95.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `myco_5_800mm/myco_5_800mm_ros2_gazebo/urdf/MyCo-5-0.80.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `myco_8_1300mm/myco_8_1300mm_ros2_gazebo/urdf/MyCo-8-1.30.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 25 | `myco_10_1000mm/myco_10_1000mm_ros2_moveit2/config/MyCo-10-1.00.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: macro names must not contain '.' (reserved for namespaces): MyCo-10-1.00_ros2_control |
+| 25 | `myco_15_1300mm/myco_15_1300mm_ros2_moveit2/config/MyCo-15-1.30.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: macro names must not contain '.' (reserved for namespaces): MyCo-15-1.30_ros2_control |
+| 25 | `myco_3_590mm/myco_3_590mm_ros2_moveit2/config/MyCo-3-0.59.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: macro names must not contain '.' (reserved for namespaces): MyCo-3-0.59_ros2_control |
+| 25 | `myco_3_5_950mm/myco_3_5_950mm_ros2_moveit2/config/MyCo-3.5-0.95.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: macro names must not contain '.' (reserved for namespaces): MyCo-3.5-0.95_ros2_control |
+| 25 | `myco_5_800mm/myco_5_800mm_ros2_moveit2/config/MyCo-5-0.80.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: macro names must not contain '.' (reserved for namespaces): MyCo-5-0.80_ros2_control |
+| 25 | `myco_8_1300mm/myco_8_1300mm_ros2_moveit2/config/MyCo-8-1.30.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: macro names must not contain '.' (reserved for namespaces): MyCo-8-1.30_ros2_control |
+
+</details>
+
+<details><summary><b>ebgenius/open_manipulator (the catalog's fork)</b>: best 85, 13 robot(s), Apache-2.0, last commit 2026-12-01</summary>
+
+From: the catalog's fork, robots no entry renders, robot_descriptions.py. Commit `295eea82a671`. Also 1 SDF file(s), not measured.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 85 | `open_manipulator_description/mujoco/omx/omx.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 9.8 |  |
+| 85 | `open_manipulator_description/mujoco/open_manipulator_x/open_manipulator_x.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `open_manipulator_description/urdf/omx_l/omx_l.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `open_manipulator_description/urdf/omx_l/omx_l.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `open_manipulator_description/urdf/omy_l100/omy_l100.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `open_manipulator_description/urdf/omy_l100/omy_l100.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 84 | `open_manipulator_description/urdf/omx_f/omx_f.urdf` | urdf | 15 · 10 · 20 · 15 · 8.9 · 5 · 10 |  |
+| 84 | `open_manipulator_description/urdf/omx_f/omx_f.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 8.9 · 5 · 10 |  |
+| 84 | `open_manipulator_description/urdf/open_manipulator_x/open_manipulator_x.urdf` | urdf | 15 · 10 · 20 · 15 · 8.8 · 5 · 10 |  |
+| 83 | `open_manipulator_description/urdf/omy_3m/omy_3m.urdf` | urdf | 15 · 10 · 20 · 15 · 8.8 · 5 · 9.1 |  |
+| 82 | `open_manipulator_description/mujoco/omy/omy.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 3.8 · 8.4 |  |
+| 25 | `open_manipulator_description/urdf/omy_f3m/omy_f3m.urdf` | urdf | 15 · 10 · 0 · 0 · 0 · 0 · 0 | 1 visual mesh file(s) missing |
+| 25 | `open_manipulator_description/urdf/omy_f3m/omy_f3m.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: &lt;class 'xacrodoc.packages.PackageNotFoundError'&gt;: Package not found: realsense2_description Package not found: realsense2_description |
+
+</details>
+
+<details><summary><b>ebgenius/xarm_ros2 (the catalog's fork)</b>: best 85, 5 robot(s), BSD-3-Clause, last commit 2026-12-04</summary>
+
+From: the catalog's fork, robots no entry renders, awesome-robot-descriptions, robot_descriptions.py. Commit `ac736c92b02d`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 85 | `xarm_description/urdf/dual_xarm_device.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `xarm_description/urdf/gripper/gripper.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 85 | `xarm_description/urdf/vacuum_gripper/vacuum_gripper.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 10 · 5 · 10 |  |
+| 84 | `demo/mbot_demo/urdf/mbot_with_xarm.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 9.2 · 4.6 · 10 |  |
+| 25 | `demo/mbot_demo/urdf/mbot.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+
+</details>
+
 <details><summary><b>G-Levine/pupper_v3_description</b>: best 85, 24 robot(s), MIT, last commit 2024-11-08</summary>
 
 From: awesome-robot-descriptions. Commit `1a3c8590189d`.
@@ -1985,7 +2256,7 @@ From: robot_descriptions.py. Commit `efd1e43186ab`.
 
 </details>
 
-<details><summary><b>Kinovarobotics/ros_kortex</b>: best 85, 25 robot(s), NOASSERTION, last commit 2025-09-29</summary>
+<details><summary><b>Kinovarobotics/ros_kortex</b>: best 85, 18 robot(s), NOASSERTION, last commit 2025-09-29</summary>
 
 From: awesome-robot-descriptions. Commit `c3280d8a6a6b`.
 
@@ -2009,13 +2280,6 @@ From: awesome-robot-descriptions. Commit `c3280d8a6a6b`.
 | 20 | `kortex_description/arms/gen3_lite/6dof/urdf/GEN3-LITE.urdf` | urdf | 15 · 5 · 0 · 0 · 0 · 0 · 0 | 6 visual mesh file(s) missing |
 | 20 | `kortex_description/grippers/gen3_lite_2f/urdf/GEN3-LITE-GRIPPER_URDF_SIMPLIFIED_V2.urdf` | urdf | 15 · 5 · 0 · 0 · 0 · 0 · 0 | 5 visual mesh file(s) missing |
 | 20 | `kortex_description/multiple_robots/kortex_dual_robots.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | XacroException: No such file or directory: kortex_description/arms//dof/urdf/_macro.xacro &#91;Errno 2&#93; No such file or directory: 'kortex_description/arms//dof/urdf/_macro.xacro' |
-| 20 | `kortex_move_it_config/gen3_lite_gen3_lite_2f_move_it_config/config/gen3_lite_gen3_lite_2f.srdf.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 20 | `kortex_move_it_config/gen3_move_it_config/config/6dof/gen3.srdf.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 20 | `kortex_move_it_config/gen3_move_it_config/config/7dof/gen3.srdf.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 20 | `kortex_move_it_config/gen3_robotiq_2f_140_move_it_config/config/6dof/gen3_robotiq_2f_140.srdf.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 20 | `kortex_move_it_config/gen3_robotiq_2f_140_move_it_config/config/7dof/gen3_robotiq_2f_140.srdf.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 20 | `kortex_move_it_config/gen3_robotiq_2f_85_move_it_config/config/6dof/gen3_robotiq_2f_85.srdf.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
-| 20 | `kortex_move_it_config/gen3_robotiq_2f_85_move_it_config/config/7dof/gen3_robotiq_2f_85.srdf.xacro` | xacro | 15 · 5 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
 
 </details>
 
@@ -2104,6 +2368,20 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `ca29fb446ec1`. 
 | 25 | `simulation/ros2/so_arm_102_hardware/config/follower.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: No such file or directory: simulation/ros2/so_arm_102_description/urdf/so_arm_102.xacro &#91;Errno 2&#93; No such file or directory: 'simulation/ros2/so_arm_102_description/urd |
 | 25 | `simulation/ros2/so_arm_102_moveit_config/config/mock.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: No such file or directory: simulation/ros2/so_arm_102_description/urdf/so_arm_102.xacro &#91;Errno 2&#93; No such file or directory: 'simulation/ros2/so_arm_102_description/urd |
 | 25 | `simulation/urdf/materials.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
+
+</details>
+
+<details><summary><b>ebgenius/SO-ARM100 (the catalog's fork)</b>: best 84, 5 robot(s), Apache-2.0, last commit 2026-11-20</summary>
+
+From: the catalog's fork, robots no entry renders, awesome-robot-descriptions, robot_descriptions.py. Commit `38681182d0ee`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 84 | `Simulation/SO101/so101_new_calib_camera.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 8.9 |  |
+| 84 | `Simulation/SO101/so101_old_calib.urdf` | urdf | 15 · 10 · 20 · 15 · 10 · 5 · 8.9 |  |
+| 82 | `Simulation/SO101/so101_new_calib.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 7.1 |  |
+| 82 | `Simulation/SO101/so101_new_calib_camera.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 7 |  |
+| 82 | `Simulation/SO101/so101_old_calib.xml` | mjcf | 15 · 10 · 20 · 15 · 10 · 5 · 7.1 |  |
 
 </details>
 
@@ -2289,6 +2567,18 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `6c01fc07eb0d`.
 
 </details>
 
+<details><summary><b>ebgenius/motoman_ros2_support_packages (the catalog's fork)</b>: best 82, 3 robot(s), no licence named, last commit 2026-10-02</summary>
+
+From: the catalog's fork, robots no entry renders. Commit `9935ca6143ec`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 82 | `motoman_gp165r_support/urdf/gp165r_equipped.xacro` | xacro | 7.5 · 10 · 20 · 15 · 0 · 20 · 10 |  |
+| 68 | `motoman_motopos_d500_support/urdf/motopos_d500.xacro` | xacro | 7.5 · 10 · 20 · 15 · 0 · 5 · 10 |  |
+| 68 | `motoman_motopos_mh1655_support/urdf/motopos_mh1655.xacro` | xacro | 7.5 · 10 · 20 · 15 · 0 · 5 · 10 |  |
+
+</details>
+
 <details><summary><b>openai/roboschool</b>: best 82, 15 robot(s), NOASSERTION, last commit 2019-10-09 **archived**</summary>
 
 From: awesome-robot-descriptions, robot_descriptions.py. Commit `d32bcb2b35b9`.
@@ -2389,6 +2679,29 @@ From: fiveages robots. Commit `bd491829961a`.
 |--:|---|---|---|---|
 | 81 | `humanoid/robotera/xbot_description/urdf/robot.urdf` | urdf | 15 · 10 · 20 · 15 · 5.9 · 5.8 · 9.3 |  |
 | 81 | `humanoid/robotera/xbot_description/xacro/robot.xacro` | xacro | 15 · 10 · 20 · 15 · 5.9 · 5.8 · 9.3 |  |
+
+</details>
+
+<details><summary><b>ebgenius/interbotix_ros_manipulators (the catalog's fork)</b>: best 80, 14 robot(s), BSD-3-Clause, last commit 2025-08-08</summary>
+
+From: the catalog's fork, robots no entry renders, awesome-robot-descriptions. Commit `9603dd2a8d16`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 80 | `interbotix_ros_uxarms/interbotix_uxarm_descriptions/urdf/uxarm5.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 5 · 10 |  |
+| 80 | `interbotix_ros_uxarms/interbotix_uxarm_descriptions/urdf/uxarm6.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 5 · 10 |  |
+| 80 | `interbotix_ros_uxarms/interbotix_uxarm_descriptions/urdf/uxarm7.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 5 · 10 |  |
+| 80 | `interbotix_ros_xsarms/interbotix_xsarm_descriptions/urdf/mobile_px100.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 5 · 10 |  |
+| 80 | `interbotix_ros_xsarms/interbotix_xsarm_descriptions/urdf/mobile_wx200.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 5 · 10 |  |
+| 80 | `interbotix_ros_xsarms/interbotix_xsarm_descriptions/urdf/mobile_wx250s.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 5 · 10 |  |
+| 80 | `interbotix_ros_xsarms/interbotix_xsarm_descriptions/urdf/px150.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 5 · 10 |  |
+| 80 | `interbotix_ros_xsarms/interbotix_xsarm_descriptions/urdf/rx150.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 5 · 10 |  |
+| 80 | `interbotix_ros_xsarms/interbotix_xsarm_descriptions/urdf/rx200.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 5 · 10 |  |
+| 80 | `interbotix_ros_xsarms/interbotix_xsarm_descriptions/urdf/vx250.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 5 · 10 |  |
+| 80 | `interbotix_ros_xsarms/interbotix_xsarm_descriptions/urdf/vx300.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 5 · 10 |  |
+| 80 | `interbotix_ros_xsarms/interbotix_xsarm_descriptions/urdf/wx200.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 5 · 10 |  |
+| 80 | `interbotix_ros_xsarms/interbotix_xsarm_descriptions/urdf/wx250.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 5 · 10 |  |
+| 75 | `interbotix_ros_uxarms/interbotix_uxarm_descriptions/urdf/uxarm_gripper.urdf.xacro` | xacro | 15 · 5 · 20 · 15 · 10 · 0 · 10 |  |
 
 </details>
 
@@ -2746,7 +3059,7 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `d0a128d180ec`.
 
 </details>
 
-<details><summary><b>ADVRHumanoids/iit-walkman-ros-pkg</b>: best 73, 18 robot(s), BSD-3-Clause, last commit 2018-02-16</summary>
+<details><summary><b>ADVRHumanoids/iit-walkman-ros-pkg</b>: best 73, 17 robot(s), BSD-3-Clause, last commit 2018-02-16</summary>
 
 From: awesome-robot-descriptions. Commit `d38fe56a844f`.
 
@@ -2761,7 +3074,6 @@ From: awesome-robot-descriptions. Commit `d38fe56a844f`.
 | 70 | `walkman_urdf/urdf/sensors/imu.urdf.xacro` | xacro | 15 · 0 · 20 · 15 · 10 · 0 · 10 |  |
 | 68 | `walkman_urdf/urdf/walkman_base.urdf.xacro` | xacro | 15 · 0 · 20 · 15 · 10 · 0 · 8.4 |  |
 | 50 | `walkman_urdf/urdf/parts/foot_reference_frame.urdf.xacro` | xacro | 15 · 0 · 20 · 15 · 0 · 0 · 0 |  |
-| 15 | `walkman_srdf/srdf/walkman.srdf.xacro` | xacro | 15 · 0 · 0 · 0 · 0 · 0 · 0 | XacroException: No such file or directory: walkman_srdf/urdf/walkman_config.urdf.xacro &#91;Errno 2&#93; No such file or directory: 'walkman_srdf/urdf/walkman_config.ur |
 | 15 | `walkman_urdf/urdf/gazebo/force_torque.gazebo.xacro` | xacro | 15 · 0 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
 | 15 | `walkman_urdf/urdf/gazebo/magnetic_attach_ros.gazebo.xacro` | xacro | 15 · 0 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
 | 15 | `walkman_urdf/urdf/gazebo/microstrain_3dmgx2_imu.gazebo.xacro` | xacro | 15 · 0 · 0 · 0 · 0 · 0 · 0 | renders no links with its default arguments |
@@ -3120,6 +3432,18 @@ From: awesome-robot-descriptions, robot_descriptions.py. Commit `6a1307cd0ee2`.
 
 </details>
 
+<details><summary><b>ebgenius/clearpath_common (the catalog's fork)</b>: best 60, 3 robot(s), BSD-3-Clause, last commit 2026-12-16</summary>
+
+From: the catalog's fork, robots no entry renders. Commit `20fa5ec43b90`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 60 | `clearpath_platform_description/urdf/generic/empty.urdf.xacro` | xacro | 15 · 10 · 20 · 15 · 0 · 0 · 0 |  |
+| 25 | `clearpath_customization/project_description/urdf/project_description.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: &lt;class 'xacrodoc.packages.PackageNotFoundError'&gt;: Package not found: realsense2_description Package not found: realsense2_description |
+| 25 | `clearpath_sensors_description/urdf/stereolabs_zed.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: name 'guard_include_zed' is not defined when evaluating expression 'guard_include_zed' |
+
+</details>
+
 <details><summary><b>AgibotTech/agibot_x1_train</b>: best 58, 2 robot(s), no licence named, last commit 2024-10-23</summary>
 
 From: awesome-robot-descriptions. Commit `e6651b9ab843`.
@@ -3138,6 +3462,26 @@ From: robot_descriptions.py. Commit `fcc3775453e4`.
 | Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
 |--:|---|---|---|---|
 | 57 | `xml/cassie.xml` | mjcf | 0 · 0 · 20 · 12 · 10 · 5 · 10 |  |
+
+</details>
+
+<details><summary><b>ebgenius/linorobot2 (the catalog's fork)</b>: best 25, 1 robot(s), Apache-2.0, last commit 2026-12-12</summary>
+
+From: the catalog's fork, robots no entry renders. Commit `f6b0bd0350c4`. Also 4 SDF file(s), not measured.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 25 | `linorobot2_description/urdf/robots/vattenkar.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: Invalid parameter "wheel_torque" |
+
+</details>
+
+<details><summary><b>ebgenius/Universal_Robots_ROS2_Description (the catalog's fork)</b>: best 25, 1 robot(s), BSD-3-Clause, last commit 2026-12-08</summary>
+
+From: the catalog's fork, robots no entry renders, robot_descriptions.py. Commit `08d40930ca4f`.
+
+| Score | Robot | Kind | Parts: licence · alive · flattens · limits · inertia · look · weight | Note |
+|--:|---|---|---|---|
+| 25 | `urdf/ur_mocked.urdf.xacro` | xacro | 15 · 10 · 0 · 0 · 0 · 0 · 0 | XacroException: &#91;Errno 2&#93; No such file or directory: 'config/ur5x/visual_parameters.yaml' when evaluating expression 'xacro.load_yaml(visual_parameters_file)' when evaluating expression 'config_visual_parameters&#91;'mesh_files'&#93;' |
 
 </details>
 
@@ -3440,5 +3784,5 @@ Cloned, but holding no URDF, robot xacro or MJCF robot (SDF, meshes only, or ano
 ## Could not be audited
 
 - [fiveages-sim/robot-descriptions-ubtech](https://github.com/fiveages-sim/robot-descriptions-ubtech): GitHub: GET repos/fiveages-sim/robot-descriptions-ubtech: not found
-- [jhu-lcsr-attic/bhand_model](https://github.com/jhu-lcsr-attic/bhand_model): clone failed: error: invalid path 'cad/BarrettHand280-SolidWorks/B4157.SLDPRT:Zone.Identifier'
+- [jhu-lcsr-attic/bhand_model](https://github.com/jhu-lcsr-attic/bhand_model): clone failed: jhu-lcsr-attic__bhand_model in the cache has nothing checked out: its checkout failed (run without --no-fetch to see why)
 
