@@ -653,8 +653,8 @@ render, or names something the package can't carry whole:
   entry's folder;
 - a `package://` that no fork has, or that several forks have and none is the entry's own
   (the entry's own fork wins, as it does for a mesh);
-- a file a mesh reads (a `.dae`'s or a `.gltf`'s images, a `.gltf`'s or a `.glb`'s
-  external buffers, an `.obj`'s material libraries and their maps) that isn't there, is
+- a file a mesh reads (a `.dae`'s images, a `.gltf`'s or a `.glb`'s external buffers and
+  images, an `.obj`'s material libraries and their maps) that isn't there, is
   named by an absolute path, or whose copy the mesh's copy would not reach by the path it
   writes; or a mesh that can't be read for them;
 - a LICENSE that links outside the catalog.

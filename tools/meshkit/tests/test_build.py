@@ -392,3 +392,37 @@ def test_a_file_outside_the_catalog_is_not_walked_for_a_licence(catalog, tmp_pat
     assert _licences(catalog.resolve(), [outside.parent.resolve() / "mesh.stl"],
                      problems) == {}
     assert problems and "outside the catalog" in problems[0]
+
+
+def test_obj_and_mtl_comments_and_spaced_names(catalog):
+    write(catalog, f"{ARM}/meshes/visual/tool.obj",
+          "mtllib my material.mtl # one library, spaces and all\nv 0 0 0\n")
+    write(catalog, f"{ARM}/meshes/visual/my material.mtl",
+          "newmtl a\nmap_Kd textures/skin.png # the skin\n")
+    replace_in_entry(catalog, "meshes/visual/tool.dae", "meshes/visual/tool.obj")
+    with zipfile.ZipFile(build(catalog)) as archive:
+        names = set(archive.namelist())
+    assert {f"{PACKAGE}/arm_fork/arm_description/meshes/visual/{n}"
+            for n in ("my material.mtl", "textures/skin.png")} <= names
+
+
+def test_a_glb_nested_too_deep_refuses_the_build(catalog):
+    deep = "[" * 100000 + "]" * 100000
+    chunk = deep.encode()
+    chunk += b" " * (-len(chunk) % 4)
+    body = len(chunk).to_bytes(4, "little") + b"JSON" + chunk
+    write(catalog, f"{ARM}/meshes/visual/base.glb",
+          b"glTF" + (2).to_bytes(4, "little") + (12 + len(body)).to_bytes(4, "little") + body)
+    with pytest.raises(BuildError, match="base.glb has a JSON chunk that is not JSON"):
+        build(catalog)
+
+
+def test_a_package_path_as_written_wins_over_its_decoded_spelling(catalog):
+    write(catalog, f"{ARM}/config/my%20controllers.yaml", "raw: {}\n")
+    write(catalog, f"{ARM}/config/my controllers.yaml", "decoded: {}\n")
+    replace_in_entry(catalog, "$(find arm_description)/config/controllers.yaml",
+                     "package://arm_description/config/my%20controllers.yaml")
+    with zipfile.ZipFile(build(catalog)) as archive:
+        names = set(archive.namelist())
+    assert f"{PACKAGE}/arm_fork/arm_description/config/my%20controllers.yaml" in names
+    assert f"{PACKAGE}/arm_fork/arm_description/config/my controllers.yaml" not in names

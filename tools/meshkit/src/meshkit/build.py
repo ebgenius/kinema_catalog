@@ -161,7 +161,7 @@ def _companions(path: Path) -> list[tuple[str, Path]]:
             names = _gltf_names(_glb_json(path))
         else:
             text = path.read_text(encoding="utf-8", errors="replace")
-            names = _named_in(suffix, text)
+            names = _named_in(suffix, text, path.parent)
     except OSError as exc:
         raise _Unreadable(f"cannot be read: {exc}") from None
     found = []
@@ -178,7 +178,12 @@ def _companions(path: Path) -> list[tuple[str, Path]]:
     return found
 
 
-def _named_in(suffix: str, text: str) -> list:
+def _uncommented(line: str) -> str:
+    """An OBJ or MTL line without its ``#`` comment."""
+    return line.split("#", 1)[0].strip()
+
+
+def _named_in(suffix: str, text: str, folder: Path) -> list:
     if suffix == ".dae":
         # An <image>'s <init_from> is a file (in COLLADA 1.5, inside a <ref>); a
         # <surface>'s names an <image> by its id. The text is XML character
@@ -191,16 +196,21 @@ def _named_in(suffix: str, text: str) -> list:
                 names.append(cdata.group(1) if cdata else html.unescape(value))
         return names
     if suffix == ".obj":
-        # One mtllib line may name several libraries.
-        return [name for line in re.findall(r"^\s*mtllib\s+(.+?)\s*$", text, re.MULTILINE)
-                for name in line.split()]
+        # One mtllib line may name several libraries, space-separated; but a
+        # line that is one file's name, spaces and all, is that file.
+        names = []
+        for line in re.findall(r"^\s*mtllib\s+(.+?)\s*$", text, re.MULTILINE):
+            line = _uncommented(line)
+            names += [line] if (folder / line).is_file() else line.split()
+        return names
     if suffix == ".mtl":
-        return [line.split()[-1] for line in text.splitlines()
-                if line.strip().lower().startswith(("map_", "bump", "disp", "decal", "norm"))
+        lines = [_uncommented(line) for line in text.splitlines()]
+        return [line.split()[-1] for line in lines
+                if line.lower().startswith(("map_", "bump", "disp", "decal", "norm"))
                 and len(line.split()) > 1]
     try:
         document = json.loads(text)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:     # RecursionError: nested too deep
         raise _Unreadable(f"is not JSON: {exc}") from None
     return _gltf_names(document)
 
@@ -214,7 +224,7 @@ def _glb_json(path: Path):
         chunk = handle.read(int.from_bytes(head[12:16], "little"))
     try:
         return json.loads(chunk)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:     # RecursionError: nested too deep
         raise _Unreadable(f"has a JSON chunk that is not JSON: {exc}") from None
 
 
@@ -333,19 +343,19 @@ def _package_file(package: _Package, entry: dict, name: str, rest: str,
                                 "the catalog has")
         return None
     own = [p for p in found if p.fork == entry["submodule"]]
-    # As written, else percent-decoded, as a mesh's file is read.
+    # As written, and only if no package has that, percent-decoded.
     spellings = list(dict.fromkeys((rest, unquote(rest))))
     for group in (own, found):
-        targets = sorted({(p.root / spelling).resolve() for p in group
-                          for spelling in spellings}, key=str)
-        targets = [t for t in targets if t.is_file()]
-        if len(targets) == 1:
-            return package.uri(targets[0], f"{where}: {written}")
-        if len(targets) > 1:
-            package.problems.append(
-                f"{where}: {written} could be {len(targets)} files, in "
-                + ", ".join(sorted({p.fork for p in group})))
-            return None
+        for spelling in spellings:
+            targets = sorted({(p.root / spelling).resolve() for p in group}, key=str)
+            targets = [t for t in targets if t.is_file()]
+            if len(targets) == 1:
+                return package.uri(targets[0], f"{where}: {written}")
+            if len(targets) > 1:
+                package.problems.append(
+                    f"{where}: {written} could be {len(targets)} files, in "
+                    + ", ".join(sorted({p.fork for p in group})))
+                return None
     package.problems.append(f"{where}: {written} is not a file in the catalog")
     return None
 
