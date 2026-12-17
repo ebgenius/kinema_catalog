@@ -642,7 +642,63 @@ def build_parser() -> argparse.ArgumentParser:
     ed.add_argument("--workdir", type=Path,
                     help="where the .blend and the logs go (default: out/meshkit/edit-*)")
     ed.set_defaults(func=cmd_edit)
+
+    bu = sub.add_parser("build", help="a family of the catalog as a release zip: "
+                        "<family>-glb.zip, a ROS 2 package for RViz and Gazebo")
+    # Not required=True: an empty list of families satisfies it. cmd_build
+    # gives the usage error itself.
+    bu_which = bu.add_mutually_exclusive_group()
+    bu_which.add_argument("family", nargs="*", default=[])
+    bu_which.add_argument("--all", action="store_true", help="every family in catalog.json")
+    bu.add_argument("--out", type=Path, help="where the zips go (default: dist/, which "
+                    "git ignores)")
+    bu.add_argument("--version", default="0.0.0", type=_package_version,
+                    help="the packages' version, MAJOR.MINOR.PATCH (default: 0.0.0)")
+    bu.set_defaults(func=cmd_build, usage_error=bu.error)
     return parser
+
+
+def _package_version(text: str) -> str:
+    from meshkit.build import BuildError, check_version
+
+    try:
+        return check_version(text)
+    except BuildError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from None
+
+
+def cmd_build(args) -> int:
+    from meshkit.build import MESH_SUFFIXES, BuildError, build_glb, families
+    from meshkit.catalog import CatalogError
+    from meshkit.scan import Scanner
+
+    if not args.all and not args.family:
+        args.usage_error("name a family, or --all")
+    root = _root(args)
+    try:
+        known = families(root)
+    except CatalogError as exc:
+        raise SystemExit(f"meshkit: {exc}") from None
+    chosen = known if args.all else list(dict.fromkeys(args.family))
+    if not chosen:
+        raise SystemExit("meshkit: catalog.json has no families to build")
+    unknown = [f for f in chosen if f not in known]
+    if unknown:
+        raise SystemExit(f"meshkit build: no such family: {', '.join(unknown)} "
+                         f"(families: {', '.join(sorted(known))})")
+    out = args.out or root / "dist"
+    scanner = Scanner(root, suffixes=MESH_SUFFIXES)
+    scanner.index()
+    failed = []
+    for family in chosen:
+        try:
+            build_glb(root, family, out, version=args.version, scanner=scanner)
+        except (BuildError, OSError) as exc:     # OSError: a file that cannot be read
+            print(f"meshkit: {exc}")
+            failed.append(family)
+    if failed:
+        print(f"not built: {', '.join(failed)}")
+    return 1 if failed else 0
 
 
 def main(argv: list[str] | None = None) -> int:

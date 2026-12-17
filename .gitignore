@@ -23,3 +23,6 @@ out/
 
 # pytest
 .pytest_cache/
+
+# Release zips built by meshkit build
+dist/
