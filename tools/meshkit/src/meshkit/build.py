@@ -29,6 +29,7 @@ never go into git: the default output is ``dist/``, which git ignores.
 from __future__ import annotations
 
 import copy
+import html
 import importlib.util
 import json
 import os
@@ -105,7 +106,12 @@ class _Package:
             where = "catalog/" + path.relative_to(self.root).as_posix()
         self.files[path] = where
         mesh = path.relative_to(self.root).as_posix()
-        for written, companion in _companions(path):
+        try:
+            companions = _companions(path)
+        except _Unreadable as exc:
+            self.problems.append(f"{mesh} {exc}, so the files it reads are not known")
+            companions = []
+        for written, companion in companions:
             self._companion(mesh, where, written, companion)
         return where
 
@@ -133,48 +139,95 @@ class _Package:
         return None if where is None else f"package://{self.name}/{where}"
 
 
+class _Unreadable(Exception):
+    """A mesh whose companions cannot be read: it is not carried whole."""
+
+
+# The formats that name other files. Everything else (.stl, .png, a .bin) is
+# carried as it is, and not read here.
+_NAMING = (".dae", ".obj", ".mtl", ".gltf", ".glb")
+
+
 def _companions(path: Path) -> list[tuple[str, Path]]:
     """The files a mesh reads beside itself, each as the mesh writes it
-    (decoded) and as a path: a DAE's images, an OBJ's material library and its
-    maps, a glTF's buffers and images. A ``.glb`` carries its own."""
+    (decoded) and as a path: a DAE's images, an OBJ's material libraries and
+    their maps, a glTF's (or a ``.glb``'s) external buffers and images.
+    Raises ``_Unreadable`` for a mesh that cannot be read for them."""
     suffix = path.suffix.lower()
-    try:
-        text = path.read_text(encoding="utf-8", errors="replace")
-    except OSError:
+    if suffix not in _NAMING:
         return []
-    names: list[str] = []
-    if suffix == ".dae":
-        # An <image>'s <init_from> is a file (in COLLADA 1.5, inside a <ref>); a
-        # <surface>'s names an <image> by its id.
-        for image in re.findall(r"<image\b.*?</image>", text, re.DOTALL):
-            for value in re.findall(r"<init_from>(.*?)</init_from>", image, re.DOTALL):
-                names.append(re.sub(r"</?ref>", "", value))
-    elif suffix == ".obj":
-        names = re.findall(r"^\s*mtllib\s+(.+?)\s*$", text, re.MULTILINE)
-    elif suffix == ".mtl":
-        names = [line.split()[-1] for line in text.splitlines()
-                 if line.strip().lower().startswith(("map_", "bump", "disp", "decal", "norm"))
-                 and len(line.split()) > 1]
-    elif suffix == ".gltf":
-        try:
-            document = json.loads(text)
-        except ValueError:
-            return []
-        names = [item.get("uri", "") for key in ("buffers", "images")
-                 for item in document.get(key, [])]
+    try:
+        if suffix == ".glb":
+            names = _gltf_names(_glb_json(path))
+        else:
+            text = path.read_text(encoding="utf-8", errors="replace")
+            names = _named_in(suffix, text)
+    except OSError as exc:
+        raise _Unreadable(f"cannot be read: {exc}") from None
     found = []
     for name in names:
         if not isinstance(name, str) or not name.strip() or name.strip().startswith("data:"):
             continue
-        name = name.strip()
-        name = strip_file_uri(name)
+        name = strip_file_uri(name.strip())
         if "://" in name:
             continue
-        if suffix in (".dae", ".gltf"):     # URIs, which may be percent-encoded
+        if suffix in (".dae", ".gltf", ".glb"):     # URIs, which may be percent-encoded
             name = unquote(name)
         candidate = Path(name) if _absolute(name) else path.parent / name
         found.append((name, candidate))
     return found
+
+
+def _named_in(suffix: str, text: str) -> list:
+    if suffix == ".dae":
+        # An <image>'s <init_from> is a file (in COLLADA 1.5, inside a <ref>); a
+        # <surface>'s names an <image> by its id. The text is XML character
+        # data: a CDATA section, or entities such as &amp;.
+        names = []
+        for image in re.findall(r"<image\b.*?</image>", text, re.DOTALL):
+            for value in re.findall(r"<init_from>(.*?)</init_from>", image, re.DOTALL):
+                value = re.sub(r"</?ref>", "", value).strip()
+                cdata = re.fullmatch(r"<!\[CDATA\[(.*)\]\]>", value, re.DOTALL)
+                names.append(cdata.group(1) if cdata else html.unescape(value))
+        return names
+    if suffix == ".obj":
+        # One mtllib line may name several libraries.
+        return [name for line in re.findall(r"^\s*mtllib\s+(.+?)\s*$", text, re.MULTILINE)
+                for name in line.split()]
+    if suffix == ".mtl":
+        return [line.split()[-1] for line in text.splitlines()
+                if line.strip().lower().startswith(("map_", "bump", "disp", "decal", "norm"))
+                and len(line.split()) > 1]
+    try:
+        document = json.loads(text)
+    except ValueError as exc:
+        raise _Unreadable(f"is not JSON: {exc}") from None
+    return _gltf_names(document)
+
+
+def _glb_json(path: Path):
+    """A ``.glb``'s JSON chunk, read without the binary that follows it."""
+    with path.open("rb") as handle:
+        head = handle.read(20)
+        if len(head) < 20 or head[:4] != b"glTF" or head[16:20] != b"JSON":
+            raise _Unreadable("is not a GLB with a JSON chunk")
+        chunk = handle.read(int.from_bytes(head[12:16], "little"))
+    try:
+        return json.loads(chunk)
+    except ValueError as exc:
+        raise _Unreadable(f"has a JSON chunk that is not JSON: {exc}") from None
+
+
+def _gltf_names(document) -> list:
+    if not isinstance(document, dict):
+        raise _Unreadable("is not a glTF document")
+    names = []
+    for key in ("buffers", "images"):
+        items = document.get(key, [])
+        if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
+            raise _Unreadable(f"has {key} that are not a list of objects")
+        names += [item.get("uri") for item in items if "uri" in item]
+    return names
 
 
 def _absolute(name: str) -> bool:
@@ -280,8 +333,11 @@ def _package_file(package: _Package, entry: dict, name: str, rest: str,
                                 "the catalog has")
         return None
     own = [p for p in found if p.fork == entry["submodule"]]
+    # As written, else percent-decoded, as a mesh's file is read.
+    spellings = list(dict.fromkeys((rest, unquote(rest))))
     for group in (own, found):
-        targets = sorted({(p.root / rest).resolve() for p in group} , key=str)
+        targets = sorted({(p.root / spelling).resolve() for p in group
+                          for spelling in spellings}, key=str)
         targets = [t for t in targets if t.is_file()]
         if len(targets) == 1:
             return package.uri(targets[0], f"{where}: {written}")
@@ -297,14 +353,25 @@ def _package_file(package: _Package, entry: dict, name: str, rest: str,
 def _licences(root: Path, paths, problems: list[str]) -> dict[Path, str]:
     """The LICENSE files above each of ``paths``, up to its fork's root (or the
     catalog's own, for a file kept beside the forks). One that is a link to a
-    file outside the catalog is a problem: it is not the catalog's to carry."""
+    file outside the catalog is a problem: it is not the catalog's to carry.
+
+    ``paths`` are resolved, so the walk goes up real folders, not through a
+    link; one outside the catalog is a problem, and not walked."""
     found: dict[Path, str] = {}
     src = root / "src"
     for path in paths:
+        if not path.is_relative_to(root):
+            problems.append(f"{path} is outside the catalog, so its licence is not known")
+            continue
         top = (src / path.relative_to(src).parts[0]) if path.is_relative_to(src) else root
         folder = path.parent
         while True:
-            for item in sorted(folder.iterdir()):
+            try:
+                items = sorted(folder.iterdir())
+            except OSError as exc:
+                problems.append(f"{folder} cannot be read for its LICENSE: {exc}")
+                break
+            for item in items:
                 if item.is_file() and LICENCE_NAMES.match(item.name):
                     rel = (item.relative_to(src).as_posix() if item.is_relative_to(src)
                            else "catalog/" + item.relative_to(root).as_posix())
@@ -439,9 +506,14 @@ def build_glb(root: Path, family: str, out: Path, *, version: str = "0.0.0",
         _rewrite(package, entry, tree)
         parameters = parameters or any(True for _ in tree.iter("parameters"))
         turned = copy.deepcopy(tree)
-        for link in turned.iter("link"):     # as rviz_description.py's main does
-            for element in [*link.findall("visual"), *link.findall("collision")]:
-                unturn(element)
+        try:
+            for link in turned.iter("link"):     # as rviz_description.py's main does
+                for element in [*link.findall("visual"), *link.findall("collision")]:
+                    unturn(element)
+        except Exception as exc:  # noqa: BLE001 - a bad <origin>, say
+            package.problems.append(f"{entry['id']}: cannot turn its glTF meshes back for "
+                                    f"RViz: {type(exc).__name__}: {exc}")
+            continue
         for where, robot in ((f"urdf/{entry['id']}.urdf", tree),
                              (f"urdf/rviz_lyrical/{entry['id']}.urdf", turned)):
             ET.indent(robot)

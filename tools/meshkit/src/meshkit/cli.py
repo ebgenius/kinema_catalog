@@ -680,6 +680,8 @@ def cmd_build(args) -> int:
     except CatalogError as exc:
         raise SystemExit(f"meshkit: {exc}") from None
     chosen = known if args.all else list(dict.fromkeys(args.family))
+    if not chosen:
+        raise SystemExit("meshkit: catalog.json has no families to build")
     unknown = [f for f in chosen if f not in known]
     if unknown:
         raise SystemExit(f"meshkit build: no such family: {', '.join(unknown)} "

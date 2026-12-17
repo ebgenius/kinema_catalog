@@ -51,6 +51,13 @@ DAE_TEXT = """<?xml version="1.0"?>
 """
 
 
+def glb(document: dict) -> bytes:
+    chunk = json.dumps(document).encode()
+    chunk += b" " * (-len(chunk) % 4)
+    body = len(chunk).to_bytes(4, "little") + b"JSON" + chunk
+    return b"glTF" + (2).to_bytes(4, "little") + (12 + len(body)).to_bytes(4, "little") + body
+
+
 def write(root: Path, relative: str, data: str | bytes) -> Path:
     path = root / relative
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -62,7 +69,7 @@ def write(root: Path, relative: str, data: str | bytes) -> Path:
 def catalog(tmp_path: Path) -> Path:
     root = tmp_path / "catalog_root"
     write(root, f"{ARM}/package.xml", "<package><name>arm_description</name></package>")
-    write(root, f"{ARM}/meshes/visual/base.glb", b"glTF base")
+    write(root, f"{ARM}/meshes/visual/base.glb", glb({"asset": {"version": "2.0"}}))
     write(root, f"{ARM}/meshes/collision/base.stl", "solid base\nendsolid base\n")
     write(root, f"{ARM}/meshes/visual/tool.dae", DAE_TEXT)
     write(root, f"{ARM}/meshes/visual/textures/skin.png", b"\x89PNG skin")
@@ -298,3 +305,90 @@ def test_a_launcher_script_that_will_not_load_refuses_the_build(catalog, monkeyp
         build(catalog)
     monkeypatch.chdir(catalog)
     assert main(["build", "--all"]) == 1
+
+
+def test_a_dae_image_name_is_xml_text(catalog):
+    write(catalog, f"{ARM}/meshes/visual/textures/a&b.png", b"\x89PNG ab")
+    write(catalog, f"{ARM}/meshes/visual/textures/c.png", b"\x89PNG c")
+    dae = catalog / ARM / "meshes" / "visual" / "tool.dae"
+    dae.write_text(DAE_TEXT.replace(
+        "<init_from>textures/skin.png</init_from></image>",
+        "<init_from>textures/a&amp;b.png</init_from></image>"
+        "<image id=\"j\"><init_from><![CDATA[textures/c.png]]></init_from></image>"))
+    with zipfile.ZipFile(build(catalog)) as archive:
+        names = set(archive.namelist())
+    assert {f"{PACKAGE}/arm_fork/arm_description/meshes/visual/textures/{n}"
+            for n in ("a&b.png", "c.png")} <= names
+
+
+def test_an_obj_may_name_several_material_libraries(catalog):
+    write(catalog, f"{ARM}/meshes/visual/tool.obj", "mtllib a.mtl b.mtl\nv 0 0 0\n")
+    write(catalog, f"{ARM}/meshes/visual/a.mtl", "newmtl a\n")
+    write(catalog, f"{ARM}/meshes/visual/b.mtl", "newmtl b\nmap_Kd textures/skin.png\n")
+    replace_in_entry(catalog, "meshes/visual/tool.dae", "meshes/visual/tool.obj")
+    with zipfile.ZipFile(build(catalog)) as archive:
+        names = set(archive.namelist())
+    assert {f"{PACKAGE}/arm_fork/arm_description/meshes/visual/{n}"
+            for n in ("a.mtl", "b.mtl", "textures/skin.png")} <= names
+
+
+def test_a_glb_external_buffer_is_carried_and_must_be_there(catalog):
+    write(catalog, f"{ARM}/meshes/visual/base.glb",
+          glb({"buffers": [{"byteLength": 4}, {"uri": "extra.bin", "byteLength": 4}]}))
+    write(catalog, f"{ARM}/meshes/visual/extra.bin", b"\0" * 4)
+    with zipfile.ZipFile(build(catalog)) as archive:
+        assert f"{PACKAGE}/arm_fork/arm_description/meshes/visual/extra.bin" in \
+            archive.namelist()
+    (catalog / ARM / "meshes" / "visual" / "extra.bin").unlink()
+    with pytest.raises(BuildError, match="base.glb reads 'extra.bin', which is not there"):
+        build(catalog)
+
+
+def test_a_mesh_that_cannot_be_read_for_its_files_refuses_the_build(catalog):
+    write(catalog, f"{ARM}/meshes/visual/tool.gltf", json.dumps({"buffers": ["x.bin"]}))
+    replace_in_entry(catalog, "meshes/visual/tool.dae", "meshes/visual/tool.gltf")
+    with pytest.raises(BuildError, match="tool.gltf has buffers that are not a list of "
+                                         "objects"):
+        build(catalog)
+    write(catalog, f"{ARM}/meshes/visual/tool.gltf", "[1, 2]")
+    with pytest.raises(BuildError, match="tool.gltf is not a glTF document"):
+        build(catalog)
+
+
+def test_a_package_reference_may_be_percent_encoded(catalog):
+    write(catalog, f"{ARM}/config/my controllers.yaml", "controller_manager: {}\n")
+    replace_in_entry(catalog, "$(find arm_description)/config/controllers.yaml",
+                     "package://arm_description/config/my%20controllers.yaml")
+    with zipfile.ZipFile(build(catalog)) as archive:
+        assert f"{PACKAGE}/arm_fork/arm_description/config/my controllers.yaml" in \
+            archive.namelist()
+
+
+def test_an_origin_that_cannot_be_turned_refuses_the_build(catalog, monkeypatch):
+    replace_in_entry(catalog, "<visual><geometry>\n      <mesh filename=\"package://"
+                     "arm_description/meshes/visual/base.glb\"/>",
+                     "<visual><origin rpy=\"bad 0 0\"/><geometry>\n      <mesh filename="
+                     "\"package://arm_description/meshes/visual/base.glb\"/>")
+    with pytest.raises(BuildError, match="arm: cannot turn its glTF meshes back"):
+        build(catalog)
+    monkeypatch.chdir(catalog)
+    assert main(["build", "--all"]) == 1
+
+
+def test_all_with_no_families_is_an_error(catalog, monkeypatch):
+    document = json.loads((catalog / "catalog.json").read_text(encoding="utf-8"))
+    document["entries"] = []
+    (catalog / "catalog.json").write_text(json.dumps(document), encoding="utf-8")
+    monkeypatch.chdir(catalog)
+    with pytest.raises(SystemExit, match="no families to build"):
+        main(["build", "--all"])
+
+
+def test_a_file_outside_the_catalog_is_not_walked_for_a_licence(catalog, tmp_path):
+    from meshkit.build import _licences
+
+    outside = write(tmp_path, "elsewhere/x/LICENSE", "not the catalog's")
+    problems: list[str] = []
+    assert _licences(catalog.resolve(), [outside.parent.resolve() / "mesh.stl"],
+                     problems) == {}
+    assert problems and "outside the catalog" in problems[0]
