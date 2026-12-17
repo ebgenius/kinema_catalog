@@ -1068,3 +1068,30 @@ def test_a_fork_that_fails_is_listed_once_not_again_for_its_rest():
     text = audit.render_markdown(audit.Audit("now", dict(audit.WEIGHTS), [fork, rest]))
     failed = text.split("## Could not be audited")[1]
     assert failed.count("the submodule is not checked out") == 1
+
+
+def test_no_fetch_refuses_the_audits_own_clone_when_its_checkout_failed(tmp_path):
+    import subprocess
+
+    dest = tmp_path / "x__y"
+    def git(*args):
+        subprocess.run(["git", "-C", str(dest), *args], check=True, capture_output=True)
+    dest.mkdir()
+    git("init", "-q")
+    git("remote", "add", "origin", "https://github.com/x/y.git")
+    write(dest / "robot.urdf", "<robot/>")
+    write(dest / "deep" / "test.yaml", "x")
+    git("add", ".")
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x")
+    # A few files missing (a path too long for Windows): measured as it stands.
+    write(dest / ".git" / audit.OWNED, "made by meshkit audit")
+    (dest / "deep" / "test.yaml").unlink()
+    assert audit.fetch("x/y", tmp_path, update=False)[0] == dest
+    # Nothing checked out at all, as a file name Windows refuses leaves it.
+    (dest / "robot.urdf").unlink()
+    (dest / "deep").rmdir()
+    with pytest.raises(RuntimeError, match="nothing checked out"):
+        audit.fetch("x/y", tmp_path, update=False)
+    # Someone's own clone is never refused: it is measured as it stands.
+    (dest / ".git" / audit.OWNED).unlink()
+    assert audit.fetch("x/y", tmp_path, update=False)[0] == dest

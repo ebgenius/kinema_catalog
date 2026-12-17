@@ -223,6 +223,10 @@ The audit resets, replaces or deletes only what it made, and marks what it makes
 in before it is moved into place. Anything unmarked at a clone's place is refused and
 left as it is, a clone of the same repository included, since it may be someone's
 checkout with changes in it; `--no-fetch` measures such a clone without touching it.
+`--no-fetch` refuses one of the audit's own clones with nothing checked out, which is
+what a checkout Windows refused leaves (a file name with `:` in it): measured, it would
+pass for a repository with no robot. One missing only a few files, a path too long, is
+measured as it stands.
 A run removes its own staging folder however it fails. One is left only by a run that
 was killed, and is cleared once its mark is older than the clone time limit (30
 minutes) plus ten: a younger one may be another audit's, sharing the cache, still

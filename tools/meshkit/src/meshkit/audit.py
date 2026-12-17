@@ -340,7 +340,8 @@ def fetch(repo: str, cache: Path, *, update: bool = True) -> tuple[Path, str, st
     anything unmarked is refused and left as it is, a clone of the very same
     repository included: it may be someone's checkout, with their changes in
     it. With ``--no-fetch`` nothing is changed, so such a clone is measured as
-    it stands. A clone is made in a staging folder of its own and moved in
+    it stands; one of the audit's own with nothing checked out is refused
+    instead, as a checkout that failed. A clone is made in a staging folder of its own and moved in
     when complete; see ``_clear_dead_staging`` for one whose run was killed.
     """
     dest = cache_dir(cache, repo)
@@ -367,6 +368,15 @@ def fetch(repo: str, cache: Path, *, update: bool = True) -> tuple[Path, str, st
                                    "so it is not reset: left as it is (--no-fetch measures it)")
             _git("fetch", "--depth", "1", "--no-tags", "origin", "HEAD", cwd=dest)
             _git("reset", "--hard", "-q", "FETCH_HEAD", cwd=dest)
+        elif (dest / ".git" / OWNED).is_file() and not any(
+                p.name != ".git" for p in dest.iterdir()) and _git(
+                "ls-tree", "--name-only", "HEAD", cwd=dest):
+            # The audit's own clone with files in its commit and none on disk:
+            # a checkout that failed (a file name Windows refuses). Measured as
+            # it stands, it would pass for a repository with no robot in it.
+            # One missing only a few files (a path too long) is measured.
+            raise RuntimeError(f"{dest.name} in the cache has nothing checked out: its last "
+                               "clone or fetch failed (run without --no-fetch to see why)")
     commit = _git("rev-parse", "HEAD", cwd=dest)
     date = _git("log", "-1", "--format=%cI", cwd=dest)
     return dest, commit, date
