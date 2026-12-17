@@ -74,7 +74,10 @@ nothing else.
 
 `--check` is the one to run after editing a description or swapping meshes: it
 processes every entry in the catalog and tells you which ones stopped resolving.
-For Gazebo it reports two things: entries that would still lose links there, which
+An entry that renders a robot with no links fails too, with the reason under its
+FAIL line: a xacro that only defines macros produces exactly that, without an error
+of its own. One with links but no visual at all is a warning, since RViz would show
+nothing. For Gazebo it reports two things: entries that would still lose links there, which
 need fixing, and entries that only show because the launcher gave a body a default
 mass, which are worth giving real inertials.
 
