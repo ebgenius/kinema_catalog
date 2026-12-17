@@ -25,6 +25,7 @@ uv run meshkit convert --fork franka_description
 uv run meshkit wire --fork franka_description    # point the descriptions at the GLBs
 uv run meshkit edit path/to/link.glb             # colour a GLB; put back only if it verifies
 uv run meshkit verify --fork franka_description  # GLBs coloured by hand, against what meshkit wrote
+uv run meshkit build kuka                        # a family as a release zip: dist/kuka-glb.zip
 ```
 
 Run these from `tools/meshkit`. `uv` looks for the project in the current directory
@@ -605,6 +606,48 @@ directions are idempotent, and entries that share a macro change it once.
 
 Nothing is committed. Review the change with `git -C src/<fork> diff`, then commit it
 on a `fix/` or `feat/` branch in the fork and open a pull request there.
+
+## build
+
+```
+uv run meshkit build kuka                 # dist/kuka-glb.zip
+uv run meshkit build --all --version 0.1.0 # every family, the packages at 0.1.0
+uv run meshkit build kuka --out somewhere # elsewhere than dist/
+```
+
+A release carries each family as zips (step 8, #26). `build` writes the `-glb` one:
+`<family>-glb.zip`, a ROS 2 package named `kinema_catalog_<family>` for RViz, Gazebo
+and the other ROS tools. Unzip it into a workspace's `src/` and `colcon build`. It
+holds:
+
+- **One flat URDF per entry** in `urdf/`, rendered with the entry's own arguments, as
+  `--check` renders it.
+- **The same, for RViz from Lyrical on**, in `urdf/rviz_lyrical/`. That RViz turns every
+  glTF mesh 90 degrees as it loads it (ros2/rviz#1482), so in these copies each one is
+  turned back, by the launcher's own `docker/rviz_description.py`. Gazebo, and RViz on
+  Jazzy and Kilted, read `urdf/`.
+- **Every file the URDFs name**, kept where its fork keeps it, under a folder named for
+  the fork: `src/kuka_robot_descriptions/x` is `kuka_robot_descriptions/x` (one kept
+  beside the forks, under `descriptions/`, is `catalog/descriptions/x`). That is the
+  `.glb` visuals with their smoothing baked in, collision meshes as they were, the images
+  a `.dae` or a `.gltf` reads and an `.obj`'s material library, and anything else a URDF
+  points at, such as a ros2_control `<parameters>` YAML. Every reference to one becomes
+  `package://kinema_catalog_<family>/...`. `gz_ros2_control` reads `<parameters>` as a
+  plain path, so the zip's README says to pass the installed file instead.
+- **The LICENSE files** (`LICENSE`, `LICENCE`, `COPYING`, with any extension) in the
+  folder of each of those files and every folder above it, up to its fork's root.
+- **The family's slice of `catalog.json`**, a `package.xml` naming each entry's licence,
+  and a `CMakeLists.txt` that installs it all under `share/`.
+
+A flat URDF rendered here names files by this machine's absolute paths, and those must
+never ship. A family is **refused, and no zip written**, when one of its entries doesn't
+render, names a mesh that isn't there or could be several files, or names a path the
+package can't carry: one outside the catalog, or one under it that isn't there. The last
+zip stays as it was. `--all` builds the families it can and names the ones it refused.
+A zip is written beside its target and moved over it whole, and its entries carry a fixed
+date, so building the same tree twice gives the same bytes.
+
+Built files never go into git: `dist/` is ignored.
 
 ## The vendored importer
 

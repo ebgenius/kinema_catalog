@@ -642,7 +642,46 @@ def build_parser() -> argparse.ArgumentParser:
     ed.add_argument("--workdir", type=Path,
                     help="where the .blend and the logs go (default: out/meshkit/edit-*)")
     ed.set_defaults(func=cmd_edit)
+
+    bu = sub.add_parser("build", help="a family of the catalog as a release zip: "
+                        "<family>-glb.zip, a ROS 2 package for RViz and Gazebo")
+    bu_which = bu.add_mutually_exclusive_group(required=True)
+    bu_which.add_argument("family", nargs="*", default=[])
+    bu_which.add_argument("--all", action="store_true", help="every family in catalog.json")
+    bu.add_argument("--out", type=Path, help="where the zips go (default: dist/, which "
+                    "git ignores)")
+    bu.add_argument("--version", default="0.0.0", help="the packages' version "
+                    "(default: 0.0.0)")
+    bu.set_defaults(func=cmd_build)
     return parser
+
+
+def cmd_build(args) -> int:
+    from meshkit.build import MESH_SUFFIXES, BuildError, build_glb, families
+    from meshkit.scan import Scanner
+
+    root = _root(args)
+    chosen = families(root) if args.all else list(dict.fromkeys(args.family))
+    if not chosen:
+        raise SystemExit("meshkit build: name a family, or --all")
+    known = set(families(root))
+    unknown = [f for f in chosen if f not in known]
+    if unknown:
+        raise SystemExit(f"meshkit build: no such family: {', '.join(unknown)} "
+                         f"(families: {', '.join(sorted(known))})")
+    out = args.out or root / "dist"
+    scanner = Scanner(root, suffixes=MESH_SUFFIXES)
+    scanner.index()
+    failed = []
+    for family in chosen:
+        try:
+            build_glb(root, family, out, version=args.version, scanner=scanner)
+        except BuildError as exc:
+            print(f"meshkit: {exc}")
+            failed.append(family)
+    if failed:
+        print(f"not built: {', '.join(failed)}")
+    return 1 if failed else 0
 
 
 def main(argv: list[str] | None = None) -> int:

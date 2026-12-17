@@ -1,0 +1,168 @@
+"""build against a small synthetic catalog: one fork, every kind of file a URDF names."""
+
+import re
+import shutil
+import zipfile
+from pathlib import Path
+
+import pytest
+
+import meshkit.catalog
+from meshkit.build import BuildError, build_glb
+from meshkit.cli import main
+
+ARM = "src/arm_fork/arm_description"
+PACKAGE = "kinema_catalog_test"
+# The launcher's own, which the build loads from the catalog it builds.
+RVIZ_DESCRIPTION = Path(__file__).resolve().parents[3] / "docker" / "rviz_description.py"
+
+ENTRY_TEXT = """<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="arm">
+  <link name="base">
+    <visual><geometry>
+      <mesh filename="package://arm_description/meshes/visual/base.glb"/>
+    </geometry></visual>
+    <collision><geometry>
+      <mesh filename="package://arm_description/meshes/collision/base.stl"/>
+    </geometry></collision>
+  </link>
+  <link name="tool">
+    <visual><geometry>
+      <mesh filename="package://arm_description/meshes/visual/tool.dae" scale="1 2 3"/>
+    </geometry></visual>
+  </link>
+  <joint name="j" type="fixed"><parent link="base"/><child link="tool"/></joint>
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(find arm_description)/config/controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+</robot>
+"""
+
+DAE_TEXT = """<?xml version="1.0"?>
+<COLLADA><library_images><image id="i"><init_from>textures/skin.png</init_from></image>
+</library_images></COLLADA>
+"""
+
+
+def write(root: Path, relative: str, data: str | bytes) -> Path:
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data if isinstance(data, bytes) else data.encode("utf-8"))
+    return path
+
+
+@pytest.fixture
+def catalog(tmp_path: Path) -> Path:
+    root = tmp_path / "catalog_root"
+    write(root, f"{ARM}/package.xml", "<package><name>arm_description</name></package>")
+    write(root, f"{ARM}/meshes/visual/base.glb", b"glTF base")
+    write(root, f"{ARM}/meshes/collision/base.stl", "solid base\nendsolid base\n")
+    write(root, f"{ARM}/meshes/visual/tool.dae", DAE_TEXT)
+    write(root, f"{ARM}/meshes/visual/textures/skin.png", b"\x89PNG skin")
+    write(root, f"{ARM}/config/controllers.yaml", "controller_manager: {}\n")
+    write(root, f"{ARM}/urdf/arm.urdf.xacro", ENTRY_TEXT)
+    write(root, "src/arm_fork/LICENSE", "MIT, the fork's")
+    write(root, f"{ARM}/LICENSE.txt", "MIT, the package's")
+    write(root, "src/arm_fork/README.md", "not carried")
+    write(root, "catalog/test.yaml", f"""family: test
+maker: Test
+entries:
+  - id: arm
+    name: Arm
+    category: arm
+    submodule: arm_fork
+    entry: {ARM}/urdf/arm.urdf.xacro
+    licence: MIT
+""")
+    write(root, ".gitmodules", '[submodule "arm_fork"]\n\tpath = src/arm_fork\n')
+    (root / "docker").mkdir()
+    shutil.copy(RVIZ_DESCRIPTION, root / "docker" / "rviz_description.py")
+    meshkit.catalog.write(root)
+    return root
+
+
+def build(root: Path) -> Path:
+    return build_glb(root, "test", root / "dist", progress=lambda _: None)
+
+
+def test_the_zip_is_a_package_holding_every_file_its_urdfs_name(catalog):
+    with zipfile.ZipFile(build(catalog)) as archive:
+        names = set(archive.namelist())
+        assert names == {f"{PACKAGE}/{n}" for n in (
+            "package.xml", "CMakeLists.txt", "README.md", "catalog.json",
+            "urdf/arm.urdf", "urdf/rviz_lyrical/arm.urdf",
+            "arm_fork/arm_description/meshes/visual/base.glb",
+            "arm_fork/arm_description/meshes/collision/base.stl",
+            "arm_fork/arm_description/meshes/visual/tool.dae",
+            "arm_fork/arm_description/meshes/visual/textures/skin.png",
+            "arm_fork/arm_description/config/controllers.yaml",
+            "arm_fork/arm_description/LICENSE.txt",
+            "arm_fork/LICENSE")}
+        urdf = archive.read(f"{PACKAGE}/urdf/arm.urdf").decode()
+        package_xml = archive.read(f"{PACKAGE}/package.xml").decode()
+        cmake = archive.read(f"{PACKAGE}/CMakeLists.txt").decode()
+    # Nothing of this machine's, and every reference is a file of the package.
+    assert str(catalog) not in urdf and str(catalog).replace("\\", "/") not in urdf
+    references = re.findall(r"package://([^/<\"]+)/([^<\"\s]+)", urdf)
+    assert len(references) == 4
+    assert all(p == PACKAGE and f"{PACKAGE}/{rest}" in names for p, rest in references)
+    assert (f"<parameters>package://{PACKAGE}/arm_fork/arm_description/config/"
+            "controllers.yaml</parameters>") in urdf
+    assert f"<name>{PACKAGE}</name>" in package_xml and "<license>MIT</license>" in package_xml
+    assert "install(DIRECTORY arm_fork urdf DESTINATION share/${PROJECT_NAME})" in cmake
+
+
+def test_the_rviz_lyrical_copy_turns_back_each_gltf_mesh_only(catalog):
+    with zipfile.ZipFile(build(catalog)) as archive:
+        plain = archive.read(f"{PACKAGE}/urdf/arm.urdf").decode()
+        turned = archive.read(f"{PACKAGE}/urdf/rviz_lyrical/arm.urdf").decode()
+    assert "-1.5707963268" not in plain
+    # The GLB visual is turned back; the STL collision and the DAE are not.
+    assert turned.count('rpy="-1.5707963268 0 0"') == 1
+    assert 'scale="1 2 3"' in turned
+
+
+def test_a_mesh_that_is_not_there_refuses_the_build_and_keeps_the_last_zip(catalog):
+    target = build(catalog)
+    before = target.read_bytes()
+    (catalog / ARM / "meshes" / "collision" / "base.stl").unlink()
+    with pytest.raises(BuildError, match=r"arm: mesh .*base\.stl.* not found"):
+        build(catalog)
+    assert target.read_bytes() == before
+    assert [p.name for p in target.parent.iterdir()] == [target.name]
+
+
+def test_a_path_outside_the_catalog_refuses_the_build(catalog, tmp_path):
+    elsewhere = write(tmp_path, "elsewhere/controllers.yaml", "{}")
+    entry = catalog / ARM / "urdf" / "arm.urdf.xacro"
+    entry.write_text(entry.read_text().replace(
+        "$(find arm_description)/config/controllers.yaml", elsewhere.as_posix()))
+    with pytest.raises(BuildError, match="a path on this machine that the package cannot "
+                                         "carry"):
+        build(catalog)
+    assert not (catalog / "dist" / "test-glb.zip").exists()
+
+
+def test_a_robot_of_primitives_still_carries_its_licence(catalog):
+    entry = catalog / ARM / "urdf" / "arm.urdf.xacro"
+    entry.write_text('<robot name="box"><link name="b"><visual><geometry>'
+                     '<box size="1 1 1"/></geometry></visual></link></robot>')
+    with zipfile.ZipFile(build(catalog)) as archive:
+        names = set(archive.namelist())
+    assert {f"{PACKAGE}/arm_fork/LICENSE", f"{PACKAGE}/arm_fork/arm_description/LICENSE.txt"} \
+        <= names
+
+
+def test_building_twice_gives_the_same_bytes(catalog):
+    first = build(catalog).read_bytes()
+    assert build(catalog).read_bytes() == first
+
+
+def test_the_command_refuses_a_family_the_catalog_does_not_have(catalog, monkeypatch):
+    monkeypatch.chdir(catalog)
+    with pytest.raises(SystemExit, match="no such family: nope"):
+        main(["build", "nope"])
+    assert main(["build", "--all", "--out", str(catalog / "out")]) == 0
+    assert (catalog / "out" / "test-glb.zip").is_file()
