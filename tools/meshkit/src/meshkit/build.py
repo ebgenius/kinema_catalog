@@ -99,11 +99,7 @@ class _Package:
             self.problems.append(f"{who}: {path} is outside the catalog, and the package "
                                  "cannot carry it")
             return None
-        src = self.root / "src"
-        if path.is_relative_to(src):
-            where = path.relative_to(src).as_posix()
-        else:
-            where = "catalog/" + path.relative_to(self.root).as_posix()
+        where = _where(path, self.root)
         self.files[path] = where
         mesh = path.relative_to(self.root).as_posix()
         try:
@@ -137,6 +133,51 @@ class _Package:
     def uri(self, path: Path, who: str) -> str | None:
         where = self.place(path, who)
         return None if where is None else f"package://{self.name}/{where}"
+
+
+def _fork_of(path: Path, root: Path) -> str | None:
+    """The fork ``path`` is in, if it is in one: under ``src/<fork>/``."""
+    src = root / "src"
+    if path.is_relative_to(src) and len(path.relative_to(src).parts) > 1:
+        return path.relative_to(src).parts[0]
+    return None
+
+
+def _where(path: Path, root: Path) -> str:
+    """A catalog file's place in the package: under its fork's folder, or
+    under ``catalog/`` for one beside the forks (``src/x`` itself included,
+    so that nothing lands at the package's top beside its package.xml)."""
+    if _fork_of(path, root):
+        return path.relative_to(root / "src").as_posix()
+    return "catalog/" + path.relative_to(root).as_posix()
+
+
+# The options a texture map statement of an MTL may take, and how many values
+# each: what is left after them is the file's name, which may have spaces.
+_MAP_OPTIONS = {"-blendu": 1, "-blendv": 1, "-bm": 1, "-boost": 1, "-cc": 1, "-clamp": 1,
+                "-imfchan": 1, "-mm": 2, "-o": 3, "-s": 3, "-t": 3, "-texres": 1,
+                "-type": 1}
+
+
+def _map_file(line: str) -> str | None:
+    """The file an MTL map statement (``map_Kd -s 1 1 1 skin one.png``) names."""
+    words = line.split()[1:]
+    while words and words[0].lower() in _MAP_OPTIONS:
+        most = _MAP_OPTIONS[words.pop(0).lower()]
+        taken = 0
+        # -o, -s and -t take one to three numbers.
+        while words and taken < most and (most != 3 or _number(words[0]) or taken == 0):
+            words.pop(0)
+            taken += 1
+    return " ".join(words) or None
+
+
+def _number(word: str) -> bool:
+    try:
+        float(word)
+    except ValueError:
+        return False
+    return True
 
 
 class _Unreadable(Exception):
@@ -205,7 +246,7 @@ def _named_in(suffix: str, text: str, folder: Path) -> list:
         return names
     if suffix == ".mtl":
         lines = [_uncommented(line) for line in text.splitlines()]
-        return [line.split()[-1] for line in lines
+        return [_map_file(line) for line in lines
                 if line.lower().startswith(("map_", "bump", "disp", "decal", "norm"))
                 and len(line.split()) > 1]
     try:
@@ -371,12 +412,12 @@ def _licences(root: Path, paths, problems: list[str]) -> dict[str, Path]:
     ``paths`` are resolved, so the walk goes up real folders, not through a
     link; one outside the catalog is a problem, and not walked."""
     found: dict[str, Path] = {}
-    src = root / "src"
     for path in paths:
         if not path.is_relative_to(root):
             problems.append(f"{path} is outside the catalog, so its licence is not known")
             continue
-        top = (src / path.relative_to(src).parts[0]) if path.is_relative_to(src) else root
+        fork = _fork_of(path, root)
+        top = root / "src" / fork if fork else root
         folder = path.parent
         while True:
             try:
@@ -387,8 +428,7 @@ def _licences(root: Path, paths, problems: list[str]) -> dict[str, Path]:
             for item in items:
                 if not LICENCE_NAMES.match(item.name):
                     continue
-                rel = (item.relative_to(src).as_posix() if item.is_relative_to(src)
-                       else "catalog/" + item.relative_to(root).as_posix())
+                rel = _where(item, root)
                 if item.is_symlink() and not item.exists():
                     problems.append(f"{rel}: links to {os.readlink(item)}, which is not there")
                     continue
@@ -399,7 +439,7 @@ def _licences(root: Path, paths, problems: list[str]) -> dict[str, Path]:
                     problems.append(f"{rel}: links to {target}, outside the catalog")
                     continue
                 found[rel] = target
-            if folder == top or folder == folder.parent:
+            if folder == top or folder == root or folder == folder.parent:
                 break
             folder = folder.parent
     return found
@@ -443,7 +483,9 @@ def _package_xml(name: str, family: str, version: str, licences: list[str]) -> s
 
 def _cmake_quoted(text: str) -> str:
     """One CMake argument, whatever is in it: a space or a ``;`` does not
-    split a quoted argument, and ``\\``, ``"`` and ``$`` are escaped."""
+    split a quoted argument, and ``\\``, ``"`` and ``$`` are escaped. A folder
+    is given as ``./name``, so that one named like a keyword (``DESTINATION``)
+    is not read as it."""
     return '"' + re.sub(r'([\\"$])', r"\\\1", text) + '"'
 
 
@@ -452,7 +494,7 @@ def _cmakelists(name: str, folders: list[str]) -> str:
         "cmake_minimum_required(VERSION 3.10)",
         f"project({name} NONE)",
         "find_package(ament_cmake REQUIRED)",
-        f"install(DIRECTORY {' '.join(map(_cmake_quoted, folders))} "
+        f"install(DIRECTORY {' '.join(_cmake_quoted('./' + f) for f in folders)} "
         "DESTINATION share/${PROJECT_NAME})",
         "install(FILES catalog.json DESTINATION share/${PROJECT_NAME})",
         "ament_package()",

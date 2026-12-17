@@ -129,7 +129,8 @@ def test_the_zip_is_a_package_holding_every_file_its_urdfs_name(catalog):
     assert (f"<parameters>package://{PACKAGE}/arm_fork/arm_description/config/"
             "controllers.yaml</parameters>") in urdf
     assert f"<name>{PACKAGE}</name>" in package_xml and "<license>MIT</license>" in package_xml
-    assert 'install(DIRECTORY "arm_fork" "urdf" DESTINATION share/${PROJECT_NAME})' in cmake
+    assert ('install(DIRECTORY "./arm_fork" "./urdf" DESTINATION share/${PROJECT_NAME})'
+            in cmake)
 
 
 def test_the_rviz_lyrical_copy_turns_back_each_gltf_mesh_only(catalog):
@@ -398,12 +399,14 @@ def test_obj_and_mtl_comments_and_spaced_names(catalog):
     write(catalog, f"{ARM}/meshes/visual/tool.obj",
           "mtllib my material.mtl # one library, spaces and all\nv 0 0 0\n")
     write(catalog, f"{ARM}/meshes/visual/my material.mtl",
-          "newmtl a\nmap_Kd textures/skin.png # the skin\n")
+          "newmtl a\nmap_Kd textures/skin.png # the skin\n"
+          "map_Ka -s 1 1 1 -o 0.5 -clamp on textures/skin one.png\n")
+    write(catalog, f"{ARM}/meshes/visual/textures/skin one.png", b"\x89PNG one")
     replace_in_entry(catalog, "meshes/visual/tool.dae", "meshes/visual/tool.obj")
     with zipfile.ZipFile(build(catalog)) as archive:
         names = set(archive.namelist())
     assert {f"{PACKAGE}/arm_fork/arm_description/meshes/visual/{n}"
-            for n in ("my material.mtl", "textures/skin.png")} <= names
+            for n in ("my material.mtl", "textures/skin.png", "textures/skin one.png")} <= names
 
 
 def test_a_glb_nested_too_deep_refuses_the_build(catalog):
@@ -431,8 +434,8 @@ def test_a_package_path_as_written_wins_over_its_decoded_spelling(catalog):
 def test_cmake_quotes_each_folder():
     from meshkit.build import _cmakelists
 
-    assert 'install(DIRECTORY "my fork" "a;b" "x\\"y" "urdf" DESTINATION' in \
-        _cmakelists("p", ["my fork", "a;b", 'x"y', "urdf"])
+    assert ('install(DIRECTORY "./my fork" "./a;b" "./x\\"y" "./DESTINATION" "./urdf" '
+            'DESTINATION') in _cmakelists("p", ["my fork", "a;b", 'x"y', "DESTINATION", "urdf"])
 
 
 def symlink(link: Path, target: Path) -> None:
@@ -456,3 +459,17 @@ def test_a_licence_that_links_to_nothing_refuses_the_build(catalog):
     with pytest.raises(BuildError, match="LICENSE.txt: links to .*nowhere, which is not "
                                          "there"):
         build(catalog)
+
+
+def test_a_file_directly_under_src_goes_under_catalog(catalog):
+    write(catalog, "src/shared.yaml", "controller_manager: {}\n")
+    # Above the catalog: a walk that climbed past it would find this.
+    write(catalog.parent, "LICENSE", "not the catalog's")
+    replace_in_entry(catalog, "$(find arm_description)/config/controllers.yaml",
+                     (catalog / "src" / "shared.yaml").as_posix())
+    with zipfile.ZipFile(build(catalog)) as archive:
+        names = set(archive.namelist())
+        cmake = archive.read(f"{PACKAGE}/CMakeLists.txt").decode()
+    assert f"{PACKAGE}/catalog/src/shared.yaml" in names
+    assert f"{PACKAGE}/shared.yaml" not in names
+    assert '"./catalog"' in cmake and "shared.yaml" not in cmake
