@@ -89,6 +89,7 @@ class Candidate:
     folder: str = ""         # a folder inside it, for fiveages' README rows
     sources: list[str] = field(default_factory=list)
     fork: str | None = None  # the submodule, for the catalog's own
+    within: str | None = None  # the submodule, for its robots no entry renders
     licence: str | None = None
     archived: bool = False
     pushed: str | None = None
@@ -96,12 +97,19 @@ class Candidate:
 
 
 REPO_SOURCE = "--repo"       # the source of a repository named on the command line
+# The source of a fork's robots that no catalog entry renders: candidates still,
+# though the repository is forked, and measured from the submodule as pinned.
+FORK_SOURCE = "the catalog's fork, robots no entry renders"
 
 
 def gather(root: Path, github, *, lists: bool = True, repos: list[str] | None = None,
            unavailable: list[str] | None = None) -> list[Candidate]:
     """The catalog's forks, then every candidate the lists name, once each, then
-    the repositories ``--repo`` names that neither has: the whole inventory.
+    the rest of each fork (its robots no catalog entry renders), then the
+    repositories ``--repo`` names that none of those has: the whole inventory.
+
+    A list's candidate that the catalog forks is not measured twice: its
+    sources go to that fork's rest, which is measured from the submodule.
 
     ``select`` chooses what is measured from it; the rest still supplies
     packages. A list that cannot be read stops a full audit. With ``repos``,
@@ -114,6 +122,7 @@ def gather(root: Path, github, *, lists: bool = True, repos: list[str] | None = 
     candidates: list[Candidate] = []
     known: set[str] = set()
     fork_of: dict[str, Candidate] = {}       # a fork, by its name and its upstream's
+    taken: dict[str, set[str]] = {}          # lists naming a fork's repository, by fork
     for fork in forks:
         candidate = Candidate(f"fork:{fork.name}", fork.repo, fork=fork.name, sources=["catalog"])
         fork_of[fork.repo.lower()] = candidate
@@ -159,13 +168,25 @@ def gather(root: Path, github, *, lists: bool = True, repos: list[str] | None = 
                 candidate.archived = bool(meta.get("archived"))
                 candidate.pushed = meta.get("pushed_at")
             if candidate.repo.lower() in known and not candidate.folder:
-                continue                              # the catalog has it already
+                # The catalog has it: its entries are measured as the catalog's,
+                # its other robots as that fork's rest.
+                fork = fork_of.get(candidate.repo.lower())
+                if fork is not None:
+                    taken.setdefault(fork.fork, set()).update(candidate.sources)
+                continue
             same = seen.get((candidate.repo.lower(), candidate.folder))
             if same:
                 same.sources = sorted(set(same.sources) | set(candidate.sources))
                 continue
             seen[(candidate.repo.lower(), candidate.folder)] = candidate
         candidates += sorted(seen.values(), key=lambda c: (c.repo.lower(), c.folder))
+        # Without the lists there are no candidates, and the rest of a fork is one.
+        for fork in [c for c in candidates if c.fork]:
+            candidates.append(Candidate(
+                f"rest:{fork.fork}", fork.repo, within=fork.fork,
+                sources=[FORK_SOURCE, *sorted(taken.get(fork.fork, ()))],
+                licence=fork.licence, archived=fork.archived, pushed=fork.pushed,
+                error=fork.error))
 
     def already(name: str) -> Candidate | None:
         """A fork or a list's candidate by that name: marked, not added again."""
@@ -221,7 +242,8 @@ def select(candidates: list[Candidate], only: list[str] | None, *,
     if not only:
         return candidates
     # Each candidate's names, as a set: matching is by whole name, never part.
-    names = [{c.key.lower(), c.repo.lower()} | ({c.fork.lower()} if c.fork else set())
+    names = [{c.key.lower(), c.repo.lower()}
+             | {s.lower() for s in (c.fork, c.within) if s}
              for c in candidates]
     # A name that matches nothing is a typo, not a request for an empty audit
     # written over the committed one.
@@ -1079,7 +1101,9 @@ def audit_repo(spec: dict) -> dict:
         # wrappers kept beside the forks, under descriptions/.
         robots = [(Path(spec["root"]) / e["entry"], e["format"], e) for e in spec["entries"]]
     else:
-        robots = [(path, kind, None) for path, kind in find_robots(scope)]
+        skip = {os.path.normcase(os.path.abspath(p)) for p in spec.get("exclude") or ()}
+        robots = [(path, kind, None) for path, kind in find_robots(scope)
+                  if os.path.normcase(os.path.abspath(path)) not in skip]
     for path, kind, entry in robots:
         result = measure(path, kind, mapping,
                          args=(entry or {}).get("args"),
@@ -1148,6 +1172,7 @@ class RepoReport:
     fork: str | None
     licence: str | None
     archived: bool
+    within: str | None = None
     commit: str | None = None
     last_commit: str | None = None
     sdf_files: int = 0
@@ -1202,7 +1227,8 @@ def dependency_bases(everyone: list[Candidate], candidates: list[Candidate],
     for other in everyone:
         if other in candidates:
             continue
-        where = root / "src" / other.fork if other.fork else cache_dir(cache, other.repo)
+        submodule = other.fork or other.within
+        where = root / "src" / submodule if submodule else cache_dir(cache, other.repo)
         if (where / ".git").exists():
             bases.add(where)
     return sorted(bases, key=str)
@@ -1228,13 +1254,15 @@ def run(root: Path, github, cache: Path, *, lists: bool = True, only: list[str] 
     # Paths on this machine, as the committed report names them.
     outside = [(root, ""), (cache, "<cache>"), (Path.home(), "~")]
     reports = {c.key: RepoReport(c.key, c.repo, c.folder, c.sources, c.fork, c.licence,
-                                 c.archived, error=c.error) for c in candidates}
+                                 c.archived, within=c.within, error=c.error)
+               for c in candidates}
     places: dict[str, Path] = {}
 
     def place(candidate: Candidate) -> None:
         report = reports[candidate.key]
-        if candidate.fork:
-            where = root / "src" / candidate.fork
+        submodule = candidate.fork or candidate.within
+        if submodule:
+            where = root / "src" / submodule
             if not where.is_dir() or not any(where.iterdir()):
                 report.error = "the submodule is not checked out"
                 return
@@ -1291,6 +1319,9 @@ def run(root: Path, github, cache: Path, *, lists: bool = True, only: list[str] 
                 "packages": package_map(packages, str(where)),
                 "copies": package_copies(packages, str(where)),
                 "entries": entries.get(candidate.fork, []) if candidate.fork else None,
+                # The rest of a fork: every robot file but those its entries render.
+                "exclude": [str(root / e["entry"]) for e in entries.get(candidate.within, [])]
+                           if candidate.within else None,
                 "path_base": str(root) if candidate.fork else None,
                 "scrub": [(str(where), label) for where, label in outside]}
         try:
@@ -1355,7 +1386,9 @@ def render_markdown(audit: Audit, *, listed: int = 40, top_rows: int = 100,
     json_ref = (f"[`{json_name}`]({quote(json_link)})" if json_link
                 else f"`{json_name}`, written with this report,")
     forks = [r for r in audit.repos if r.fork]
-    candidates = [r for r in audit.repos if not r.fork]
+    # The rest of a fork whose every robot is an entry has nothing to show.
+    candidates = [r for r in audit.repos
+                  if not r.fork and (r.robots or r.error or not r.within)]
     measured = [r for r in candidates if r.robots]
     robots = [(r, robot) for r in measured for robot in r.robots]
     if audit.selection:
@@ -1364,9 +1397,9 @@ def render_markdown(audit: Audit, *, listed: int = 40, top_rows: int = 100,
                  "every robot in it measured the way the full audit measures them and "
                  "scored out of 100. ")
     else:
-        scope = ("Every robot in the catalog's forks, and every robot in the repositories "
-                 "the upstream report's lists name, measured the same way and scored out "
-                 "of 100. ")
+        scope = ("Every catalog entry, every other robot in the catalog's forks, and every "
+                 "robot in the repositories the upstream report's lists name, measured the "
+                 "same way and scored out of 100. ")
     # A selection with no fork in it has no catalog to show.
     catalog = bool(forks or not audit.selection)
     lines = [
@@ -1463,7 +1496,8 @@ def render_markdown(audit: Audit, *, listed: int = 40, top_rows: int = 100,
         last = (report.last_commit or "")[:10] or "?"
         flags = " **archived**" if report.archived else ""
         lines += [f"<details><summary><b>{_inert(report.repo)}"
-                  f"{('/' + _inert(report.folder)) if report.folder else ''}</b>: best "
+                  f"{('/' + _inert(report.folder)) if report.folder else ''}"
+                  f"{' (the catalog' + chr(39) + 's fork)' if report.within else ''}</b>: best "
                   f"{report.best}, {len(report.robots)} robot(s), "
                   f"{_inert(report.licence or 'no licence named')}, last commit {last}{flags}"
                   "</summary>", "",
@@ -1483,7 +1517,10 @@ def render_markdown(audit: Audit, *, listed: int = 40, top_rows: int = 100,
         lines += ["", "</details>", ""]
 
     empty = [r for r in candidates if not r.robots and not r.error]
-    failed = [r for r in audit.repos if r.error]
+    # The rest of a fork fails with its fork (not checked out, GitHub): said once.
+    fork_errors = {r.fork: r.error for r in forks}
+    failed = [r for r in audit.repos
+              if r.error and not (r.within and fork_errors.get(r.within) == r.error)]
     if empty:
         lines += ["## Candidates with no robot file", "",
                   "Cloned, but holding no URDF, robot xacro or MJCF robot "
@@ -1504,6 +1541,8 @@ def _repo_link(report: RepoReport) -> str:
 
     path = f"/tree/HEAD/{report.folder}" if report.folder else ""
     label = report.repo + (f"/{report.folder}" if report.folder else "")
+    if report.within:
+        label += " (the catalog's fork)"
     return f"[{_inert(label)}](https://github.com/{report.repo}{path})"
 
 

@@ -291,8 +291,8 @@ def test_repo_adds_an_unlisted_repository_and_audits_only_what_it_names(
     found = audit.gather(tmp_path, github,
                          repos=["https://github.com/kuka-ros/kuka_robot_descriptions"])
     # The whole inventory stays: what is not measured still supplies packages.
-    assert [c.repo for c in found] == ["me/arm", "listed/one",
-                                       "kuka-ros/kuka_robot_descriptions"]
+    assert [c.key for c in found] == ["fork:arm", "listed/one", "rest:arm",
+                                      "kuka-ros/kuka_robot_descriptions"]
     [kuka] = _named(found)
     assert kuka.repo == "kuka-ros/kuka_robot_descriptions"
     assert kuka.sources == ["--repo"] and kuka.licence == "Apache-2.0"
@@ -305,9 +305,10 @@ def test_repo_marks_a_fork_or_a_listed_candidate_instead_of_adding_it_twice(
     # The fork by its upstream's name, the listed one twice, in two spellings.
     found = audit.gather(tmp_path, github,
                          repos=["maker/arm", "listed/one", "git@github.com:Listed/one.git"])
-    assert [(c.repo, c.sources) for c in found] == [
-        ("me/arm", ["catalog", "--repo"]),
-        ("listed/one", ["awesome-robot-descriptions", "--repo"])]
+    assert [(c.key, c.sources) for c in found] == [
+        ("fork:arm", ["catalog", "--repo"]),
+        ("listed/one", ["awesome-robot-descriptions", "--repo"]),
+        ("rest:arm", [audit.FORK_SOURCE])]
 
 
 def test_repo_is_named_as_github_names_it(tmp_path, monkeypatch):
@@ -322,7 +323,9 @@ def test_repo_and_only_together_audit_both(tmp_path, monkeypatch):
     github = _one_fork_one_listed(tmp_path, monkeypatch)
     everyone = audit.gather(tmp_path, github, repos=["kuka-ros/kuka_robot_descriptions"])
     found = audit.select(everyone, ["arm"], named=True)
-    assert [c.repo for c in found] == ["me/arm", "kuka-ros/kuka_robot_descriptions"]
+    # --only arm names the fork, so its rest too.
+    assert [c.key for c in found] == ["fork:arm", "rest:arm",
+                                      "kuka-ros/kuka_robot_descriptions"]
 
 
 def test_a_named_audit_goes_on_without_a_list_it_cannot_read(tmp_path, monkeypatch):
@@ -995,3 +998,73 @@ def test_select_narrows_by_key_repository_or_submodule():
     assert audit.select(c, None) == c
     assert [x.repo for x in audit.select(c, ["ARM"])] == ["me/arm"]
     assert [x.repo for x in audit.select(c, ["a/b"])] == ["a/b"]
+
+
+# ------------------------------------------- the rest of a fork (issue #81)
+
+def _fork_listed_by_its_upstream(tmp_path, monkeypatch):
+    from meshkit import upstream
+
+    github = _one_fork_one_listed(tmp_path, monkeypatch)
+    source = upstream.SOURCES[0]
+    github.files[(source.repo, source.path)] = "github.com/listed/one\ngithub.com/maker/arm"
+    github.repos["maker/arm"] = {"full_name": "maker/arm"}
+    return github
+
+
+def test_a_forked_repository_a_list_names_is_measured_as_the_forks_rest(
+        tmp_path, monkeypatch):
+    github = _fork_listed_by_its_upstream(tmp_path, monkeypatch)
+    found = audit.gather(tmp_path, github)
+    assert [c.key for c in found] == ["fork:arm", "listed/one", "rest:arm"]
+    rest = found[-1]
+    assert rest.within == "arm" and rest.fork is None and rest.repo == "me/arm"
+    assert rest.sources == [audit.FORK_SOURCE, "awesome-robot-descriptions"]
+
+
+def test_forks_only_has_no_rest(tmp_path, monkeypatch):
+    github = _fork_listed_by_its_upstream(tmp_path, monkeypatch)
+    assert [c.key for c in audit.gather(tmp_path, github, lists=False)] == ["fork:arm"]
+
+
+def test_the_rest_of_a_fork_is_every_robot_its_entries_do_not_render(tmp_path):
+    fork = tmp_path / "src" / "arm"
+    write(fork / "arm" / "urdf" / "arm.urdf", urdf(link("a", None, mass=1)))
+    write(fork / "hand" / "urdf" / "hand.urdf", urdf(link("h", None, mass=1)))
+    spec = {"dir": str(fork), "folder": "", "root": str(tmp_path), "packages": {},
+            "entries": None, "exclude": [str(tmp_path / "src/arm/arm/urdf/arm.urdf")],
+            "path_base": None, "scrub": []}
+    assert [r["path"] for r in audit.audit_repo(spec)["robots"]] == ["hand/urdf/hand.urdf"]
+
+
+def test_the_rest_of_a_fork_is_a_candidate_and_shows_only_when_it_has_something():
+    def robot(path, **extra):
+        return {"path": path, "kind": "urdf", "score": 70, "package": path.split("/")[0],
+                "parts": {k: 1.0 for k in audit.WEIGHTS}, "error": None, "licence": "MIT",
+                "formats": {}, "triangles": 1, **extra}
+    fork = audit.RepoReport("fork:arm", "me/arm", "", ["catalog"], "arm", "MIT", False,
+                            robots=[robot("src/arm/arm/urdf/arm.urdf", id="arm")])
+    rest = audit.RepoReport("rest:arm", "me/arm", "", [audit.FORK_SOURCE], None, "MIT",
+                            False, within="arm", robots=[robot("hand/urdf/hand.urdf")])
+    bare = audit.RepoReport("fork:leg", "me/leg", "", ["catalog"], "leg", "MIT", False,
+                            robots=[robot("src/leg/leg.urdf", id="leg")])
+    empty = audit.RepoReport("rest:leg", "me/leg", "", [audit.FORK_SOURCE], None, "MIT",
+                             False, within="leg")
+    text = audit.render_markdown(audit.Audit("now", dict(audit.WEIGHTS),
+                                             [fork, bare, rest, empty]))
+    assert "- **The catalog:** 2 entries in 2 forks." in text
+    assert "- **Candidates:** 1 robots in 1 of 1 repositories or folders" in text
+    assert "<b>me/arm (the catalog's fork)</b>" in text
+    assert "[me/arm (the catalog's fork)](https://github.com/me/arm)" in text
+    assert "me/leg (the catalog's fork)" not in text and "no robot file" not in text
+    assert "every other robot in the catalog's forks" in text
+
+
+def test_a_fork_that_fails_is_listed_once_not_again_for_its_rest():
+    fork = audit.RepoReport("fork:arm", "me/arm", "", ["catalog"], "arm", None, False,
+                            error="the submodule is not checked out")
+    rest = audit.RepoReport("rest:arm", "me/arm", "", [audit.FORK_SOURCE], None, None,
+                            False, within="arm", error="the submodule is not checked out")
+    text = audit.render_markdown(audit.Audit("now", dict(audit.WEIGHTS), [fork, rest]))
+    failed = text.split("## Could not be audited")[1]
+    assert failed.count("the submodule is not checked out") == 1

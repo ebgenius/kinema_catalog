@@ -177,9 +177,14 @@ doesn't measure still supplies packages, as with `--only`. A name GitHub doesn't
 is refused. A candidate list that can't be read stops a full audit, but
 not a `--repo` one: the report names the list, whose candidates then supply no packages.
 
-**What is audited.** Every entry in `catalog.json`, rendered with its own arguments,
-and every repository the upstream report's lists name that the catalog doesn't carry
-(fiveages' README rows are folders of its one repository). Candidates are shallow-cloned
+**What is audited.** Every entry in `catalog.json`, rendered with its own arguments;
+every other robot in the catalog's forks, a candidate still; and every repository the
+upstream report's lists name that the catalog doesn't carry (fiveages' README rows are
+folders of its one repository). A fork's other robots are measured from the submodule
+as pinned, shown as the fork's repository marked *(the catalog's fork)*: a list that
+names a forked repository adds its name to that row's sources rather than cloning it
+again. They are candidates, so `--forks-only` leaves them out; `--only <fork>` takes
+both the fork's entries and its other robots. Candidates are shallow-cloned
 into a cache outside the repository: `~/.cache/kinema_catalog/audit` (under
 `$XDG_CACHE_HOME` if set), or `--cache`. Not `%LOCALAPPDATA%`, which a packaged Windows
 app has redirected to a folder of its own. The first run clones about
