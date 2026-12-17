@@ -76,14 +76,19 @@ lookup() {
 
 # Root link = the one link that is never a child of a joint. Used as RViz's
 # fixed frame, which differs per robot (base_link, base, trunk, world, ...).
+# A robot with no links has none, and fails: xacro writes a <robot> that only
+# defines macros without complaint, and a made-up frame would open RViz on
+# nothing (#66). $2 names the entry point in the message.
 root_link() {
-  python3 - "$1" <<'PY'
+  python3 - "$1" "$2" <<'PY'
 import sys, xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1]).getroot()
 links = {l.get('name') for l in root.findall('link')}
+if not links:
+    sys.exit(f"error: {sys.argv[2]} produced a robot with no links")
 children = {j.find('child').get('link') for j in root.findall('joint') if j.find('child') is not None}
 free = sorted(links - children)
-print(free[0] if free else (sorted(links)[0] if links else 'base_link'))
+print(free[0] if free else sorted(links)[0])
 PY
 }
 
@@ -120,7 +125,7 @@ generate_urdf() {
       || return 1
   fi
 
-  ROOT_LINK=$(root_link "$out") || return 1
+  ROOT_LINK=$(root_link "$out" "$R_PATH") || return 1
   info "root link: $ROOT_LINK"
 
   if [ "${KINEMA_EXPORT:-0}" = "1" ]; then
@@ -137,7 +142,7 @@ generate_urdf() {
 # Flatten every catalog entry and report what breaks. One index build for
 # the whole run, so this is cheap enough to use as a CI check on the catalog.
 check_all() {
-  local id family sub type path args mesh label pass=0 fail=0 first_ok="" said line turned
+  local id family sub type path args mesh label pass=0 fail=0 first_ok="" said line turned looked
   local -a failed=() doubted=() massless=()
   # Gazebo's half of the viewer path, when this image has Gazebo: what the
   # launcher would spawn, converted to SDF the way Gazebo converts it (#53).
@@ -157,7 +162,8 @@ check_all() {
     R_FAMILY=$family; R_SUB=$sub; R_TYPE=$type; R_PATH=$path
     R_ARGS=$args; R_MESH=$mesh; R_LABEL=$label
     KINEMA_ROBOT=$id
-    if ( generate_urdf >/dev/null 2>&1 ); then
+    # Its errors are kept for the FAIL line; xacro's progress and info are not.
+    if said=$( generate_urdf 2>&1 >/dev/null ); then
       printf '  %-14s \033[32mok\033[0m    %s\n' "$id" "$R_LABEL"
       pass=$((pass + 1))
       first_ok="${first_ok:-$id}"
@@ -165,6 +171,17 @@ check_all() {
       # the rules have honest exceptions. A check that can't run says so.
       said=$(python3 "$CATALOG/docker/label_check.py" "$CATALOG/catalog.json" "$id" \
                "$GEN_DIR/robot.urdf" 2>&1) || said="label not checked: $said"
+      # Links and not one visual: RViz would show nothing. Honest for a frame
+      # tree, so a warning. Exit 3 is that answer; anything else is the check
+      # failing, which says so rather than passing for a visual found.
+      looked=$(python3 -c 'import sys, xml.etree.ElementTree as ET
+sys.exit(3 if ET.parse(sys.argv[1]).getroot().find("link/visual") is None else 0)' \
+           "$GEN_DIR/robot.urdf" 2>&1) && looked=0 || looked="$?:$looked"
+      case $looked in
+        0) ;;
+        3:*) said="${said:+$said$'\n'}RViz: no link has a visual, so nothing would show" ;;
+        *) said="${said:+$said$'\n'}visuals not checked: $(tail -n 1 <<< "${looked#*:}")" ;;
+      esac
       # The copy RViz would load, where RViz turns glTF meshes: one it cannot
       # write would stop the launch.
       if rviz_turns_gltf && ! turned=$(python3 "$CATALOG/docker/rviz_description.py" \
@@ -183,6 +200,20 @@ check_all() {
       fi
     else
       printf '  %-14s \033[31mFAIL\033[0m  %s\n' "$id" "$R_LABEL"
+      # The cause, without a whole traceback: the launcher's own error lines,
+      # else the first and last unindented lines anything else printed (no
+      # traceback frames). xacro writes its diagnostic first ("XML parsing
+      # error: ...") and a raised exception ends with its message.
+      said=$(sed 's/\x1b\[[0-9;]*m//g' <<< "$said" \
+             | grep -v -e '^==>' -e '^Traceback' -e '^[[:space:]]' -e '^$' || true)
+      if grep -q '^error' <<< "$said"; then
+        said=$(grep '^error' <<< "$said" | tail -n 3)
+      else
+        said=$( { head -n 1 <<< "$said"; tail -n 1 <<< "$said"; } | uniq)
+      fi
+      while IFS= read -r line; do
+        if [ -n "$line" ]; then printf '  %-14s       %s\n' "" "$line"; fi
+      done <<< "$said"
       failed+=("$id")
       fail=$((fail + 1))
     fi
