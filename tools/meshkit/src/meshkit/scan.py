@@ -55,7 +55,7 @@ from pathlib import Path
 
 import yaml
 
-from meshkit.catalog import load as load_catalog
+from meshkit.catalog import CatalogError, load as load_catalog
 
 MESH_SUFFIX = ".dae"
 # What `convert` takes: COLLADA, and since step 6 the formats with no shading of
@@ -86,9 +86,8 @@ _UP_AXIS = re.compile(rb"<up_axis>\s*([A-Z_]+)\s*</up_axis>")
 _WIN_DRIVE = re.compile(r"^/?([A-Za-z]:[\\/].*)$")
 _BARE_DRIVE = re.compile(r"^/?([A-Za-z]):(?![\\/])")
 _UNDEFINED_ARG = re.compile(r"Undefined substitution argument (\w+)")
-# The first element of the file, past the declaration, comments and a doctype.
-_MUJOCO_ROOT = re.compile(
-    r"^\s*(?:<\?.*?\?>\s*)?(?:(?:<!--.*?-->|<!DOCTYPE[^>]*>)\s*)*<mujoco\b", re.S)
+# What may come before an XML file's first element, and where each one ends.
+_PROLOGUE = (("<?", "?>"), ("<!--", "-->"), ("<!DOCTYPE", ">"))
 
 
 def strip_file_uri(text: str) -> str:
@@ -254,7 +253,30 @@ def _is_mjcf(path: Path) -> bool:
         text = _read_text(path)
     except OSError:
         return False
-    return _MUJOCO_ROOT.match(text.lstrip("\ufeff")) is not None
+    return _first_element_is(text.lstrip("\ufeff"), "mujoco")
+
+
+def _first_element_is(text: str, tag: str) -> bool:
+    """True when the first element is ``tag``: past the declaration, comments
+    and a doctype, each skipped to its own end, so the walk is linear (a
+    pattern whose ``.*?`` could run past one comment's end into the next
+    backtracked exponentially over a header of many)."""
+    position = 0
+    while True:
+        while position < len(text) and text[position].isspace():
+            position += 1
+        for opening, closing in _PROLOGUE:
+            if text.startswith(opening, position):
+                end = text.find(closing, position + len(opening))
+                if end < 0:
+                    return False
+                position = end + len(closing)
+                break
+        else:
+            opened = "<" + tag
+            after = position + len(opened)
+            return text.startswith(opened, position) and (
+                after == len(text) or text[after].isspace() or text[after] in "/>")
 
 
 def mjcf_geom_roles(group: int, contype: int, conaffinity: int) -> set[str]:
@@ -787,8 +809,18 @@ class Scanner:
                     mjcf.setdefault(fork, []).append(path)
         if mjcf:
             # Only now is the index needed: without MJCF, the static pass reads none.
-            mjcf_forks = {e["submodule"] for e in load_catalog(self.root)
-                          if e["format"] == "mjcf"}
+            try:
+                mjcf_forks = {e["submodule"] for e in load_catalog(self.root)
+                              if e["format"] == "mjcf"}
+            except CatalogError as exc:
+                if render:
+                    raise           # the rendered pass needs it, and says so
+                # Static alone needs no index: say which files went unread.
+                for fork, paths in sorted(mjcf.items()):
+                    self.refs.extend(MeshRef(path.resolve(), 1, "", "other", [],
+                                             f"MJCF not read: {exc}", "static", fork)
+                                     for path in paths)
+                mjcf_forks = set()
             for fork in sorted(mjcf.keys() & mjcf_forks):
                 self.scan_mjcf_models(mjcf[fork])
         if render:

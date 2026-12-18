@@ -497,3 +497,33 @@ def test_mjcf_file_names_are_read_with_their_entities_decoded(mjcf):
     inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
     assert roles(inventory, "mj_fork")["mj_fork/amp/tool_assets/tip.obj"] == {"visual"}
     assert not [r for r in inventory.unresolved("mj_fork") if "amp" in r.source.parts]
+
+
+def test_static_mjcf_without_an_index_is_named_unread_not_a_failed_scan(mjcf):
+    (mjcf / "catalog.json").unlink()
+    with pytest.raises(meshkit.catalog.CatalogError, match="meshkit index"):
+        scan(mjcf)                                  # the rendered pass needs it
+    inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+    unread = {r.source.name for r in inventory.unresolved("mj_fork")
+              if r.problem.startswith("MJCF not read: ")}
+    assert {"arm.xml", "scene.xml", "tool.xml"} <= unread
+    assert roles(inventory, "arm_fork")              # the URDF forks are scanned as before
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("<mujoco/>", True),
+    ('﻿<?xml version="1.0"?>\n<!-- a -->\n<!DOCTYPE m>\n<mujoco model="x">', True),
+    ("<mujocox/>", False),
+    ("<robot/>", False),
+    ("<!-- never closed <mujoco/>", False),
+    # Many header comments before another root: a pattern backtracking over
+    # them took seconds at 24 and grows exponentially; the walk is linear.
+    ("<!-- x -->\n" * 200 + "<robot/>", False),
+    ("<!-- x -->\n" * 200 + "<mujoco>", True),
+])
+def test_an_mjcf_file_is_told_by_its_first_element(tmp_path, text, expected):
+    from meshkit.scan import _is_mjcf
+
+    path = tmp_path / "m.xml"
+    path.write_text(text, encoding="utf-8")
+    assert _is_mjcf(path) is expected
