@@ -11,7 +11,7 @@ have a body in its world: a keyframe or actuator file loads, and is no robot.
 The image carries MuJoCo in a venv of its own (Dockerfile); run this with that
 venv's python. Prints a one-line summary and exits 0; or prints "error: ..."
 lines and exits 1; or exits 3 when MuJoCo is not installed (an image built
-before it was added), which --check reports as a skip.
+before it was added, or on humble/iron), which --check reports as a failure.
 """
 
 import sys

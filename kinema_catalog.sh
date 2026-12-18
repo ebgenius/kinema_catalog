@@ -309,9 +309,14 @@ warn_if_not_pinned() {
   esac
 }
 
+# Checked out: more in it than the .git file an initialised submodule holds.
+checked_out() {
+  [ -n "$(ls -A "$REPO_ROOT/src/$1" 2>/dev/null | grep -vx '\.git')" ]
+}
+
 ensure_submodule() {
   local sub="$1"
-  if [ -n "$(ls -A "$REPO_ROOT/src/$sub" 2>/dev/null)" ]; then
+  if checked_out "$sub"; then
     warn_if_not_pinned "$sub"
     return 0
   fi
@@ -326,14 +331,21 @@ ensure_submodule() {
   # an empty credential.helper stops a configured helper -- in WSL often Git
   # Credential Manager, which opens a Windows sign-in window. Either would hold
   # the SSH retry below; and the attempt is meant to be anonymous anyway.
-  GIT_TERMINAL_PROMPT=0 git -C "$REPO_ROOT" \
+  if ! GIT_TERMINAL_PROMPT=0 git -C "$REPO_ROOT" \
       -c credential.helper= \
       -c url."https://github.com/".insteadOf=git@github.com: \
-      submodule update --init -- "src/$sub" && return 0
-  # A fork that has gone private needs credentials: try the recorded URL as is.
-  warn "anonymous HTTPS clone of src/$sub failed; retrying with the URL in .gitmodules"
-  git -C "$REPO_ROOT" submodule update --init -- "src/$sub" \
-    || die "failed to clone src/$sub"
+      submodule update --init -- "src/$sub"; then
+    # A fork that has gone private needs credentials: try the recorded URL as is.
+    warn "anonymous HTTPS clone of src/$sub failed; retrying with the URL in .gitmodules"
+    git -C "$REPO_ROOT" submodule update --init -- "src/$sub" \
+      || die "failed to clone src/$sub"
+  fi
+  # git skips, and succeeds, for a submodule this clone set to update=none
+  # (the README's way to leave mujoco_menagerie out).
+  checked_out "$sub" && return 0
+  die "src/$sub was not checked out: this clone has submodule.src/$sub.update set to" \
+      "'$(git -C "$REPO_ROOT" config --get "submodule.src/$sub.update" || echo '?')'." \
+      "To use it: git config --unset submodule.src/$sub.update, then run this again"
 }
 
 # WSLg or plain X11 — both end up as a list of docker args

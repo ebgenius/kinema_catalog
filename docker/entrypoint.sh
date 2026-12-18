@@ -176,7 +176,7 @@ check_all() {
         pass=$((pass + 1))
       elif [ "$status" = 3 ] || [ ! -x "$MUJOCO_PYTHON" ]; then
         printf '  %-14s \033[31mFAIL\033[0m  %s\n' "$id" "$R_LABEL"
-        printf '  %-14s       %s\n' "" "error: no MuJoCo in this image: rebuild it with --build"
+        printf '  %-14s       %s\n' "" "error: no MuJoCo in this image: rebuild it with --build, or --no-cache if a build failed to install it (it needs Python 3.11, so not on humble/iron)"
         failed+=("$id")
         fail=$((fail + 1))
       else
@@ -503,7 +503,7 @@ main() {
   if [ "$R_TYPE" = mjcf ]; then
     [ "${KINEMA_VIEWER:-rviz}" = none ] \
       || die "'$KINEMA_ROBOT' is an MJCF model, for Kinema: RViz and Gazebo read URDF"
-    [ -x "$MUJOCO_PYTHON" ] || die "no MuJoCo in this image: rebuild it with --build"
+    [ -x "$MUJOCO_PYTHON" ] || die "no MuJoCo in this image: rebuild it with --build, or --no-cache if a build failed to install it (it needs Python 3.11, so not on humble/iron)"
     bold "$R_LABEL  [MJCF]  loaded by MuJoCo"
     "$MUJOCO_PYTHON" "$CATALOG/docker/mjcf_check.py" "$CATALOG/$R_PATH"
     return $?

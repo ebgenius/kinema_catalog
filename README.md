@@ -81,7 +81,9 @@ in MuJoCo and shows what MuJoCo says, rather than opening a viewer.
 processes every entry in the catalog and tells you which ones stopped resolving.
 An MJCF entry is held to loading in MuJoCo, the image's own copy (pinned in the
 Dockerfile), with a body in its world. An image built before MuJoCo was added fails
-them, and says to rebuild it with `--build`.
+them, and says to rebuild it with `--build` (`--no-cache` if a build already failed to
+install it). MuJoCo needs Python 3.11, so `-d humble` and `-d iron` (3.10) can't check
+an MJCF entry at all: use the default, or `kilted`, `jazzy` or `rolling`.
 An entry that renders a robot with no links fails too, with the reason under its
 FAIL line: a xacro that only defines macros produces exactly that, without an error
 of its own. One with links but no visual at all is a warning, since RViz would show
@@ -210,6 +212,7 @@ HTTPS override:
 # leave out mujoco_menagerie (647 MB of history, a 2.1 GB checkout), which only its
 # MJCF entries need: run this once, before the first checkout below. --check then
 # skips those entries (not cloned), so their MuJoCo load goes unchecked here.
+# To take it after all: git config --unset submodule.src/mujoco_menagerie.update
 git config submodule.src/mujoco_menagerie.update none
 
 # first checkout
