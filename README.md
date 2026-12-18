@@ -80,7 +80,7 @@ in MuJoCo and shows what MuJoCo says, rather than opening a viewer.
 `--check` is the one to run after editing a description or swapping meshes: it
 processes every entry in the catalog and tells you which ones stopped resolving.
 An MJCF entry is held to loading in MuJoCo, the image's own copy (pinned in the
-Dockerfile), with a body in its world. An image built before MuJoCo was added skips
+Dockerfile), with a body in its world. An image built before MuJoCo was added fails
 them, and says to rebuild it with `--build`.
 An entry that renders a robot with no links fails too, with the reason under its
 FAIL line: a xacro that only defines macros produces exactly that, without an error
@@ -208,7 +208,8 @@ HTTPS override:
 
 ```sh
 # leave out mujoco_menagerie (647 MB of history, a 2.1 GB checkout), which only its
-# MJCF entries need: run this once, before the first checkout below
+# MJCF entries need: run this once, before the first checkout below. --check then
+# skips those entries (not cloned), so their MuJoCo load goes unchecked here.
 git config submodule.src/mujoco_menagerie.update none
 
 # first checkout

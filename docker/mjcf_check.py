@@ -25,8 +25,9 @@ def check(path: Path) -> tuple[list[str], str]:
 
     try:
         # Absolute: MuJoCo reads an included file's assets beside it, and that
-        # lookup goes wrong when it is given a path relative to elsewhere.
-        model = mujoco.MjModel.from_xml_path(str(path.resolve()))
+        # lookup goes wrong when it is given a path relative to elsewhere. Not
+        # resolved: a symlinked entry reads its files from where the link is.
+        model = mujoco.MjModel.from_xml_path(str(path.absolute()))
     except Exception as exc:  # noqa: BLE001 - MuJoCo raises ValueError, among others
         lines = [line.strip() for line in str(exc).splitlines() if line.strip()]
         return [line.removeprefix("Error: ") for line in lines] or [type(exc).__name__], ""

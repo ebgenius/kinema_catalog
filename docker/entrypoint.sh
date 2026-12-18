@@ -165,8 +165,8 @@ check_all() {
     R_ARGS=$args; R_MESH=$mesh; R_LABEL=$label
     KINEMA_ROBOT=$id
     # An MJCF entry is for Kinema: no URDF, so no viewer path. It is held to
-    # loading in MuJoCo instead (mjcf_check.py). An image built before MuJoCo
-    # was added has none: a skip, as for a submodule not cloned.
+    # loading in MuJoCo instead (mjcf_check.py). An image without MuJoCo (built
+    # before it was added) fails it: a stale image must not pass unchecked.
     if [ "$type" = mjcf ]; then
       local status=0
       said=$("$MUJOCO_PYTHON" "$CATALOG/docker/mjcf_check.py" "$CATALOG/$path" 2>&1) \
@@ -175,7 +175,10 @@ check_all() {
         printf '  %-14s \033[32mok\033[0m    %s \033[2m(MJCF: %s)\033[0m\n' "$id" "$R_LABEL" "$said"
         pass=$((pass + 1))
       elif [ "$status" = 3 ] || [ ! -x "$MUJOCO_PYTHON" ]; then
-        printf '  %-14s \033[2mSKIP  no MuJoCo in this image: rebuild it with --build\033[0m\n' "$id"
+        printf '  %-14s \033[31mFAIL\033[0m  %s\n' "$id" "$R_LABEL"
+        printf '  %-14s       %s\n' "" "error: no MuJoCo in this image: rebuild it with --build"
+        failed+=("$id")
+        fail=$((fail + 1))
       else
         printf '  %-14s \033[31mFAIL\033[0m  %s\n' "$id" "$R_LABEL"
         while IFS= read -r line; do

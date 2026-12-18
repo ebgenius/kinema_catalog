@@ -445,7 +445,11 @@ if [ "$DO_SHELL" = 1 ]; then
     --entrypoint bash "$IMAGE" "$ORCHESTRATOR" bash
 fi
 
-[ -n "$ROBOT" ] || ROBOT=$(pick_robot)
+if [ -z "$ROBOT" ]; then
+  [ "${#IDS[@]}" -gt 0 ] \
+    || die "no URDF or xacro entry to open: name an MJCF one to check it (--list)"
+  ROBOT=$(pick_robot)
+fi
 # An MJCF entry has no viewer: naming one checks it in MuJoCo, with every
 # error shown, which is the command a failed --check points to.
 if mjcf=$(mjcf_index_of "$ROBOT"); then
@@ -454,6 +458,7 @@ if mjcf=$(mjcf_index_of "$ROBOT"); then
     *) die "'$ROBOT' is an MJCF model, for Kinema: RViz and Gazebo read URDF" \
            "(./kinema_catalog.sh $ROBOT --viewer none checks it in MuJoCo)" ;;
   esac
+  [ "$DO_EXPORT" = 0 ] || die "'$ROBOT' is an MJCF model: --export writes URDF, and it has none"
   require_docker
   ensure_submodule "${MJCF_SUBS[$mjcf]}"
   ensure_image "$IMAGE"

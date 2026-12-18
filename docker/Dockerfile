@@ -37,10 +37,14 @@ RUN apt-get update \
 # MuJoCo, for --check on an MJCF entry: the model loaded by MuJoCo itself, the
 # authority on what it reads (docker/mjcf_check.py). A venv of its own, so its
 # numpy never shadows the one ROS's Python packages were built against. Pinned,
-# so a rebuild checks the same way.
+# so a rebuild checks the same way. Allowed to fail, as ros-gz is: it needs
+# Python 3.11, and humble/iron (Jammy, 3.10) are not targets -- there the image
+# still builds, and --check fails an MJCF entry for want of MuJoCo.
 ARG MUJOCO_VERSION=4.2.0
-RUN python3 -m venv /opt/mujoco \
- && /opt/mujoco/bin/pip install --no-cache-dir "mujoco==${MUJOCO_VERSION}"
+RUN { python3 -m venv /opt/mujoco \
+      && /opt/mujoco/bin/pip install --no-cache-dir "mujoco==${MUJOCO_VERSION}"; } \
+ || { rm -rf /opt/mujoco; \
+      echo "WARNING: MuJoCo ${MUJOCO_VERSION} does not install on this distro's Python; MJCF entries can't be checked"; }
 
 # Qt/OpenGL defaults that behave under WSLg and plain X11 alike. QT_QPA_PLATFORM
 # is pinned to xcb because RViz renders through Ogre/GLX: if Qt selects its
