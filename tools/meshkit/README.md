@@ -79,11 +79,16 @@ third of the catalog's `.dae` files live under a `visual/` directory. Two passes
 
 ### MJCF
 
-In a fork the catalog takes MJCF entries from (`mujoco_menagerie`), every `<mujoco>`
-model is read by MuJoCo itself, as an `MjSpec`: parsed, so its default classes,
-includes, attached models and compiler settings are MuJoCo's, but not compiled, so a
-missing mesh is reported rather than refused. A file another model includes or attaches
-is read through that model, not alone, where it lacks the classes it is written against.
+MJCF is read only in the forks the catalog takes MJCF entries from; today that is
+`mujoco_menagerie`. There, MuJoCo itself reads every `<mujoco>` model as an `MjSpec`.
+It parses the model, so default classes, includes, attached models and compiler
+settings are MuJoCo's own. It doesn't compile it, so a missing mesh is reported rather
+than refused. A file that another model includes or attaches is read through that
+model, not on its own: alone, it lacks the classes it is written against.
+
+Like every reference, a missing mesh is reported only for the formats the scan covers:
+plain `meshkit scan` covers `.dae`, so an MJCF fork's `.stl` and `.obj` meshes, missing
+or not, show only with `--all-formats`. `convert` always takes all three.
 
 MJCF has no `<visual>`, so a geom's role comes from its `group`, with its default class
 applied:
@@ -280,6 +285,10 @@ uv run meshkit convert --file path/to/one.dae --force
 uv run meshkit convert --file path/to/link.stl --smooth-angle 20
 uv run meshkit convert --fork mujoco_menagerie --out ../../out/try   # an MJCF fork's visuals
 ```
+
+An MJCF fork's GLBs come out uncoloured for now. Menagerie's OBJs name an `mtllib` but
+ship no `.mtl`: their colours are the MJCF's materials (`<geom material="black">`), which
+`wire` will have to carry over when it takes MJCF entries.
 
 Each `.glb` is written next to its source mesh in the fork, or with `--out`, at the same
 place under that mirror. The source is never modified or

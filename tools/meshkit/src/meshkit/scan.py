@@ -91,6 +91,8 @@ _MUJOCO_ROOT = re.compile(
     r"^\s*(?:<\?.*?\?>\s*)?(?:(?:<!--.*?-->|<!DOCTYPE[^>]*>)\s*)*<mujoco\b", re.S)
 _MJCF_INCLUDE = re.compile(
     r"""<(?P<tag>include|model)\b[^>]*?\bfile\s*=\s*(["'])(?P<file>.*?)\2""", re.S)
+_MJCF_ATTACHING = re.compile(r"<(model|attach)\b([^>]*)>", re.S)
+_XML_ATTRIBUTE = re.compile(r"""([\w:-]+)\s*=\s*(["'])(.*?)\2""", re.S)
 
 
 def strip_file_uri(text: str) -> str:
@@ -250,13 +252,13 @@ def _up_axis(path: Path) -> str | None:
 
 
 def _is_mjcf(path: Path) -> bool:
-    """True when the file's first element is ``<mujoco>``."""
+    """True when the file's first element is ``<mujoco>``. The whole file is
+    read: a licence comment can put that element anywhere."""
     try:
-        with path.open("rb") as handle:
-            head = handle.read(4096).decode("utf-8", errors="replace")
+        text = _read_text(path)
     except OSError:
         return False
-    return _MUJOCO_ROOT.match(head.lstrip("\ufeff")) is not None
+    return _MUJOCO_ROOT.match(text.lstrip("\ufeff")) is not None
 
 
 def mjcf_geom_roles(group: int, contype: int, conaffinity: int) -> set[str]:
@@ -284,7 +286,10 @@ def _mjcf_mesh_file(spec, mesh, folder: Path | None = None) -> Path:
 
 def _mjcf_references(path: Path, main: Path, seen: set[Path]) -> list[tuple[str, Path]]:
     """Each (``include`` or ``model``, file) ``path`` names, through its
-    includes: beside the naming file, else beside the main model."""
+    includes, found where MuJoCo 4.2 looks: an include beside the main model,
+    else beside the file naming it; an attached model only beside the file
+    naming it. One found nowhere is left out: MuJoCo then refuses the model
+    that names it, and that read reports it."""
     found: list[tuple[str, Path]] = []
     try:
         text = _blank_comments(_read_text(path))
@@ -292,8 +297,9 @@ def _mjcf_references(path: Path, main: Path, seen: set[Path]) -> list[tuple[str,
         return found
     for match in _MJCF_INCLUDE.finditer(text):
         name = match.group("file")
-        target = next((c.resolve() for c in (path.parent / name, main.parent / name)
-                       if c.is_file()), None)
+        places = ((main.parent / name, path.parent / name) if match.group("tag") == "include"
+                  else (path.parent / name,))
+        target = next((c.resolve() for c in places if c.is_file()), None)
         if target is None or target in seen:
             continue
         seen.add(target)
@@ -303,28 +309,70 @@ def _mjcf_references(path: Path, main: Path, seen: set[Path]) -> list[tuple[str,
     return found
 
 
-def _attached_folders(path: Path, seen: set[Path] | None = None) -> dict[tuple[str, str], Path]:
-    """The folder of each mesh of a model ``path`` attaches (``<model file>``),
-    keyed by its meshdir and file as the spec keeps them: MuJoCo reads an
-    attached model's meshes from that model's folder, which the spec drops."""
+def _mesh_name(mesh) -> str:
+    return mesh.name or Path(mesh.file.replace("\\", "/")).stem
+
+
+def _attachments(path: Path) -> list[tuple[str, Path]]:
+    """(prefix, model file) of each ``<attach>`` in ``path`` and its includes.
+    One model attached twice is here twice, once per prefix."""
+    files = [path.resolve()] + [target for tag, target in
+                                _mjcf_references(path, path, {path.resolve()}) if tag == "include"]
+    models: dict[str, Path] = {}
+    attaches: list[tuple[str, str]] = []
+    for file in files:
+        for match in _MJCF_ATTACHING.finditer(_blank_comments(_read_text(file))):
+            attributes = {name: value for name, _, value in _XML_ATTRIBUTE.findall(match.group(2))}
+            if match.group(1) == "model" and attributes.get("name") and attributes.get("file"):
+                child = file.parent / attributes["file"]    # beside the file naming it
+                if child.is_file():
+                    models[attributes["name"]] = child.resolve()
+            elif match.group(1) == "attach" and attributes.get("model"):
+                attaches.append((attributes.get("prefix", ""), attributes["model"]))
+    return [(prefix, models[name]) for prefix, name in attaches if name in models]
+
+
+def _attached_meshes(path: Path, chain: frozenset[Path] = frozenset()
+                     ) -> list[tuple[str, str, str, Path]]:
+    """(meshdir, file, name, folder) of each mesh of a model ``path`` attaches,
+    its own attachments' too: MuJoCo reads an attached model's meshes from that
+    model's folder, which the spec drops. The name is the one MuJoCo gives it
+    attached, the ``<attach>`` prefix before its own. An attached model MuJoCo
+    cannot read is not here: it refuses the attaching model too (checked with
+    4.2), and that read reports it."""
     import mujoco
 
-    seen = {path.resolve()} if seen is None else seen
-    folders: dict[tuple[str, str], Path] = {}
-    for tag, child in _mjcf_references(path, path, set(seen)):
-        if tag != "model" or child in seen:
-            continue
-        seen.add(child)
+    chain = chain | {path.resolve()}
+    meshes: list[tuple[str, str, str, Path]] = []
+    for prefix, child in _attachments(path):
+        if child in chain:
+            continue            # attached within itself: MuJoCo refuses that
         try:
             spec = mujoco.MjSpec.from_file(str(child))
-        except Exception:  # noqa: BLE001 - the attaching model's own read reports it
+        except Exception:  # noqa: BLE001 - see above
             continue
-        for mesh in spec.meshes:
-            if mesh.file and mesh.compiler is spec.compiler:
-                folders.setdefault((mesh.compiler.meshdir, mesh.file), Path(spec.modelfiledir))
-        for key, folder in _attached_folders(child, seen).items():
-            folders.setdefault(key, folder)
-    return folders
+        meshes.extend((mesh.compiler.meshdir, mesh.file, prefix + _mesh_name(mesh),
+                       Path(spec.modelfiledir).resolve())
+                      for mesh in spec.meshes
+                      if mesh.file and mesh.compiler is spec.compiler)
+        meshes.extend((meshdir, file, prefix + name, folder)
+                      for meshdir, file, name, folder in _attached_meshes(child, chain))
+    return meshes
+
+
+def _attached_folder(mesh, attached: list[tuple[str, str, str, Path]]
+                     ) -> tuple[Path | None, str | None]:
+    """The folder an attached mesh is read from, or why it cannot be told:
+    matched by meshdir, file and its attached name, so two models alike in
+    meshdir and file are told apart by their prefixes."""
+    name = _mesh_name(mesh)
+    folders = sorted({folder for meshdir, file, attached_name, folder in attached
+                      if (meshdir, file, attached_name) == (mesh.compiler.meshdir, mesh.file, name)})
+    if len(folders) == 1:
+        return folders[0], None
+    if not folders:
+        return None, "attached, but from no model file found"
+    return None, "attached, and in more than one model: " + ", ".join(map(str, folders))
 
 
 def _is_too_broad(relative: str) -> bool:
@@ -613,18 +661,25 @@ class Scanner:
             if geom.type == mujoco.mjtGeom.mjGEOM_MESH and geom.meshname:
                 roles.setdefault(geom.meshname, set()).update(
                     mjcf_geom_roles(geom.group, geom.contype, geom.conaffinity))
-        attached: dict[tuple[str, str], Path] | None = None
+        attached: list[tuple[str, str, str, Path]] | None = None
         for mesh in spec.meshes:
             if not mesh.file:
                 continue        # vertices written in the model itself
-            name = mesh.name or Path(mesh.file.replace("\\", "/")).stem
+            mesh_roles = sorted(roles.get(_mesh_name(mesh)) or {"other"})
             folder = None
             if mesh.compiler is not spec.compiler:      # an attached model's
                 if attached is None:
-                    attached = _attached_folders(path)
-                folder = attached.get((mesh.compiler.meshdir, mesh.file))
+                    attached = _attached_meshes(path)
+                folder, problem = _attached_folder(mesh, attached)
+                if problem is not None:
+                    # Never the attaching model's folder instead: a file of
+                    # the same name there would be claimed for it.
+                    if Path(mesh.file).suffix.lower() in self.suffixes:
+                        self.refs.extend(MeshRef(path.resolve(), 0, mesh.file, role, [],
+                                                 problem, via, fork) for role in mesh_roles)
+                    continue
             target = _mjcf_mesh_file(spec, mesh, folder)
-            for role in sorted(roles.get(name) or {"other"}):
+            for role in mesh_roles:
                 self._record_file(path.resolve(), mesh.file, target, role, via, fork)
 
     def _record_file(self, source: Path, raw: str, path: Path, role: str, via: str,
@@ -643,13 +698,17 @@ class Scanner:
             self.meshes[match].roles.add(role)
 
     def scan_mjcf_models(self, paths: list[Path]) -> None:
-        """Each model among ``paths`` (module docstring): a file with a
-        ``<worldbody>`` that no other file includes or attaches."""
-        texts = {path: _blank_comments(_read_text(path)) for path in paths}
-        taken = {(path.parent / match.group("file")).resolve()
-                 for path, text in texts.items() for match in _MJCF_INCLUDE.finditer(text)}
-        for path, text in texts.items():
-            if "<worldbody" in text and path.resolve() not in taken:
+        """Each model among ``paths`` (module docstring): a file no other
+        includes or attaches, with a ``<worldbody>`` of its own or in a file
+        it includes -- a scene may hold nothing but includes."""
+        # Found as MuJoCo finds them, from each file as the main model.
+        references = {path: _mjcf_references(path, path, {path.resolve()}) for path in paths}
+        taken = {target for found in references.values() for _, target in found}
+        for path in paths:
+            if path.resolve() in taken:
+                continue
+            read = [path] + [target for tag, target in references[path] if tag == "include"]
+            if any("<worldbody" in _blank_comments(_read_text(file)) for file in read):
                 self.scan_mjcf(path)
 
     # -- rendered manifest robots

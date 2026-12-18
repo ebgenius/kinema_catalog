@@ -414,3 +414,70 @@ def test_scan_all_formats_lists_an_mjcf_forks_visuals(mjcf, capsys):
     ]
     main(["--root", str(mjcf), "scan", "--fork", "mj_fork", "--list", "visual"])
     assert capsys.readouterr().out == ""            # .dae alone, as scan has always listed
+
+
+def test_an_mjcf_model_behind_a_long_header_is_still_read(mjcf):
+    licence = "<!--\n" + "Licensed under the Apache License, Version 2.0.\n" * 200 + "-->\n"
+    write(mjcf, "src/mj_fork/long/long.xml", licence + """<mujoco>
+  <asset><mesh file="long.stl"/></asset>
+  <worldbody><body><geom type="mesh" mesh="long"/></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/long/long.stl")
+    assert len(licence) > 4096
+    found = roles(scan(mjcf, render=False, suffixes=MESH_SUFFIXES), "mj_fork")
+    assert found["mj_fork/long/long.stl"] == {"visual", "collision"}   # group 0, colliding
+
+
+def test_attached_models_alike_in_meshdir_and_file_each_keep_their_folder(mjcf):
+    model = "src/mj_fork/pair"
+    for side in ("left", "right"):
+        write(mjcf, f"{model}/{side}/hand.xml", MJCF_TOOL.replace('model="tool"', f'model="{side}"'))
+    write(mjcf, f"{model}/left/tool_assets/tip.obj")      # the right hand's is missing
+    write(mjcf, f"{model}/pair.xml", """<mujoco>
+  <asset>
+    <model name="left" file="left/hand.xml"/>
+    <model name="right" file="right/hand.xml"/>
+  </asset>
+  <worldbody><body name="base">
+    <attach model="left" body="tool" prefix="l_"/>
+    <attach model="right" body="tool" prefix="r_"/>
+  </body></worldbody>
+</mujoco>
+""")
+    inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+    assert roles(inventory, "mj_fork")["mj_fork/pair/left/tool_assets/tip.obj"] == {"visual"}
+    assert [(r.source.name, r.raw, r.problem) for r in inventory.unresolved("mj_fork")
+            if r.source.name == "pair.xml"] == [("pair.xml", "tip.obj", "no such mesh file")]
+
+
+def test_an_include_found_beside_the_main_model_is_not_read_alone(mjcf):
+    # sub/a.xml includes "parts.xml", which MuJoCo finds beside scene.xml.
+    # parts.xml uses scene.xml's class, so read alone it would be refused.
+    write(mjcf, "src/mj_fork/nest/scene.xml", """<mujoco>
+  <default><default class="v"><geom type="mesh" group="2" contype="0" conaffinity="0"/></default></default>
+  <include file="sub/a.xml"/>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/nest/sub/a.xml", '<mujoco><include file="parts.xml"/></mujoco>')
+    write(mjcf, "src/mj_fork/nest/parts.xml", """<mujoco>
+  <asset><mesh file="part.stl"/></asset>
+  <worldbody><body><geom class="v" mesh="part"/></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/nest/part.stl")
+    inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+    assert roles(inventory, "mj_fork")["mj_fork/nest/part.stl"] == {"visual"}
+    assert not [r for r in inventory.unresolved("mj_fork") if r.source.name == "parts.xml"]
+
+
+def test_an_attached_mesh_whose_folder_is_unknown_is_reported_not_rehomed(mjcf, monkeypatch):
+    import meshkit.scan
+
+    # A file of the same name in the attaching model's folder must not be claimed.
+    write(mjcf, "src/mj_fork/arm/tool_assets/tip.obj")
+    monkeypatch.setattr(meshkit.scan, "_attached_meshes", lambda path, chain=frozenset(): [])
+    inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+    assert roles(inventory, "mj_fork")["mj_fork/arm/tool_assets/tip.obj"] == set()
+    assert ("tip.obj", "attached, but from no model file found") in {
+        (r.raw, r.problem) for r in inventory.unresolved("mj_fork")}
