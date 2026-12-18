@@ -110,6 +110,7 @@ name = "meshkit"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "mujoco" },
     { name = "numpy" },
     { name = "pycollada" },
     { name = "pyyaml" },
@@ -120,12 +121,12 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "jsonschema" },
-    { name = "mujoco" },
     { name = "pytest" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "mujoco", specifier = "==4.2.0" },
     { name = "numpy" },
     { name = "pycollada" },
     { name = "pyyaml" },
@@ -136,7 +137,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "jsonschema", specifier = ">=4.26.0" },
-    { name = "mujoco", specifier = "==4.2.0" },
     { name = "pytest" },
 ]
 

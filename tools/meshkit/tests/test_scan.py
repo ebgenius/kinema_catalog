@@ -274,3 +274,279 @@ def test_a_rendered_relative_path_is_read_from_the_mesh_base(catalog):
     climbed, _ = scanner.resolve("../meshes/visual/link1.dae", include, fork="arm_fork",
                                  base=mesh_base(catalog, dict(row, mesh_base=None)))
     assert climbed == [(arm / "meshes/visual/link1.dae").resolve()]
+
+
+# ------------------------------------------------------------------------- MJCF
+
+MJCF_ARM = """<mujoco model="arm">
+  <compiler meshdir="assets"/>
+  <default>
+    <default class="visual"><geom type="mesh" contype="0" conaffinity="0" group="2"/></default>
+    <default class="collision"><geom type="mesh" group="3"/></default>
+  </default>
+  <asset>
+    <mesh file="base.obj"/>
+    <mesh name="base_hull" file="hulls/base.stl"/>
+    <mesh name="shell" file="shell.stl"/>
+    <mesh name="fit" file="fit.stl"/>
+    <mesh name="spare" file="spare.stl"/>
+    <mesh name="gone" file="gone.stl"/>
+    <model name="tool" file="tool/tool.xml"/>
+  </asset>
+  <worldbody>
+    <body name="base" childclass="visual">
+      <geom mesh="base"/>
+      <geom class="collision" mesh="base_hull"/>
+      <body name="link">
+        <!-- no class of its own: group 0, colliding, so drawn and collided -->
+        <geom class="main" type="mesh" mesh="shell"/>
+        <geom class="main" type="box" mesh="fit"/>
+        <geom mesh="gone"/>
+        <attach model="tool" body="tool" prefix="tool_"/>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>
+"""
+
+MJCF_TOOL = """<mujoco model="tool">
+  <compiler meshdir="tool_assets"/>
+  <asset><mesh file="tip.obj"/></asset>
+  <worldbody><body name="tool">
+    <geom type="mesh" mesh="tip" contype="0" conaffinity="0"/>
+  </body></worldbody>
+</mujoco>
+"""
+
+
+@pytest.fixture
+def mjcf(catalog: Path) -> Path:
+    model = "src/mj_fork/arm"
+    write(catalog, f"{model}/arm.xml", MJCF_ARM)
+    write(catalog, f"{model}/scene.xml", """<mujoco model="scene">
+  <include file="arm.xml"/>
+  <worldbody><geom name="floor" type="plane" size="1 1 0.1"/></worldbody>
+</mujoco>
+""")
+    write(catalog, f"{model}/tool/tool.xml", MJCF_TOOL)
+    for name in ("base.obj", "hulls/base.stl", "shell.stl", "fit.stl", "spare.stl", "unused.obj"):
+        write(catalog, f"{model}/assets/{name}", "solid x\nendsolid x\n")
+    write(catalog, f"{model}/tool/tool_assets/tip.obj", "v 0 0 0\n")
+    # Read alone, a model whose class is defined elsewhere: MuJoCo refuses it.
+    write(catalog, "src/mj_fork/broken/broken.xml",
+          '<mujoco><worldbody><body><geom class="nowhere" size="1"/></body></worldbody></mujoco>')
+    # Simulation material in a fork the catalog reads as URDF: every geom in
+    # group 0, so it would call the collision meshes visual if it were read.
+    write(catalog, "src/arm_fork/arm_description/mjcf/arm.xml", """<mujoco>
+  <compiler meshdir="../meshes/collision"/>
+  <asset><mesh file="link0.dae"/></asset>
+  <worldbody><body><geom type="mesh" mesh="link0"/></body></worldbody>
+</mujoco>
+""")
+    with (catalog / "catalog" / "test.yaml").open("a", encoding="utf-8") as handle:
+        handle.write(f"""  - id: mj
+    name: MJ
+    category: arm
+    submodule: mj_fork
+    entry: {model}/arm.xml
+    licence: MIT
+""")
+    meshkit.catalog.write(catalog)
+    return catalog
+
+
+def test_an_mjcf_geom_takes_its_role_from_its_group_and_collisions(mjcf):
+    found = roles(scan(mjcf, render=False, suffixes=MESH_SUFFIXES), "mj_fork")
+    assert found == {
+        "mj_fork/arm/assets/base.obj": {"visual"},            # class visual, by childclass
+        "mj_fork/arm/assets/hulls/base.stl": {"collision"},   # class collision: group 3
+        "mj_fork/arm/assets/shell.stl": {"visual", "collision"},
+        "mj_fork/arm/assets/fit.stl": {"other"},              # a box fitted to it, not drawn
+        "mj_fork/arm/assets/spare.stl": {"other"},            # declared, so loaded; no geom
+        "mj_fork/arm/assets/unused.obj": set(),               # named by no model
+        "mj_fork/arm/tool/tool_assets/tip.obj": {"visual"},   # attached, under its own meshdir
+    }
+
+
+def test_an_mjcf_file_names_what_it_cannot_resolve(mjcf):
+    problems = {(r.source.name, Path(r.raw).name, r.problem)
+                for r in scan(mjcf, render=False, suffixes=MESH_SUFFIXES).unresolved("mj_fork")}
+    # Read through scene.xml, which includes it; MuJoCo names an included
+    # file's missing mesh by its absolute path.
+    assert ("scene.xml", "gone.stl", "no such mesh file") in problems
+    assert any(name == "broken.xml" and problem.startswith("MuJoCo cannot read it: ")
+               for name, _, problem in problems)
+    assert len(problems) == 2
+
+
+def test_a_file_another_model_includes_is_read_through_it_not_alone(mjcf):
+    # arm.xml is read through scene.xml: once, not again on its own.
+    gone = [r for r in scan(mjcf, render=False, suffixes=MESH_SUFFIXES).refs
+            if Path(r.raw).name == "gone.stl"]
+    assert [r.source.name for r in gone] == ["scene.xml"]
+
+
+def test_mjcf_in_a_fork_the_catalog_reads_as_urdf_decides_nothing(mjcf):
+    found = roles(scan(mjcf, render=False), "arm_fork")
+    assert found["arm_fork/arm_description/meshes/collision/link0.dae"] == {"collision"}
+    assert scan(mjcf, render=False).unresolved("arm_fork") == []
+
+
+def test_an_mjcf_entry_is_read_as_rendered_too(mjcf):
+    refs = scan(mjcf, suffixes=MESH_SUFFIXES).refs
+    rendered = {(r.raw, r.role) for r in refs if r.via == "rendered:mj" and not r.problem}
+    assert ("base.obj", "visual") in rendered
+    assert ("tip.obj", "visual") in rendered
+
+
+def test_by_default_mjcf_meshes_that_are_not_dae_are_not_inventoried(mjcf):
+    assert scan(mjcf, render=False).in_fork("mj_fork") == []
+
+
+def test_scan_all_formats_lists_an_mjcf_forks_visuals(mjcf, capsys):
+    from meshkit.cli import main
+
+    main(["--root", str(mjcf), "scan", "--all-formats", "--fork", "mj_fork", "--list", "visual"])
+    assert capsys.readouterr().out.split() == [
+        "src/mj_fork/arm/assets/base.obj",
+        "src/mj_fork/arm/assets/shell.stl",
+        "src/mj_fork/arm/tool/tool_assets/tip.obj",
+    ]
+    main(["--root", str(mjcf), "scan", "--fork", "mj_fork", "--list", "visual"])
+    assert capsys.readouterr().out == ""            # .dae alone, as scan has always listed
+
+
+def test_an_mjcf_model_behind_a_long_header_is_still_read(mjcf):
+    licence = "<!--\n" + "Licensed under the Apache License, Version 2.0.\n" * 200 + "-->\n"
+    write(mjcf, "src/mj_fork/long/long.xml", licence + """<mujoco>
+  <asset><mesh file="long.stl"/></asset>
+  <worldbody><body><geom type="mesh" mesh="long"/></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/long/long.stl")
+    assert len(licence) > 4096
+    found = roles(scan(mjcf, render=False, suffixes=MESH_SUFFIXES), "mj_fork")
+    assert found["mj_fork/long/long.stl"] == {"visual", "collision"}   # group 0, colliding
+
+
+def test_attached_models_alike_in_meshdir_and_file_each_keep_their_folder(mjcf):
+    model = "src/mj_fork/pair"
+    for side in ("left", "right"):
+        write(mjcf, f"{model}/{side}/hand.xml", MJCF_TOOL.replace('model="tool"', f'model="{side}"'))
+    write(mjcf, f"{model}/left/tool_assets/tip.obj")      # the right hand's is missing
+    write(mjcf, f"{model}/pair.xml", """<mujoco>
+  <asset>
+    <model name="left" file="left/hand.xml"/>
+    <model name="right" file="right/hand.xml"/>
+  </asset>
+  <worldbody><body name="base">
+    <attach model="left" body="tool" prefix="l_"/>
+    <attach model="right" body="tool" prefix="r_"/>
+  </body></worldbody>
+</mujoco>
+""")
+    inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+    assert roles(inventory, "mj_fork")["mj_fork/pair/left/tool_assets/tip.obj"] == {"visual"}
+    assert [(r.source.name, r.raw, r.problem) for r in inventory.unresolved("mj_fork")
+            if r.source.name == "pair.xml"] == [("pair.xml", "tip.obj", "no such mesh file")]
+
+
+def test_an_include_found_beside_the_main_model_is_not_read_alone(mjcf):
+    # sub/a.xml includes "parts.xml", which MuJoCo finds beside scene.xml.
+    # parts.xml uses scene.xml's class, so read alone it would be refused.
+    write(mjcf, "src/mj_fork/nest/scene.xml", """<mujoco>
+  <default><default class="v"><geom type="mesh" group="2" contype="0" conaffinity="0"/></default></default>
+  <include file="sub/a.xml"/>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/nest/sub/a.xml", '<mujoco><include file="parts.xml"/></mujoco>')
+    write(mjcf, "src/mj_fork/nest/parts.xml", """<mujoco>
+  <asset><mesh file="part.stl"/></asset>
+  <worldbody><body><geom class="v" mesh="part"/></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/nest/part.stl")
+    inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+    assert roles(inventory, "mj_fork")["mj_fork/nest/part.stl"] == {"visual"}
+    assert not [r for r in inventory.unresolved("mj_fork") if r.source.name == "parts.xml"]
+
+
+def test_an_attached_mesh_whose_folder_is_unknown_is_reported_not_rehomed(mjcf, monkeypatch):
+    import meshkit.scan
+
+    # A file of the same name in the attaching model's folder must not be claimed.
+    write(mjcf, "src/mj_fork/arm/tool_assets/tip.obj")
+    monkeypatch.setattr(meshkit.scan, "_attached_meshes", lambda path, chain=frozenset(): [])
+    inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+    assert roles(inventory, "mj_fork")["mj_fork/arm/tool_assets/tip.obj"] == set()
+    assert ("tip.obj", "attached, but from no model file found") in {
+        (r.raw, r.problem) for r in inventory.unresolved("mj_fork")}
+
+
+def test_mjcf_file_names_are_read_with_their_entities_decoded(mjcf):
+    model = "src/mj_fork/amp"
+    write(mjcf, f"{model}/hand&tool.xml", MJCF_TOOL)
+    write(mjcf, f"{model}/tool_assets/tip.obj")
+    write(mjcf, f"{model}/parts & more.xml", '<mujoco><worldbody><body name="base">'
+          '<attach model="t" body="tool" prefix="t_"/></body></worldbody></mujoco>')
+    write(mjcf, f"{model}/amp.xml", """<mujoco>
+  <asset><model name="t" file="hand&amp;tool.xml"/></asset>
+  <include file="parts &amp; more.xml"/>
+</mujoco>
+""")
+    inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+    assert roles(inventory, "mj_fork")["mj_fork/amp/tool_assets/tip.obj"] == {"visual"}
+    assert not [r for r in inventory.unresolved("mj_fork") if "amp" in r.source.parts]
+
+
+def test_static_mjcf_without_an_index_is_named_unread_not_a_failed_scan(mjcf):
+    (mjcf / "catalog.json").unlink()
+    with pytest.raises(meshkit.catalog.CatalogError, match="meshkit index"):
+        scan(mjcf)                                  # the rendered pass needs it
+    inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+    unread = {r.source.name for r in inventory.unresolved("mj_fork")
+              if r.problem.startswith("MJCF not read: ")}
+    assert {"arm.xml", "scene.xml", "tool.xml"} <= unread
+    assert roles(inventory, "arm_fork")              # the URDF forks are scanned as before
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("<mujoco/>", True),
+    ('﻿<?xml version="1.0"?>\n<!-- a -->\n<!DOCTYPE m>\n<mujoco model="x">', True),
+    ("<mujocox/>", False),
+    ("<robot/>", False),
+    ("<!-- never closed <mujoco/>", False),
+    # Many header comments before another root: a pattern backtracking over
+    # them took seconds at 24 and grows exponentially; the walk is linear.
+    ("<!-- x -->\n" * 200 + "<robot/>", False),
+    ("<!-- x -->\n" * 200 + "<mujoco>", True),
+])
+def test_an_mjcf_file_is_told_by_its_first_element(tmp_path, text, expected):
+    from meshkit.scan import _is_mjcf
+
+    path = tmp_path / "m.xml"
+    path.write_text(text, encoding="utf-8")
+    assert _is_mjcf(path) is expected
+
+
+@pytest.mark.parametrize("text", [
+    '<mujoco><worldbody><body><geom size="1"/></body>',              # truncated
+    "<mujoco>\n<<<<<<< HEAD\n<worldbody/>\n=======\n>>>>>>> x\n</mujoco>",
+])
+def test_an_mjcf_file_that_is_not_xml_is_reported_not_dropped(mjcf, text):
+    write(mjcf, "src/mj_fork/torn/torn.xml", text)
+    problems = [r.problem for r in scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+                .unresolved("mj_fork") if r.source.name == "torn.xml"]
+    assert len(problems) == 1 and problems[0].startswith("MuJoCo cannot read it: ")
+
+
+def test_an_mjcf_file_only_mujoco_parses_is_read_by_it(mjcf):
+    # An unescaped & is not XML, but MuJoCo's parser takes it: MuJoCo decides.
+    write(mjcf, "src/mj_fork/amp2/amp.xml", """<mujoco model="a & b">
+  <asset><mesh file="m.stl"/></asset>
+  <worldbody><body><geom type="mesh" mesh="m"/></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/amp2/m.stl")
+    found = roles(scan(mjcf, render=False, suffixes=MESH_SUFFIXES), "mj_fork")
+    assert found["mj_fork/amp2/m.stl"] == {"visual", "collision"}
