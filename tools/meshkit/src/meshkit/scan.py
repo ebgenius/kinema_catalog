@@ -89,10 +89,6 @@ _UNDEFINED_ARG = re.compile(r"Undefined substitution argument (\w+)")
 # The first element of the file, past the declaration, comments and a doctype.
 _MUJOCO_ROOT = re.compile(
     r"^\s*(?:<\?.*?\?>\s*)?(?:(?:<!--.*?-->|<!DOCTYPE[^>]*>)\s*)*<mujoco\b", re.S)
-_MJCF_INCLUDE = re.compile(
-    r"""<(?P<tag>include|model)\b[^>]*?\bfile\s*=\s*(["'])(?P<file>.*?)\2""", re.S)
-_MJCF_ATTACHING = re.compile(r"<(model|attach)\b([^>]*)>", re.S)
-_XML_ATTRIBUTE = re.compile(r"""([\w:-]+)\s*=\s*(["'])(.*?)\2""", re.S)
 
 
 def strip_file_uri(text: str) -> str:
@@ -284,6 +280,18 @@ def _mjcf_mesh_file(spec, mesh, folder: Path | None = None) -> Path:
     return ((folder or Path(spec.modelfiledir)) / mesh.compiler.meshdir / name).resolve()
 
 
+def _mjcf_elements(path: Path) -> list:
+    """Every element of an MJCF file, parsed as XML: its attributes decoded
+    (``&amp;``), its comments gone. A file that does not parse is MuJoCo's
+    to refuse, and its read reports it, so here it holds nothing."""
+    import xml.etree.ElementTree as ET
+
+    try:
+        return list(ET.parse(path).getroot().iter())
+    except (ET.ParseError, OSError):
+        return []
+
+
 def _mjcf_references(path: Path, main: Path, seen: set[Path]) -> list[tuple[str, Path]]:
     """Each (``include`` or ``model``, file) ``path`` names, through its
     includes, found where MuJoCo 4.2 looks: an include beside the main model,
@@ -291,20 +299,18 @@ def _mjcf_references(path: Path, main: Path, seen: set[Path]) -> list[tuple[str,
     naming it. One found nowhere is left out: MuJoCo then refuses the model
     that names it, and that read reports it."""
     found: list[tuple[str, Path]] = []
-    try:
-        text = _blank_comments(_read_text(path))
-    except OSError:
-        return found
-    for match in _MJCF_INCLUDE.finditer(text):
-        name = match.group("file")
-        places = ((main.parent / name, path.parent / name) if match.group("tag") == "include"
+    for element in _mjcf_elements(path):
+        name = element.get("file")
+        if element.tag not in ("include", "model") or not name:
+            continue
+        places = ((main.parent / name, path.parent / name) if element.tag == "include"
                   else (path.parent / name,))
         target = next((c.resolve() for c in places if c.is_file()), None)
         if target is None or target in seen:
             continue
         seen.add(target)
-        found.append((match.group("tag"), target))
-        if match.group("tag") == "include":
+        found.append((element.tag, target))
+        if element.tag == "include":
             found.extend(_mjcf_references(target, main, seen))
     return found
 
@@ -321,14 +327,13 @@ def _attachments(path: Path) -> list[tuple[str, Path]]:
     models: dict[str, Path] = {}
     attaches: list[tuple[str, str]] = []
     for file in files:
-        for match in _MJCF_ATTACHING.finditer(_blank_comments(_read_text(file))):
-            attributes = {name: value for name, _, value in _XML_ATTRIBUTE.findall(match.group(2))}
-            if match.group(1) == "model" and attributes.get("name") and attributes.get("file"):
-                child = file.parent / attributes["file"]    # beside the file naming it
+        for element in _mjcf_elements(file):
+            if element.tag == "model" and element.get("name") and element.get("file"):
+                child = file.parent / element.get("file")    # beside the file naming it
                 if child.is_file():
-                    models[attributes["name"]] = child.resolve()
-            elif match.group(1) == "attach" and attributes.get("model"):
-                attaches.append((attributes.get("prefix", ""), attributes["model"]))
+                    models[element.get("name")] = child.resolve()
+            elif element.tag == "attach" and element.get("model"):
+                attaches.append((element.get("prefix", ""), element.get("model")))
     return [(prefix, models[name]) for prefix, name in attaches if name in models]
 
 
@@ -708,7 +713,7 @@ class Scanner:
             if path.resolve() in taken:
                 continue
             read = [path] + [target for tag, target in references[path] if tag == "include"]
-            if any("<worldbody" in _blank_comments(_read_text(file)) for file in read):
+            if any(e.tag == "worldbody" for file in read for e in _mjcf_elements(file)):
                 self.scan_mjcf(path)
 
     # -- rendered manifest robots

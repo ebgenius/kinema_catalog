@@ -481,3 +481,19 @@ def test_an_attached_mesh_whose_folder_is_unknown_is_reported_not_rehomed(mjcf, 
     assert roles(inventory, "mj_fork")["mj_fork/arm/tool_assets/tip.obj"] == set()
     assert ("tip.obj", "attached, but from no model file found") in {
         (r.raw, r.problem) for r in inventory.unresolved("mj_fork")}
+
+
+def test_mjcf_file_names_are_read_with_their_entities_decoded(mjcf):
+    model = "src/mj_fork/amp"
+    write(mjcf, f"{model}/hand&tool.xml", MJCF_TOOL)
+    write(mjcf, f"{model}/tool_assets/tip.obj")
+    write(mjcf, f"{model}/parts & more.xml", '<mujoco><worldbody><body name="base">'
+          '<attach model="t" body="tool" prefix="t_"/></body></worldbody></mujoco>')
+    write(mjcf, f"{model}/amp.xml", """<mujoco>
+  <asset><model name="t" file="hand&amp;tool.xml"/></asset>
+  <include file="parts &amp; more.xml"/>
+</mujoco>
+""")
+    inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+    assert roles(inventory, "mj_fork")["mj_fork/amp/tool_assets/tip.obj"] == {"visual"}
+    assert not [r for r in inventory.unresolved("mj_fork") if "amp" in r.source.parts]
