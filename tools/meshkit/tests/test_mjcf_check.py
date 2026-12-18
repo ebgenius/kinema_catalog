@@ -1,39 +1,46 @@
-"""docker/mjcf_check.py: --check for an MJCF entry, the model read whole (#42)."""
+"""docker/mjcf_check.py: --check for an MJCF entry, the model loaded by MuJoCo (#42)."""
 
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
+pytest.importorskip("mujoco")
+
 REPO = Path(__file__).resolve().parents[3]
 SCRIPT = REPO / "docker" / "mjcf_check.py"
 
+# A tetrahedron: the smallest mesh MuJoCo takes.
+TETRA = "v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n"
+
 ARM = """<mujoco model="arm">
   <compiler meshdir="assets"/>
-  <default><geom mesh="only_in_a_default"/></default>
   <asset>
     <mesh file="base.obj"/>
-    <mesh name="link" file="link_v2.stl"/>
-    <texture name="skin" type="2d" file="skin.png"/>
+    <mesh name="link" file="link_v2.obj"/>
+    <model name="tool" file="tool.xml"/>
   </asset>
   <worldbody>
     <body name="base"><geom type="mesh" mesh="base"/>
-      <body name="link"><geom type="mesh" mesh="link"/></body>
+      <body name="link"><geom type="mesh" mesh="link"/>
+        <attach model="tool" body="tool" prefix="tool_"/>
+      </body>
     </body>
   </worldbody>
-  <include file="parts/tool.xml"/>
 </mujoco>
 """
 
-TOOL = """<mujoco>
-  <asset><mesh name="tool" file="../tool_meshes/tool.stl"/></asset>
+TOOL = """<mujoco model="tool">
+  <compiler meshdir="assets"/>
+  <asset><mesh file="tool.obj"/></asset>
   <worldbody><body name="tool"><geom type="mesh" mesh="tool"/></body></worldbody>
 </mujoco>
 """
 
 
-def write(root: Path, relative: str, text: str = "x") -> Path:
+def write(root: Path, relative: str, text: str) -> Path:
     path = root / relative
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
@@ -42,49 +49,65 @@ def write(root: Path, relative: str, text: str = "x") -> Path:
 
 @pytest.fixture
 def model(tmp_path: Path) -> Path:
-    # No texturedir: a texture is read from the model's folder, not meshdir.
-    for name in ("assets/base.obj", "assets/link_v2.stl", "skin.png",
-                 "tool_meshes/tool.stl"):
-        write(tmp_path, name)
-    write(tmp_path, "parts/tool.xml", TOOL)
+    for name in ("base", "link_v2", "tool"):
+        write(tmp_path, f"assets/{name}.obj", TETRA)
+    write(tmp_path, "tool.xml", TOOL)
     return write(tmp_path, "arm.xml", ARM)
 
 
-def check(path: Path) -> subprocess.CompletedProcess:
+def check(path: Path, **env) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(SCRIPT), str(path)], capture_output=True,
-                          text=True, check=False)
+                          text=True, check=False, env={**os.environ, **env})
 
 
-def test_a_model_that_reads_whole_passes(model):
-    # A mesh named in a <default> class and never used is not a problem; an
-    # included file's asset may be named from that file's own folder.
+def test_a_model_mujoco_loads_passes(model):
     done = check(model)
     assert done.returncode == 0, done.stderr
-    assert done.stdout.strip() == "3 bodies, 4 asset files"
+    assert done.stdout.startswith("3 bodies, 3 meshes, 0 textures; MuJoCo ")
 
 
 @pytest.mark.parametrize(("spoil", "message"), [
-    (lambda root: (root / "assets" / "link_v2.stl").unlink(),
-     'error: <mesh file="link_v2.stl"> is not there: assets/link_v2.stl'),
-    (lambda root: (root / "parts" / "tool.xml").unlink(),
-     "error: arm.xml includes parts/tool.xml, which is not there"),
-    (lambda root: write(root, "arm.xml", ARM.replace('mesh="link"/>', 'mesh="lnk"/>')),
-     "error: a geom names mesh 'lnk', which the model does not define"),
-    (lambda root: write(root, "arm.xml", '<mujoco><worldbody/></mujoco>'),
-     "error: arm.xml has no body in its world: nothing to import"),
-    (lambda root: write(root, "arm.xml", '<robot name="arm"/>'),
-     "error: arm.xml is not an MJCF model: its root is <robot>"),
+    # A mesh of the model, and one of a model it attaches.
+    (lambda root: (root / "assets" / "link_v2.obj").unlink(), "link_v2.obj"),
+    (lambda root: (root / "assets" / "tool.obj").unlink(), "tool.obj"),
+    (lambda root: (root / "tool.xml").unlink(), "tool.xml"),
+    # A geom that takes an undefined mesh from its default class.
+    (lambda root: write(root, "arm.xml", ARM.replace(
+        "<asset>", '<default><default class="v"><geom type="mesh" mesh="nope"/></default>'
+        "</default><asset>").replace('<geom type="mesh" mesh="base"/>', '<geom class="v"/>')),
+     "nope"),
 ])
-def test_a_model_that_does_not_read_whole_fails_with_its_reason(model, spoil, message):
+def test_a_model_mujoco_refuses_fails_with_its_reason(model, spoil, message):
     spoil(model.parent)
     done = check(model)
     assert done.returncode == 1
-    assert message in done.stderr.splitlines()
+    errors = [line for line in done.stderr.splitlines() if line.startswith("error: ")]
+    assert errors and any(message in line for line in errors), done.stderr
 
 
-def test_the_catalog_mjcf_entry_reads_whole_when_cloned():
-    entry = REPO / "src" / "mujoco_menagerie" / "universal_robots_ur5e" / "ur5e.xml"
-    if not entry.is_file():
-        pytest.skip("mujoco_menagerie is not cloned")
-    done = check(entry)
-    assert done.returncode == 0, done.stderr
+def test_a_model_with_no_body_is_no_robot(tmp_path):
+    done = check(write(tmp_path, "keyframes.xml", "<mujoco><worldbody/></mujoco>"))
+    assert done.returncode == 1
+    assert "error: keyframes.xml has no body in its world: nothing to import" in \
+        done.stderr.splitlines()
+
+
+def test_without_mujoco_it_says_so_with_its_own_status(model, tmp_path):
+    shadow = write(tmp_path / "shadow", "mujoco/__init__.py", "raise ImportError('none')")
+    done = check(model, PYTHONPATH=str(shadow.parents[1]))
+    assert done.returncode == 3
+    assert "error: MuJoCo is not installed here" in done.stderr
+
+
+def test_the_catalog_mjcf_entries_load_when_cloned():
+    import json
+
+    catalog = json.loads((REPO / "catalog.json").read_text(encoding="utf-8"))
+    entries = [e for e in catalog["entries"] if e["format"] == "mjcf"]
+    assert entries, "the catalog has an MJCF entry"
+    cloned = [e for e in entries if (REPO / e["entry"]).is_file()]
+    if not cloned:
+        pytest.skip("no MJCF entry's submodule is cloned")
+    for entry in cloned:
+        done = check(REPO / entry["entry"])
+        assert done.returncode == 0, (entry["id"], done.stderr)

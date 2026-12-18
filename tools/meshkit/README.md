@@ -563,7 +563,9 @@ uv run meshkit wire --entry ur5e --unwire               # back to the source mes
 `convert` writes the GLBs and leaves the description alone, so RViz, Gazebo and Kinema
 keep loading the `.dae`, `.stl` or `.obj`. `wire` changes the description's visual
 references to `.glb`, in the fork, for the catalog entries you name. It edits URDF and
-xacro: an MJCF entry named with `--entry` is refused, and `--fork` leaves one out.
+xacro: an MJCF entry named with `--entry` is refused, and `--fork` wires the fork's other
+entries and leaves its MJCF ones out (a fork with only MJCF entries is refused, having
+nothing to wire).
 
 - **Only what the entry uses.** The entry is rendered with its catalog arguments, and xacro
   reports every file it read: macros, and YAML such as Universal Robots'

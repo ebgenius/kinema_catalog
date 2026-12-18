@@ -117,10 +117,10 @@ EOF
 # tab-separated line per entry, so bash never parses JSON. It needs python3,
 # standard library only. The rows are collected first and checked, because a
 # failed process substitution would otherwise look like an empty catalog.
-declare -a IDS FAMILIES SUBS LABELS
+declare -a IDS=() FAMILIES=() SUBS=() LABELS=()
 # MJCF entries are for Kinema: RViz and Gazebo read URDF, so they are listed
-# apart and can't be launched.
-declare -a MJCF_IDS=()
+# apart, and one named is checked (--viewer none) rather than launched.
+declare -a MJCF_IDS=() MJCF_SUBS=() MJCF_LABELS=()
 load_catalog() {
   [ -f "$CATALOG_JSON" ] || die "catalog not found: $CATALOG_JSON"
   command -v python3 >/dev/null 2>&1 \
@@ -129,10 +129,12 @@ load_catalog() {
   rows=$(python3 "$CATALOG_ROWS" "$CATALOG_JSON") || die "could not read $CATALOG_JSON"
   while IFS=$'\t' read -r id family sub type path args mesh label; do
     [ -n "$id" ] || continue
-    if [ "$type" = mjcf ]; then MJCF_IDS+=("$id"); continue; fi
+    if [ "$type" = mjcf ]; then
+      MJCF_IDS+=("$id"); MJCF_SUBS+=("$sub"); MJCF_LABELS+=("$label"); continue
+    fi
     IDS+=("$id"); FAMILIES+=("$family"); SUBS+=("$sub"); LABELS+=("$label")
   done <<< "$rows"
-  [ "${#IDS[@]}" -gt 0 ] || die "no robots found in $CATALOG_JSON"
+  [ $(( ${#IDS[@]} + ${#MJCF_IDS[@]} )) -gt 0 ] || die "no robots found in $CATALOG_JSON"
 }
 
 index_of() {
@@ -148,7 +150,8 @@ cloned_mark() {
 
 list_robots() {
   local fam f i shown
-  printf '%s%s entries — %s* %salready cloned\n\n' "$B" "${#IDS[@]}" "$G$N" "$DIM$N"
+  printf '%s%s entries — %s* %salready cloned\n\n' "$B" "$(( ${#IDS[@]} + ${#MJCF_IDS[@]} ))" \
+    "$G$N" "$DIM$N"
   # A robot's category, else the kind of what isn't a robot (catalog_rows.py's
   # group). A group with nothing in it is left out.
   for fam in arm dual_arm mobile mobile_manipulator quadruped humanoid \
@@ -176,15 +179,18 @@ list_robots() {
     if [ "$shown" -gt 0 ]; then printf '\n'; fi
   done
   if [ "${#MJCF_IDS[@]}" -gt 0 ]; then
-    printf '%sMJCF, for Kinema%s %s(RViz and Gazebo read URDF, so these are not launched)%s\n' \
+    printf '%sMJCF, for Kinema%s %s(RViz and Gazebo read URDF: naming one checks it in MuJoCo)%s\n' \
       "$B" "$N" "$DIM" "$N"
-    printf '  %s\n' "${MJCF_IDS[*]}"
+    for i in "${!MJCF_IDS[@]}"; do
+      printf '  %s %-14s %s%-34s%s %s%s%s\n' "$(cloned_mark "${MJCF_SUBS[$i]}")" \
+        "${MJCF_IDS[$i]}" "" "${MJCF_LABELS[$i]}" "" "$DIM" "${MJCF_SUBS[$i]}" "$N"
+    done
   fi
 }
 
-is_mjcf() {
-  local id
-  for id in "${MJCF_IDS[@]}"; do [ "$id" = "$1" ] && return 0; done
+mjcf_index_of() {
+  local i
+  for i in "${!MJCF_IDS[@]}"; do [ "${MJCF_IDS[$i]}" = "$1" ] && { echo "$i"; return 0; }; done
   return 1
 }
 
@@ -440,8 +446,19 @@ if [ "$DO_SHELL" = 1 ]; then
 fi
 
 [ -n "$ROBOT" ] || ROBOT=$(pick_robot)
-if is_mjcf "$ROBOT"; then
-  die "'$ROBOT' is an MJCF model, for Kinema: RViz and Gazebo read URDF"
+# An MJCF entry has no viewer: naming one checks it in MuJoCo, with every
+# error shown, which is the command a failed --check points to.
+if mjcf=$(mjcf_index_of "$ROBOT"); then
+  case "${VIEWER:-none}" in
+    none) ;;
+    *) die "'$ROBOT' is an MJCF model, for Kinema: RViz and Gazebo read URDF" \
+           "(./kinema_catalog.sh $ROBOT --viewer none checks it in MuJoCo)" ;;
+  esac
+  require_docker
+  ensure_submodule "${MJCF_SUBS[$mjcf]}"
+  ensure_image "$IMAGE"
+  exec docker run --rm -v "$REPO_ROOT:/catalog" -e "KINEMA_ROBOT=$ROBOT" \
+    -e "KINEMA_VIEWER=none" --entrypoint bash "$IMAGE" "$ORCHESTRATOR"
 fi
 idx=$(index_of "$ROBOT") || die "unknown robot '$ROBOT' — try ./kinema_catalog.sh --list"
 [ -n "$VIEWER" ] || VIEWER=$(pick_viewer)

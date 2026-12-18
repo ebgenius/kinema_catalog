@@ -74,12 +74,14 @@ nothing else.
 ```
 
 An MJCF entry (a MuJoCo model, `format: mjcf`) is for Kinema: RViz and Gazebo read URDF,
-so `--list` shows those apart and the launcher won't open one.
+so `--list` shows those apart, and naming one (`./kinema_catalog.sh ur5e_mjcf`) loads it
+in MuJoCo and shows what MuJoCo says, rather than opening a viewer.
 
 `--check` is the one to run after editing a description or swapping meshes: it
 processes every entry in the catalog and tells you which ones stopped resolving.
-An MJCF entry is held to reading whole: every include and every mesh or texture file
-there, and a body in its world.
+An MJCF entry is held to loading in MuJoCo, the image's own copy (pinned in the
+Dockerfile), with a body in its world. An image built before MuJoCo was added skips
+them, and says to rebuild it with `--build`.
 An entry that renders a robot with no links fails too, with the reason under its
 FAIL line: a xacro that only defines macros produces exactly that, without an error
 of its own. One with links but no visual at all is a warning, since RViz would show
@@ -166,8 +168,11 @@ gripper and Dex hands from `unitree_ros`, above.
 
 ### MuJoCo models (MJCF)
 
-For Kinema, which reads MJCF. Where a robot has a ROS description too, the catalog keeps
-both, and the entry's `format` tells them apart. Each Menagerie model carries its own
+For Kinema. Kinema reads an MJCF file through **Import URDF File…** already; importing
+one from the Catalog Folder waits on
+[ebgenius/kinema#173](https://github.com/ebgenius/kinema/issues/173), and until then an
+`mjcf` entry is left out of its list. Where a robot has a ROS description too, the
+catalog keeps both, and the entry's `format` tells them apart. Each Menagerie model carries its own
 licence, in its folder.
 
 | Package | Upstream | Branch | Robots |
@@ -202,11 +207,12 @@ keeps SSH URLs for pushing, so cloning by hand needs a GitHub SSH key, or the sa
 HTTPS override:
 
 ```sh
+# leave out mujoco_menagerie (647 MB of history, a 2.1 GB checkout), which only its
+# MJCF entries need: run this once, before the first checkout below
+git config submodule.src/mujoco_menagerie.update none
+
 # first checkout
 git submodule update --init --recursive
-# ...without mujoco_menagerie (647 MB of history, a 2.1 GB checkout), which only
-# its MJCF entries need: set this once, before the line above
-git config submodule.src/mujoco_menagerie.update none
 # ...or, without an SSH key
 git -c url."https://github.com/".insteadOf=git@github.com: submodule update --init --recursive
 

@@ -254,8 +254,10 @@ def submodules(root: Path) -> list[str]:
 
 
 def _cloned(root: Path, submodule: str) -> bool:
+    """Checked out: a submodule initialised with nothing checked out holds only
+    its ``.git`` file, as the launcher's --check also reads it."""
     directory = root / "src" / submodule
-    return directory.is_dir() and any(directory.iterdir())
+    return directory.is_dir() and any(p.name != ".git" for p in directory.iterdir())
 
 
 def check(root: Path) -> list[str]:

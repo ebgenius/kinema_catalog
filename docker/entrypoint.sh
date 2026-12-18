@@ -56,6 +56,8 @@ build_index() {
 # Collected rather than streamed, so a failure to read the catalog stops the
 # run instead of looking like a catalog with nothing in it.
 ROWS=""
+# The image's MuJoCo, in a venv of its own (Dockerfile), for MJCF entries.
+MUJOCO_PYTHON=/opt/mujoco/bin/python3
 load_rows() {
   ROWS=$(python3 "$CATALOG/docker/catalog_rows.py" "$CATALOG/catalog.json") \
     || die "could not read catalog.json"
@@ -163,11 +165,17 @@ check_all() {
     R_ARGS=$args; R_MESH=$mesh; R_LABEL=$label
     KINEMA_ROBOT=$id
     # An MJCF entry is for Kinema: no URDF, so no viewer path. It is held to
-    # reading whole instead, includes and asset files (mjcf_check.py).
+    # loading in MuJoCo instead (mjcf_check.py). An image built before MuJoCo
+    # was added has none: a skip, as for a submodule not cloned.
     if [ "$type" = mjcf ]; then
-      if said=$(python3 "$CATALOG/docker/mjcf_check.py" "$CATALOG/$path" 2>&1); then
+      local status=0
+      said=$("$MUJOCO_PYTHON" "$CATALOG/docker/mjcf_check.py" "$CATALOG/$path" 2>&1) \
+        || status=$?
+      if [ "$status" = 0 ]; then
         printf '  %-14s \033[32mok\033[0m    %s \033[2m(MJCF: %s)\033[0m\n' "$id" "$R_LABEL" "$said"
         pass=$((pass + 1))
+      elif [ "$status" = 3 ] || [ ! -x "$MUJOCO_PYTHON" ]; then
+        printf '  %-14s \033[2mSKIP  no MuJoCo in this image: rebuild it with --build\033[0m\n' "$id"
       else
         printf '  %-14s \033[31mFAIL\033[0m  %s\n' "$id" "$R_LABEL"
         while IFS= read -r line; do
@@ -487,8 +495,16 @@ main() {
   fi
 
   lookup "$KINEMA_ROBOT" || die "unknown robot '$KINEMA_ROBOT' (see ./kinema_catalog.sh --list)"
-  [ "$R_TYPE" != mjcf ] \
-    || die "'$KINEMA_ROBOT' is an MJCF model, for Kinema: RViz and Gazebo read URDF"
+  # An MJCF entry has no viewer: with --viewer none, it is checked, every
+  # error MuJoCo gives shown, which is what a failed --check points to.
+  if [ "$R_TYPE" = mjcf ]; then
+    [ "${KINEMA_VIEWER:-rviz}" = none ] \
+      || die "'$KINEMA_ROBOT' is an MJCF model, for Kinema: RViz and Gazebo read URDF"
+    [ -x "$MUJOCO_PYTHON" ] || die "no MuJoCo in this image: rebuild it with --build"
+    bold "$R_LABEL  [MJCF]  loaded by MuJoCo"
+    "$MUJOCO_PYTHON" "$CATALOG/docker/mjcf_check.py" "$CATALOG/$R_PATH"
+    return $?
+  fi
 
   bold "$R_LABEL  [$R_FAMILY]  ROS 2 $ROS_DISTRO"
   build_index

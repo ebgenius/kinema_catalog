@@ -25,6 +25,12 @@
       "then": { "required": ["category"] },
       "else": { "not": { "required": ["category"] } },
       "allOf": [{
+        "if": { "properties": { "format": { "const": "xacro" } } },
+        "then": { "properties": { "entry": { "pattern": "\\.xacro$" } } }
+      }, {
+        "if": { "properties": { "format": { "const": "urdf" } } },
+        "then": { "properties": { "entry": { "pattern": "\\.urdf$" } } }
+      }, {
         "if": { "properties": { "format": { "const": "mjcf" } } },
         "then": { "properties": {
           "entry": { "pattern": "\\.xml$" },

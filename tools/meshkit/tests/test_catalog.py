@@ -241,8 +241,11 @@ def test_check_wants_every_entry_in_a_declared_submodule(tmp_path):
 def test_check_finds_a_missing_entry_point_only_where_it_can_look(tmp_path):
     catalog.write(make(tmp_path, clone=False))
     assert catalog.check(tmp_path) == []          # not cloned: nothing to look at
+    # Initialised, nothing checked out: its .git file alone.
+    (tmp_path / "src" / "arm_fork").mkdir(parents=True)
+    (tmp_path / "src" / "arm_fork" / ".git").write_text("gitdir: x", encoding="utf-8")
+    assert catalog.check(tmp_path) == []
     stray = tmp_path / "src" / "arm_fork" / "README.md"
-    stray.parent.mkdir(parents=True)
     stray.write_text("", encoding="utf-8")
     assert catalog.check(tmp_path) == [
         "acme/arm: entry src/arm_fork/urdf/arm.urdf.xacro does not exist"]
@@ -344,6 +347,10 @@ def test_the_schema_and_meshkit_hold_the_same_formats():
 @pytest.mark.parametrize(("entry", "valid"), [
     ({"entry": "src/x/x.xml", "format": "mjcf"}, True),
     ({"entry": "src/x/x.urdf", "format": "mjcf"}, False),       # not an MJCF file
+    ({"entry": "src/x/x.xml", "format": "urdf"}, False),        # each format, its suffix
+    ({"entry": "src/x/x.xml", "format": "xacro"}, False),
+    ({"entry": "src/x/x.urdf", "format": "xacro"}, False),
+    ({"entry": "src/x/x.urdf.xacro", "format": "xacro"}, True),
     ({"entry": "src/x/x.xml", "format": "mjcf", "args": {"a": "1"}}, False),
     ({"entry": "src/x/x.xml", "format": "mjcf", "mesh_base": "src/x"}, False),
 ])

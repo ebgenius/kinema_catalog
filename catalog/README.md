@@ -30,7 +30,7 @@ entries:
 | `licence` | yes | The description's licence, as an SPDX expression. |
 | `licence_note` | no | What the licence restricts, where it restricts anything (the UR20's and UR30's meshes). |
 | `args` | no | xacro arguments, passed as `name:=value`. Values are strings, without whitespace. Not on an MJCF entry. |
-| `mesh_base` | no | For a URDF that names meshes by relative path: the directory they resolve against, relative to the repository root. Not on an MJCF entry, whose `<compiler meshdir>` says where its meshes are. |
+| `mesh_base` | no | For a URDF that names meshes by relative path: the directory they resolve against, relative to the repository root. Not on an MJCF entry: MuJoCo finds its files itself, under `<compiler meshdir>` or the like when the model gives one, else beside the file that names them. |
 | `kind` | no | How the entry is used; `robot` by default. See below. |
 | `tags` | no | What `kind` and `category` leave out, from the list below. |
 
@@ -50,7 +50,7 @@ not Menagerie's `scene.xml`, which only adds a floor and lights around it. The l
 the model's own: Menagerie keeps one `LICENSE` per model folder.
 
 The launcher can't open one (RViz and Gazebo read URDF), and the `-glb` zip, a ROS
-package, leaves it out. `--check` holds it to reading whole instead. Adding `mjcf` did not
+package, leaves it out. `--check` holds it to loading in MuJoCo instead. Adding `mjcf` did not
 change `schema_version`: a reader that doesn't know a format leaves that entry out, so an
 older Kinema keeps reading the rest of the catalog.
 

@@ -27,11 +27,20 @@ RUN apt-get update \
       ros-${ROS_DISTRO}-joint-state-publisher-gui \
       ros-${ROS_DISTRO}-rviz2 \
       python3-numpy \
+      python3-venv \
       mesa-utils \
       libgl1-mesa-dri \
  && { apt-get install -y --no-install-recommends ros-${ROS_DISTRO}-ros-gz \
       || echo "WARNING: ros-gz has no binary release for ${ROS_DISTRO}; 'gz' viewer disabled"; } \
  && rm -rf /var/lib/apt/lists/*
+
+# MuJoCo, for --check on an MJCF entry: the model loaded by MuJoCo itself, the
+# authority on what it reads (docker/mjcf_check.py). A venv of its own, so its
+# numpy never shadows the one ROS's Python packages were built against. Pinned,
+# so a rebuild checks the same way.
+ARG MUJOCO_VERSION=4.2.0
+RUN python3 -m venv /opt/mujoco \
+ && /opt/mujoco/bin/pip install --no-cache-dir "mujoco==${MUJOCO_VERSION}"
 
 # Qt/OpenGL defaults that behave under WSLg and plain X11 alike. QT_QPA_PLATFORM
 # is pinned to xcb because RViz renders through Ogre/GLX: if Qt selects its

@@ -5,10 +5,10 @@ directly; the launcher builds and drives it for you.
 
 | File | Purpose |
 | --- | --- |
-| `Dockerfile` | Thin layer on `osrf/ros:<distro>-desktop-full` adding xacro, robot/joint state publishers, RViz and `ros_gz`. |
+| `Dockerfile` | Thin layer on `osrf/ros:<distro>-desktop-full` adding xacro, robot/joint state publishers, RViz and `ros_gz`, and MuJoCo (pinned, in a venv of its own at `/opt/mujoco`) for MJCF entries. |
 | `entrypoint.sh` | Container-side orchestrator: builds the package index, flattens the description, launches RViz or Gazebo. |
 | `catalog_rows.py` | Reads `../catalog.json` and prints one tab-separated line per entry, so neither shell script parses JSON. Standard library only; on the host it needs `python3`. |
-| `mjcf_check.py` | Run by `--check` on an MJCF entry instead of flattening it: every include, and every mesh, texture, height field and skin file is there, every geom names a mesh the model defines, and the world has a body. Standard library only. |
+| `mjcf_check.py` | Run by `--check` on an MJCF entry instead of flattening it, and by naming one: the model loaded by MuJoCo itself, the authority on what it reads (includes, attached models, default classes, every mesh and texture decoded), with a body in its world. Runs under `/opt/mujoco/bin/python3`; an image without MuJoCo skips the entry and says to rebuild. |
 | `label_check.py` | Run by `--check` on every entry that flattens; an entry whose submodule isn't cloned is skipped. It warns when an entry's kind and category don't match its structure. |
 | `gz_description.py` | Writes the copy of the description that Gazebo spawns: default masses, a fixed base for arms, joint controllers. See *What Gazebo gets* below. |
 | `rviz_description.py` | Writes the copy of the description that RViz loads from Lyrical on: GLB meshes turned back upright. See *What RViz gets* below. |
