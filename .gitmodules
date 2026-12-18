@@ -122,3 +122,7 @@
 	path = src/schunk_svh_ros_driver
 	url = git@github.com:ebgenius/schunk_svh_ros_driver.git
 	branch = ros2
+[submodule "src/mujoco_menagerie"]
+	path = src/mujoco_menagerie
+	url = git@github.com:ebgenius/mujoco_menagerie.git
+	branch = main

@@ -45,7 +45,7 @@ ROBOT_KINDS = ("robot",)
 #: an entry needs it.
 TAGS = ("wheeled", "tracked", "biped", "drone", "gripper", "parallel", "vacuum",
         "dexterous")
-FORMATS = {".xacro": "xacro", ".urdf": "urdf"}
+FORMATS = {".xacro": "xacro", ".urdf": "urdf", ".xml": "mjcf"}
 
 _ID = re.compile(r"^[a-z][a-z0-9_]*$")
 _FAMILY_KEYS = {"family", "maker", "entries"}
@@ -120,7 +120,7 @@ def _entry(raw, *, where: str, family: str, maker: str) -> dict:
     entry = raw["entry"]
     format_ = FORMATS.get(Path(entry).suffix)
     if format_ is None:
-        raise CatalogError(f"{label}: entry must end in .xacro or .urdf: {entry}")
+        raise CatalogError(f"{label}: entry must end in .xacro, .urdf or .xml (MJCF): {entry}")
     for key in ("entry", "mesh_base"):
         if key in raw and not _repository_relative(raw[key]):
             raise CatalogError(f"{label}: {key} must be relative to the repository root, "
@@ -132,6 +132,12 @@ def _entry(raw, *, where: str, family: str, maker: str) -> dict:
     if any(not k or any(c.isspace() for c in k + v) for k, v in args.items()):
         # The launcher passes them to xacro as name:=value words.
         raise CatalogError(f"{label}: an xacro argument may not be empty or contain whitespace")
+    if format_ == "mjcf":
+        # MuJoCo reads the model as it is: no xacro to give arguments to, and
+        # its <compiler meshdir> says where its meshes are.
+        for key in ("args", "mesh_base"):
+            if raw.get(key):
+                raise CatalogError(f"{label}: an MJCF entry takes no {key}")
     tags = raw.get("tags", [])
     if not isinstance(tags, list) or not all(isinstance(t, str) and t for t in tags):
         raise CatalogError(f"{label}: tags must be a list of strings")
@@ -248,8 +254,10 @@ def submodules(root: Path) -> list[str]:
 
 
 def _cloned(root: Path, submodule: str) -> bool:
+    """Checked out: a submodule initialised with nothing checked out holds only
+    its ``.git`` file, as the launcher's --check also reads it."""
     directory = root / "src" / submodule
-    return directory.is_dir() and any(directory.iterdir())
+    return directory.is_dir() and any(p.name != ".git" for p in directory.iterdir())
 
 
 def check(root: Path) -> list[str]:

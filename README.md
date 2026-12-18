@@ -4,7 +4,8 @@ Companion catalog to [kinema](https://github.com/ebgenius/kinema), the Blender a
 real robotic animations in Blender.
 
 This repo collects **forks of popular public ROS 2 robot description packages** (URDF/Xacro,
-meshes, configs) as submodules, so they can be worked on with three goals:
+meshes, configs), and of MuJoCo models (MJCF) for Kinema, as submodules, so they can be
+worked on with three goals:
 
 1. **Improve the descriptions** — fix joint limits, inertias, collision geometry, naming.
 2. **Modernise the meshes** — migrate away from `.dae` (COLLADA) toward better long-term
@@ -72,8 +73,17 @@ nothing else.
 ./kinema_catalog.sh --check          # flatten every robot, report what breaks
 ```
 
+An MJCF entry (a MuJoCo model, `format: mjcf`) is for Kinema: RViz and Gazebo read URDF,
+so `--list` shows those apart, and naming one (`./kinema_catalog.sh ur5e_mjcf`) loads it
+in MuJoCo and shows what MuJoCo says, rather than opening a viewer.
+
 `--check` is the one to run after editing a description or swapping meshes: it
 processes every entry in the catalog and tells you which ones stopped resolving.
+An MJCF entry is held to loading in MuJoCo, the image's own copy (pinned in the
+Dockerfile), with a body in its world. An image built before MuJoCo was added fails
+them, and says to rebuild it with `--build` (`--no-cache` if a build already failed to
+install it). MuJoCo needs Python 3.11, so `-d humble` and `-d iron` (3.10) can't check
+an MJCF entry at all: use the default, or `kilted`, `jazzy` or `rolling`.
 An entry that renders a robot with no links fails too, with the reason under its
 FAIL line: a xacro that only defines macros produces exactly that, without an error
 of its own. One with links but no visual at all is a warning, since RViz would show
@@ -158,6 +168,19 @@ gripper and Dex hands from `unitree_ros`, above.
 | `schunk_description` | [SCHUNK-SE-Co-KG/…](https://github.com/SCHUNK-SE-Co-KG/schunk_description) | `ros1` | SCHUNK EGP, EGU 50, PZN-plus, PZV 64; the fingers are fixed and don't open |
 | `schunk_svh_ros_driver` | [SCHUNK-SE-Co-KG/…](https://github.com/SCHUNK-SE-Co-KG/schunk_svh_ros_driver) | `ros2` | SCHUNK SVH five-finger hand |
 
+### MuJoCo models (MJCF)
+
+For Kinema. Kinema reads an MJCF file through **Import URDF File…** already; importing
+one from the Catalog Folder waits on
+[ebgenius/kinema#173](https://github.com/ebgenius/kinema/issues/173), and until then an
+`mjcf` entry is left out of its list. Where a robot has a ROS description too, the
+catalog keeps both, and the entry's `format` tells them apart. Each Menagerie model carries its own
+licence, in its folder.
+
+| Package | Upstream | Branch | Robots |
+| --- | --- | --- | --- |
+| `mujoco_menagerie` | [google-deepmind/mujoco_menagerie](https://github.com/google-deepmind/mujoco_menagerie) | `main` | UR5e (`ur5e_mjcf`) |
+
 ## Layout
 
 - `kinema_catalog.sh` / `.ps1` — the launcher described above.
@@ -186,6 +209,12 @@ keeps SSH URLs for pushing, so cloning by hand needs a GitHub SSH key, or the sa
 HTTPS override:
 
 ```sh
+# leave out mujoco_menagerie (647 MB of history, a 2.1 GB checkout), which only its
+# MJCF entries need: run this once, before the first checkout below. --check then
+# skips those entries (not cloned), so their MuJoCo load goes unchecked here.
+# To take it after all: git config --unset submodule.src/mujoco_menagerie.update
+git config submodule.src/mujoco_menagerie.update none
+
 # first checkout
 git submodule update --init --recursive
 # ...or, without an SSH key

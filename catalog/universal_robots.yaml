@@ -38,6 +38,13 @@ entries:
       ur_type: ur5e
       name: ur5e
     licence: BSD-3-Clause
+  # The same arm as MuJoCo Menagerie models it: for Kinema, which reads MJCF.
+  - id: ur5e_mjcf
+    name: Universal Robots UR5e
+    category: arm
+    submodule: mujoco_menagerie
+    entry: src/mujoco_menagerie/universal_robots_ur5e/ur5e.xml
+    licence: BSD-3-Clause
   - id: ur10
     name: Universal Robots UR10
     category: arm

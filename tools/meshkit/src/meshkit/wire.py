@@ -517,6 +517,14 @@ def rows(root: Path, *, entries: list[str] | None = None,
         missing = set(forks or ()) - {e["submodule"] for e in chosen}
         if missing:
             raise WireError("no catalog entry in: " + ", ".join(sorted(missing)))
+    mjcf = [e["id"] for e in chosen if e["format"] == "mjcf"]
+    if entries and mjcf:
+        raise WireError("wire points URDF and xacro visuals at GLBs; MJCF entries are "
+                        "not wired yet: " + ", ".join(mjcf))
+    # A fork asked for whole: its MJCF entries have nothing wire can edit.
+    chosen = [e for e in chosen if e["format"] != "mjcf"]
+    if not chosen:
+        raise WireError("no URDF or xacro entry in: " + ", ".join(sorted(set(forks or ()))))
     return [{"id": e["id"], "fork": e["submodule"], "type": e["format"],
              "path": e["entry"], "args": e["args"], "mesh_base": e.get("mesh_base")}
             for e in chosen]

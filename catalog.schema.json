@@ -24,6 +24,20 @@
       "if": { "properties": { "kind": { "const": "robot" } } },
       "then": { "required": ["category"] },
       "else": { "not": { "required": ["category"] } },
+      "allOf": [{
+        "if": { "properties": { "format": { "const": "xacro" } } },
+        "then": { "properties": { "entry": { "pattern": "\\.xacro$" } } }
+      }, {
+        "if": { "properties": { "format": { "const": "urdf" } } },
+        "then": { "properties": { "entry": { "pattern": "\\.urdf$" } } }
+      }, {
+        "if": { "properties": { "format": { "const": "mjcf" } } },
+        "then": { "properties": {
+          "entry": { "pattern": "\\.xml$" },
+          "args": { "maxProperties": 0 },
+          "mesh_base": { "type": "null" }
+        } }
+      }],
       "properties": {
         "id": {
           "description": "Short name, unique across the catalog; what the launcher takes on its command line.",
@@ -60,12 +74,15 @@
           "type": "string", "minLength": 1
         },
         "entry": {
-          "description": "The file to open, relative to the repository root. Usually inside the submodule; a wrapper kept in this repository otherwise.",
-          "type": "string", "pattern": "\\.(xacro|urdf)$"
+          "description": "The file to open, relative to the repository root. Usually inside the submodule; a wrapper kept in this repository otherwise. Its suffix gives the format: .xacro, .urdf, or .xml for MJCF.",
+          "type": "string", "pattern": "\\.(xacro|urdf|xml)$"
         },
-        "format": { "enum": ["xacro", "urdf"] },
+        "format": {
+          "description": "How the entry is read: xacro and urdf are ROS descriptions, mjcf a MuJoCo model. A reader that does not know a format leaves the entry out.",
+          "enum": ["xacro", "urdf", "mjcf"]
+        },
         "args": {
-          "description": "xacro arguments, passed as name:=value.",
+          "description": "xacro arguments, passed as name:=value. Empty for a urdf or an mjcf entry.",
           "type": "object",
           "additionalProperties": { "type": "string", "pattern": "^[^ ]*$" },
           "propertyNames": { "pattern": "^[^ ]+$" }

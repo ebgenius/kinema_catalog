@@ -117,7 +117,10 @@ EOF
 # tab-separated line per entry, so bash never parses JSON. It needs python3,
 # standard library only. The rows are collected first and checked, because a
 # failed process substitution would otherwise look like an empty catalog.
-declare -a IDS FAMILIES SUBS LABELS
+declare -a IDS=() FAMILIES=() SUBS=() LABELS=()
+# MJCF entries are for Kinema: RViz and Gazebo read URDF, so they are listed
+# apart, and one named is checked (--viewer none) rather than launched.
+declare -a MJCF_IDS=() MJCF_SUBS=() MJCF_LABELS=()
 load_catalog() {
   [ -f "$CATALOG_JSON" ] || die "catalog not found: $CATALOG_JSON"
   command -v python3 >/dev/null 2>&1 \
@@ -126,9 +129,12 @@ load_catalog() {
   rows=$(python3 "$CATALOG_ROWS" "$CATALOG_JSON") || die "could not read $CATALOG_JSON"
   while IFS=$'\t' read -r id family sub type path args mesh label; do
     [ -n "$id" ] || continue
+    if [ "$type" = mjcf ]; then
+      MJCF_IDS+=("$id"); MJCF_SUBS+=("$sub"); MJCF_LABELS+=("$label"); continue
+    fi
     IDS+=("$id"); FAMILIES+=("$family"); SUBS+=("$sub"); LABELS+=("$label")
   done <<< "$rows"
-  [ "${#IDS[@]}" -gt 0 ] || die "no robots found in $CATALOG_JSON"
+  [ $(( ${#IDS[@]} + ${#MJCF_IDS[@]} )) -gt 0 ] || die "no robots found in $CATALOG_JSON"
 }
 
 index_of() {
@@ -139,12 +145,13 @@ index_of() {
 
 # marks robots whose submodule is already on disk
 cloned_mark() {
-  if [ -n "$(ls -A "$REPO_ROOT/src/$1" 2>/dev/null)" ]; then printf '%s*%s' "$G" "$N"; else printf ' '; fi
+  if checked_out "$1"; then printf '%s*%s' "$G" "$N"; else printf ' '; fi
 }
 
 list_robots() {
   local fam f i shown
-  printf '%s%s entries — %s* %salready cloned\n\n' "$B" "${#IDS[@]}" "$G$N" "$DIM$N"
+  printf '%s%s entries — %s* %salready cloned\n\n' "$B" "$(( ${#IDS[@]} + ${#MJCF_IDS[@]} ))" \
+    "$G$N" "$DIM$N"
   # A robot's category, else the kind of what isn't a robot (catalog_rows.py's
   # group). A group with nothing in it is left out.
   for fam in arm dual_arm mobile mobile_manipulator quadruped humanoid \
@@ -171,6 +178,20 @@ list_robots() {
     done
     if [ "$shown" -gt 0 ]; then printf '\n'; fi
   done
+  if [ "${#MJCF_IDS[@]}" -gt 0 ]; then
+    printf '%sMJCF, for Kinema%s %s(RViz and Gazebo read URDF: naming one checks it in MuJoCo)%s\n' \
+      "$B" "$N" "$DIM" "$N"
+    for i in "${!MJCF_IDS[@]}"; do
+      printf '  %s %-14s %s%-34s%s %s%s%s\n' "$(cloned_mark "${MJCF_SUBS[$i]}")" \
+        "${MJCF_IDS[$i]}" "" "${MJCF_LABELS[$i]}" "" "$DIM" "${MJCF_SUBS[$i]}" "$N"
+    done
+  fi
+}
+
+mjcf_index_of() {
+  local i
+  for i in "${!MJCF_IDS[@]}"; do [ "${MJCF_IDS[$i]}" = "$1" ] && { echo "$i"; return 0; }; done
+  return 1
 }
 
 pick_robot() {
@@ -288,9 +309,14 @@ warn_if_not_pinned() {
   esac
 }
 
+# Checked out: more in it than the .git file an initialised submodule holds.
+checked_out() {
+  [ -n "$(ls -A "$REPO_ROOT/src/$1" 2>/dev/null | grep -vx '\.git')" ]
+}
+
 ensure_submodule() {
   local sub="$1"
-  if [ -n "$(ls -A "$REPO_ROOT/src/$sub" 2>/dev/null)" ]; then
+  if checked_out "$sub"; then
     warn_if_not_pinned "$sub"
     return 0
   fi
@@ -305,14 +331,21 @@ ensure_submodule() {
   # an empty credential.helper stops a configured helper -- in WSL often Git
   # Credential Manager, which opens a Windows sign-in window. Either would hold
   # the SSH retry below; and the attempt is meant to be anonymous anyway.
-  GIT_TERMINAL_PROMPT=0 git -C "$REPO_ROOT" \
+  if ! GIT_TERMINAL_PROMPT=0 git -C "$REPO_ROOT" \
       -c credential.helper= \
       -c url."https://github.com/".insteadOf=git@github.com: \
-      submodule update --init -- "src/$sub" && return 0
-  # A fork that has gone private needs credentials: try the recorded URL as is.
-  warn "anonymous HTTPS clone of src/$sub failed; retrying with the URL in .gitmodules"
-  git -C "$REPO_ROOT" submodule update --init -- "src/$sub" \
-    || die "failed to clone src/$sub"
+      submodule update --init -- "src/$sub"; then
+    # A fork that has gone private needs credentials: try the recorded URL as is.
+    warn "anonymous HTTPS clone of src/$sub failed; retrying with the URL in .gitmodules"
+    git -C "$REPO_ROOT" submodule update --init -- "src/$sub" \
+      || die "failed to clone src/$sub"
+  fi
+  # git skips, and succeeds, for a submodule this clone set to update=none
+  # (the README's way to leave mujoco_menagerie out).
+  checked_out "$sub" && return 0
+  die "src/$sub was not checked out: this clone has submodule.src/$sub.update set to" \
+      "'$(git -C "$REPO_ROOT" config --get "submodule.src/$sub.update" || echo '?')'." \
+      "To use it: git config --unset submodule.src/$sub.update, then run this again"
 }
 
 # WSLg or plain X11 — both end up as a list of docker args
@@ -424,7 +457,26 @@ if [ "$DO_SHELL" = 1 ]; then
     --entrypoint bash "$IMAGE" "$ORCHESTRATOR" bash
 fi
 
-[ -n "$ROBOT" ] || ROBOT=$(pick_robot)
+if [ -z "$ROBOT" ]; then
+  [ "${#IDS[@]}" -gt 0 ] \
+    || die "no URDF or xacro entry to open: name an MJCF one to check it (--list)"
+  ROBOT=$(pick_robot)
+fi
+# An MJCF entry has no viewer: naming one checks it in MuJoCo, with every
+# error shown, which is the command a failed --check points to.
+if mjcf=$(mjcf_index_of "$ROBOT"); then
+  case "${VIEWER:-none}" in
+    none) ;;
+    *) die "'$ROBOT' is an MJCF model, for Kinema: RViz and Gazebo read URDF" \
+           "(./kinema_catalog.sh $ROBOT --viewer none checks it in MuJoCo)" ;;
+  esac
+  [ "$DO_EXPORT" = 0 ] || die "'$ROBOT' is an MJCF model: --export writes URDF, and it has none"
+  require_docker
+  ensure_submodule "${MJCF_SUBS[$mjcf]}"
+  ensure_image "$IMAGE"
+  exec docker run --rm -v "$REPO_ROOT:/catalog" -e "KINEMA_ROBOT=$ROBOT" \
+    -e "KINEMA_VIEWER=none" --entrypoint bash "$IMAGE" "$ORCHESTRATOR"
+fi
 idx=$(index_of "$ROBOT") || die "unknown robot '$ROBOT' — try ./kinema_catalog.sh --list"
 [ -n "$VIEWER" ] || VIEWER=$(pick_viewer)
 case "$VIEWER" in rviz|gz|none) ;; *) die "unknown viewer '$VIEWER' (rviz or gz)" ;; esac

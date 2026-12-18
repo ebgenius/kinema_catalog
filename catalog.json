@@ -3757,6 +3757,21 @@
       "mesh_base": null
     },
     {
+      "id": "ur5e_mjcf",
+      "name": "Universal Robots UR5e",
+      "kind": "robot",
+      "category": "arm",
+      "family": "universal_robots",
+      "maker": "Universal Robots",
+      "tags": [],
+      "licence": "BSD-3-Clause",
+      "submodule": "mujoco_menagerie",
+      "entry": "src/mujoco_menagerie/universal_robots_ur5e/ur5e.xml",
+      "format": "mjcf",
+      "args": {},
+      "mesh_base": null
+    },
+    {
       "id": "ur10",
       "name": "Universal Robots UR10",
       "kind": "robot",
