@@ -145,7 +145,7 @@ index_of() {
 
 # marks robots whose submodule is already on disk
 cloned_mark() {
-  if [ -n "$(ls -A "$REPO_ROOT/src/$1" 2>/dev/null)" ]; then printf '%s*%s' "$G" "$N"; else printf ' '; fi
+  if checked_out "$1"; then printf '%s*%s' "$G" "$N"; else printf ' '; fi
 }
 
 list_robots() {
