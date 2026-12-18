@@ -10,6 +10,7 @@ requires-python = "==3.13.*"
 license = "GPL-3.0-or-later"
 authors = [{ name = "Eugenio Bernardi" }]
 dependencies = [
+    "mujoco==4.2.0",  # read MJCF models as MuJoCo does: their geoms, classes and mesh files
     "numpy",
     "pycollada",   # read .dae inside Blender: Blender 5.0 removed its own importer
     "pyyaml",      # mesh paths that live in YAML config (Universal Robots)
@@ -23,7 +24,6 @@ meshkit = "meshkit.cli:main"
 [dependency-groups]
 dev = [
     "jsonschema>=4.26.0",
-    "mujoco==4.2.0",
     "pytest",
 ]
 
