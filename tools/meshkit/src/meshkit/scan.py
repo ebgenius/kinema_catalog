@@ -304,9 +304,9 @@ def _mjcf_mesh_file(spec, mesh, folder: Path | None = None) -> Path:
 
 def _mjcf_elements(path: Path) -> list | None:
     """Every element of an MJCF file, parsed as XML: its attributes decoded
-    (``&amp;``), its comments gone. None for a file that does not parse:
-    MuJoCo's to refuse, and ``scan_mjcf_models`` hands it to MuJoCo so that
-    its read reports it."""
+    (``&amp;``), its comments gone. None for a file that does not parse as
+    XML: ``scan_mjcf_models`` hands it to MuJoCo, whose parser is more
+    lenient (it takes an unescaped ``&``), and which reads it or says why not."""
     import xml.etree.ElementTree as ET
 
     try:
