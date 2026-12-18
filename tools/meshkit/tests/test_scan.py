@@ -527,3 +527,26 @@ def test_an_mjcf_file_is_told_by_its_first_element(tmp_path, text, expected):
     path = tmp_path / "m.xml"
     path.write_text(text, encoding="utf-8")
     assert _is_mjcf(path) is expected
+
+
+@pytest.mark.parametrize("text", [
+    '<mujoco><worldbody><body><geom size="1"/></body>',              # truncated
+    "<mujoco>\n<<<<<<< HEAD\n<worldbody/>\n=======\n>>>>>>> x\n</mujoco>",
+])
+def test_an_mjcf_file_that_is_not_xml_is_reported_not_dropped(mjcf, text):
+    write(mjcf, "src/mj_fork/torn/torn.xml", text)
+    problems = [r.problem for r in scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+                .unresolved("mj_fork") if r.source.name == "torn.xml"]
+    assert len(problems) == 1 and problems[0].startswith("MuJoCo cannot read it: ")
+
+
+def test_an_mjcf_file_only_mujoco_parses_is_read_by_it(mjcf):
+    # An unescaped & is not XML, but MuJoCo's parser takes it: MuJoCo decides.
+    write(mjcf, "src/mj_fork/amp2/amp.xml", """<mujoco model="a & b">
+  <asset><mesh file="m.stl"/></asset>
+  <worldbody><body><geom type="mesh" mesh="m"/></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/amp2/m.stl")
+    found = roles(scan(mjcf, render=False, suffixes=MESH_SUFFIXES), "mj_fork")
+    assert found["mj_fork/amp2/m.stl"] == {"visual", "collision"}

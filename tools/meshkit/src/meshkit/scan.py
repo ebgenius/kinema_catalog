@@ -302,16 +302,17 @@ def _mjcf_mesh_file(spec, mesh, folder: Path | None = None) -> Path:
     return ((folder or Path(spec.modelfiledir)) / mesh.compiler.meshdir / name).resolve()
 
 
-def _mjcf_elements(path: Path) -> list:
+def _mjcf_elements(path: Path) -> list | None:
     """Every element of an MJCF file, parsed as XML: its attributes decoded
-    (``&amp;``), its comments gone. A file that does not parse is MuJoCo's
-    to refuse, and its read reports it, so here it holds nothing."""
+    (``&amp;``), its comments gone. None for a file that does not parse:
+    MuJoCo's to refuse, and ``scan_mjcf_models`` hands it to MuJoCo so that
+    its read reports it."""
     import xml.etree.ElementTree as ET
 
     try:
         return list(ET.parse(path).getroot().iter())
     except (ET.ParseError, OSError):
-        return []
+        return None
 
 
 def _mjcf_references(path: Path, main: Path, seen: set[Path]) -> list[tuple[str, Path]]:
@@ -321,7 +322,7 @@ def _mjcf_references(path: Path, main: Path, seen: set[Path]) -> list[tuple[str,
     naming it. One found nowhere is left out: MuJoCo then refuses the model
     that names it, and that read reports it."""
     found: list[tuple[str, Path]] = []
-    for element in _mjcf_elements(path):
+    for element in _mjcf_elements(path) or []:
         name = element.get("file")
         if element.tag not in ("include", "model") or not name:
             continue
@@ -349,7 +350,7 @@ def _attachments(path: Path) -> list[tuple[str, Path]]:
     models: dict[str, Path] = {}
     attaches: list[tuple[str, str]] = []
     for file in files:
-        for element in _mjcf_elements(file):
+        for element in _mjcf_elements(file) or []:
             if element.tag == "model" and element.get("name") and element.get("file"):
                 child = file.parent / element.get("file")    # beside the file naming it
                 if child.is_file():
@@ -735,7 +736,11 @@ class Scanner:
             if path.resolve() in taken:
                 continue
             read = [path] + [target for tag, target in references[path] if tag == "include"]
-            if any(e.tag == "worldbody" for file in read for e in _mjcf_elements(file)):
+            parsed = [_mjcf_elements(file) for file in read]
+            # One that does not parse cannot be told a model or not: MuJoCo
+            # reads it, and says what is wrong, rather than it going unseen.
+            if any(elements is None or any(e.tag == "worldbody" for e in elements)
+                   for elements in parsed):
                 self.scan_mjcf(path)
 
     # -- rendered manifest robots
