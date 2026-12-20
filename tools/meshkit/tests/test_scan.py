@@ -392,7 +392,11 @@ def test_mjcf_in_a_fork_the_catalog_reads_as_urdf_decides_nothing(mjcf):
     assert scan(mjcf, render=False).unresolved("arm_fork") == []
 
 
-def test_an_mjcf_entry_is_read_as_rendered_too(mjcf):
+def test_an_mjcf_entry_no_static_read_covered_is_read_as_rendered(mjcf, monkeypatch):
+    import meshkit.scan
+
+    # The safety net: were the static pass to miss the entry, it is read anyway.
+    monkeypatch.setattr(meshkit.scan.Scanner, "scan_mjcf_models", lambda self, paths: None)
     refs = scan(mjcf, suffixes=MESH_SUFFIXES).refs
     rendered = {(r.raw, r.role) for r in refs if r.via == "rendered:mj" and not r.problem}
     assert ("base.obj", "visual") in rendered
@@ -552,12 +556,16 @@ def test_an_mjcf_file_only_mujoco_parses_is_read_by_it(mjcf):
     assert found["mj_fork/amp2/m.stl"] == {"visual", "collision"}
 
 
-def test_an_mjcf_entry_the_static_pass_read_is_not_read_twice(mjcf):
-    # Without scene.xml, arm.xml is a model of its own, read statically.
-    (mjcf / "src/mj_fork/arm/scene.xml").unlink()
+@pytest.mark.parametrize(("scene", "source"), [
+    (True, "scene.xml"),        # arm.xml read through the scene that includes it
+    (False, "arm.xml"),         # arm.xml a model of its own
+])
+def test_an_mjcf_entry_a_static_read_covered_is_not_read_twice(mjcf, scene, source):
+    if not scene:
+        (mjcf / "src/mj_fork/arm/scene.xml").unlink()
     inventory = scan(mjcf, suffixes=MESH_SUFFIXES)
     gone = [r for r in inventory.unresolved("mj_fork") if Path(r.raw).name == "gone.stl"]
-    assert [(r.source.name, r.via) for r in gone] == [("arm.xml", "static")]
+    assert [(r.source.name, r.via) for r in gone] == [(source, "static")]
     assert not [r for r in inventory.refs if r.via == "rendered:mj"]
 
 

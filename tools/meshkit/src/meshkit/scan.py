@@ -443,8 +443,9 @@ class Scanner:
         # Without it every reference re-walked every mesh in the catalog.
         self._under: dict[Path, list[tuple[Path, str]]] = {}
         self._by_root: dict[Path, Package] | None = None
-        # MJCF files the static pass read as models: the rendered pass does not
-        # read one again, or its every reference would be listed twice.
+        # MJCF files a static read covered -- each model, and the files it
+        # includes and attaches: the rendered pass does not read one again,
+        # or its every reference would be listed twice.
         self._mjcf_read: set[Path] = set()
 
     # -- indexing
@@ -682,6 +683,8 @@ class Scanner:
         fork = fork or fork_of(self.root, path)
         if via == "static":
             self._mjcf_read.add(path.resolve())
+            self._mjcf_read.update(target for _, target in
+                                   _mjcf_references(path, path, {path.resolve()}))
         try:
             spec = mujoco.MjSpec.from_file(str(path.absolute()))
         except Exception as exc:  # noqa: BLE001 - MuJoCo raises ValueError, among others
@@ -787,9 +790,9 @@ class Scanner:
             source = (self.root / row["path"]).resolve()
             via = f"rendered:{row['id']}"
             if row["type"] == "mjcf":
-                # Nothing to render: read as MuJoCo reads it, when the static
-                # pass has not read this very file already -- it may have read
-                # it only through a scene that includes it. No fork guard is
+                # Nothing to render: read as MuJoCo reads it, unless a static
+                # read covered the file already, as a model or through a scene
+                # that includes or attaches it. No fork guard is
                 # needed: an MJCF entry's fork is, by that entry, one the static
                 # pass reads MJCF in.
                 if source not in self._mjcf_read:
