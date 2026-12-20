@@ -293,7 +293,8 @@ def _mjcf_mesh_file(spec, mesh, folder: Path | None = None) -> Path:
     sets it) under its model's folder -- ``folder`` for an attached model's
     mesh, which carries its own compiler -- unless the name is absolute, as
     MuJoCo makes the meshes of an included file. ``strippath`` keeps only the
-    name."""
+    name: the main model's, for an attached model's mesh too, as MuJoCo 4.2
+    applies it (a compiler of its own carries none)."""
     name = mesh.file.replace("\\", "/")
     if spec.strippath:
         name = name.rsplit("/", 1)[-1]
@@ -442,6 +443,9 @@ class Scanner:
         # Without it every reference re-walked every mesh in the catalog.
         self._under: dict[Path, list[tuple[Path, str]]] = {}
         self._by_root: dict[Path, Package] | None = None
+        # MJCF files the static pass read as models: the rendered pass does not
+        # read one again, or its every reference would be listed twice.
+        self._mjcf_read: set[Path] = set()
 
     # -- indexing
 
@@ -676,6 +680,8 @@ class Scanner:
         import mujoco
 
         fork = fork or fork_of(self.root, path)
+        if via == "static":
+            self._mjcf_read.add(path.resolve())
         try:
             spec = mujoco.MjSpec.from_file(str(path.absolute()))
         except Exception as exc:  # noqa: BLE001 - MuJoCo raises ValueError, among others
@@ -781,9 +787,13 @@ class Scanner:
             source = (self.root / row["path"]).resolve()
             via = f"rendered:{row['id']}"
             if row["type"] == "mjcf":
-                # Nothing to render: read as MuJoCo reads it, even when it is a
-                # file the static pass reads only through a scene that includes it.
-                self.scan_mjcf(source, via=via, fork=row["fork"])
+                # Nothing to render: read as MuJoCo reads it, when the static
+                # pass has not read this very file already -- it may have read
+                # it only through a scene that includes it. No fork guard is
+                # needed: an MJCF entry's fork is, by that entry, one the static
+                # pass reads MJCF in.
+                if source not in self._mjcf_read:
+                    self.scan_mjcf(source, via=via, fork=row["fork"])
                 continue
             try:
                 tree = ET.fromstring(self._render(row))

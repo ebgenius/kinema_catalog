@@ -550,3 +550,35 @@ def test_an_mjcf_file_only_mujoco_parses_is_read_by_it(mjcf):
     write(mjcf, "src/mj_fork/amp2/m.stl")
     found = roles(scan(mjcf, render=False, suffixes=MESH_SUFFIXES), "mj_fork")
     assert found["mj_fork/amp2/m.stl"] == {"visual", "collision"}
+
+
+def test_an_mjcf_entry_the_static_pass_read_is_not_read_twice(mjcf):
+    # Without scene.xml, arm.xml is a model of its own, read statically.
+    (mjcf / "src/mj_fork/arm/scene.xml").unlink()
+    inventory = scan(mjcf, suffixes=MESH_SUFFIXES)
+    gone = [r for r in inventory.unresolved("mj_fork") if Path(r.raw).name == "gone.stl"]
+    assert [(r.source.name, r.via) for r in gone] == [("arm.xml", "static")]
+    assert not [r for r in inventory.refs if r.via == "rendered:mj"]
+
+
+def test_an_attached_mesh_is_stripped_by_the_attaching_models_strippath(mjcf):
+    # MuJoCo 4.2 strips an attached model's mesh paths by the attaching
+    # model's strippath, not its own (MjsCompiler has none).
+    model = "src/mj_fork/strip"
+    write(mjcf, f"{model}/tool/tool.xml", """<mujoco model="t">
+  <compiler meshdir="assets" strippath="false"/>
+  <asset><mesh file="sub/tip.obj"/></asset>
+  <worldbody><body name="tool"><geom type="mesh" mesh="tip" contype="0" conaffinity="0"/></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, f"{model}/tool/assets/tip.obj")
+    write(mjcf, f"{model}/tool/assets/sub/tip.obj")
+    write(mjcf, f"{model}/strip.xml", """<mujoco>
+  <compiler strippath="true"/>
+  <asset><model name="t" file="tool/tool.xml"/></asset>
+  <worldbody><body name="b"><attach model="t" body="tool" prefix="x_"/></body></worldbody>
+</mujoco>
+""")
+    found = roles(scan(mjcf, render=False, suffixes=MESH_SUFFIXES), "mj_fork")
+    assert found["mj_fork/strip/tool/assets/tip.obj"] == {"visual"}       # what MuJoCo loads
+    assert found["mj_fork/strip/tool/assets/sub/tip.obj"] == set()
