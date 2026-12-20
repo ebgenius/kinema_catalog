@@ -601,10 +601,20 @@ def test_convert_says_what_the_scan_of_its_fork_could_not_read(mjcf, monkeypatch
         raise BlenderNotFound("none here")
 
     monkeypatch.setattr(meshkit.cli, "find_blender", no_blender)
+    # A collision-only mesh that is missing: convert would not take it anyway.
+    write(mjcf, "src/mj_fork/hull/hull.xml", """<mujoco>
+  <asset><mesh file="missing_hull.stl"/></asset>
+  <worldbody><body><geom type="mesh" mesh="missing_hull" group="3"/></body></worldbody>
+</mujoco>
+""")
     with pytest.raises(SystemExit):
         main(["--root", str(mjcf), "convert", "--fork", "mj_fork", "--dry-run"])
     out = capsys.readouterr().out
-    assert "note: mj_fork: " in out and "could not resolve" in out
+    # Only those that could hide a visual mesh: a collision reference is no loss.
+    unresolved = scan(mjcf, suffixes=MESH_SUFFIXES).unresolved("mj_fork")
+    counted = [r for r in unresolved if r.role != "collision"]
+    assert counted and len(counted) < len(unresolved)
+    assert f"note: mj_fork: {len(counted)} reference(s) the scan could not resolve" in out
     assert "meshkit scan --all-formats --fork mj_fork --unresolved" in out
 
 
