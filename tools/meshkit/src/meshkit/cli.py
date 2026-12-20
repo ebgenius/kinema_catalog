@@ -213,6 +213,13 @@ def cmd_convert(args) -> int:
         if unknown:
             raise SystemExit("meshkit: unknown fork(s): " + ", ".join(unknown))
         sources = [m.path for fork in args.fork for m in inventory.visual(fork)]
+        # What the scan could not read -- a model MuJoCo refuses, a xacro that
+        # does not render -- names no visual mesh, so it would go unseen here.
+        for fork in args.fork:
+            if unresolved := inventory.unresolved(fork):
+                print(f"note: {fork}: {len(unresolved)} reference(s) the scan could not "
+                      "resolve, so the meshes they name are not converted: see "
+                      f"`meshkit scan --all-formats --fork {fork} --unresolved`")
 
     if not sources:
         print("nothing to convert")

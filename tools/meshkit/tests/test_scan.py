@@ -590,3 +590,86 @@ def test_an_attached_mesh_is_stripped_by_the_attaching_models_strippath(mjcf):
     found = roles(scan(mjcf, render=False, suffixes=MESH_SUFFIXES), "mj_fork")
     assert found["mj_fork/strip/tool/assets/tip.obj"] == {"visual"}       # what MuJoCo loads
     assert found["mj_fork/strip/tool/assets/sub/tip.obj"] == set()
+
+
+def test_convert_says_what_the_scan_of_its_fork_could_not_read(mjcf, monkeypatch, capsys):
+    import meshkit.cli
+    from meshkit.blender import BlenderNotFound
+    from meshkit.cli import main
+
+    def no_blender():
+        raise BlenderNotFound("none here")
+
+    monkeypatch.setattr(meshkit.cli, "find_blender", no_blender)
+    with pytest.raises(SystemExit):
+        main(["--root", str(mjcf), "convert", "--fork", "mj_fork", "--dry-run"])
+    out = capsys.readouterr().out
+    assert "note: mj_fork: " in out and "could not resolve" in out
+    assert "meshkit scan --all-formats --fork mj_fork --unresolved" in out
+
+
+def test_a_file_that_is_never_read_takes_no_model_from_the_scan(mjcf):
+    # parts.xml has no world, so MuJoCo never reads it as a model: the tool it
+    # declares is still read, as a model of its own.
+    write(mjcf, "src/mj_fork/lone/parts.xml", """<mujoco>
+  <asset><model name="t" file="tool/tool.xml"/></asset>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/lone/tool/tool.xml", """<mujoco model="t">
+  <asset><mesh file="lone_tip.obj"/></asset>
+  <worldbody><body name="tool"><geom type="mesh" mesh="lone_tip"/></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/lone/tool/lone_tip.obj")
+    found = roles(scan(mjcf, render=False, suffixes=MESH_SUFFIXES), "mj_fork")
+    assert found["mj_fork/lone/tool/lone_tip.obj"] == {"visual", "collision"}
+
+
+def test_what_a_model_mujoco_refuses_covers_is_read_on_its_own(mjcf):
+    # MuJoCo cannot read the scene (an element it does not know), so the arm
+    # it includes is read as a model of its own, rather than going unread.
+    write(mjcf, "src/mj_fork/arm/scene.xml", """<mujoco>
+  <include file="arm.xml"/>
+  <worldbody><floor_of_the_future/></worldbody>
+</mujoco>
+""")
+    inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+    sources = {(r.source.name, r.problem.split(":")[0] if r.problem else None)
+               for r in inventory.refs if r.fork == "mj_fork" and r.source.parent.name == "arm"}
+    assert ("scene.xml", "MuJoCo cannot read it") in sources
+    assert ("arm.xml", None) in sources
+    assert "visual" in roles(inventory, "mj_fork")["mj_fork/arm/assets/base.obj"]
+
+
+@pytest.mark.parametrize("declaration", [
+    '<?xml version="1.0" encoding="not-an-encoding"?>\n',         # Python knows no such codec
+    "",
+])
+def test_an_mjcf_file_xml_refuses_still_has_its_attachments_found(mjcf, declaration):
+    # A bare & is not XML, but MuJoCo reads it: the tool attached is still found.
+    write(mjcf, "src/mj_fork/amp3/amp.xml", declaration + """<mujoco model="R&D arm">
+  <asset><model name="t" file="tool/tool.xml"/></asset>
+  <worldbody><body name="b"><attach model="t" body="tool" prefix="x_"/></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/amp3/tool/tool.xml", """<mujoco model="t">
+  <asset><mesh file="amp_tip.obj"/></asset>
+  <worldbody><body name="tool"><geom type="mesh" mesh="amp_tip"/></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/amp3/tool/amp_tip.obj")
+    inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+    assert roles(inventory, "mj_fork")["mj_fork/amp3/tool/amp_tip.obj"] == {"visual", "collision"}
+    assert not [r for r in inventory.unresolved("mj_fork") if r.source.parent.name == "amp3"]
+
+
+@pytest.mark.parametrize("spoil", [
+    lambda path: path.write_bytes(b'{"schema_version": "\xff\xfe"}'),      # not UTF-8
+    lambda path: (path.unlink(), path.mkdir()),                           # not a file
+])
+def test_a_static_scan_with_an_unreadable_index_says_the_mjcf_went_unread(mjcf, spoil):
+    spoil(mjcf / "catalog.json")
+    inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+    unread = [r for r in inventory.unresolved("mj_fork") if r.problem.startswith("MJCF not read: ")]
+    assert unread
+    assert inventory.forks()            # the rest of the scan stands

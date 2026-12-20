@@ -303,16 +303,32 @@ def _mjcf_mesh_file(spec, mesh, folder: Path | None = None) -> Path:
     return ((folder or Path(spec.modelfiledir)) / mesh.compiler.meshdir / name).resolve()
 
 
+# An ``&`` that starts no character or entity reference: XML refuses it,
+# MuJoCo's parser takes it as itself.
+_BARE_AMP = re.compile(r"&(?!#[0-9]+;|#x[0-9A-Fa-f]+;|[A-Za-z_][\w.-]*;)")
+
+
 def _mjcf_elements(path: Path) -> list | None:
     """Every element of an MJCF file, parsed as XML: its attributes decoded
-    (``&amp;``), its comments gone. None for a file that does not parse as
-    XML: ``scan_mjcf_models`` hands it to MuJoCo, whose parser is more
-    lenient (it takes an unescaped ``&``), and which reads it or says why not."""
+    (``&amp;``), its comments gone.
+
+    MuJoCo's parser is more lenient than XML: it takes an unescaped ``&``, and
+    does not look up a declared encoding. A file refused for either is read
+    again as MuJoCo would, as UTF-8 text with each bare ``&`` taken as itself,
+    so what it includes and attaches is still found. None for a file that
+    still does not parse: ``scan_mjcf_models`` hands it to MuJoCo, which reads
+    it or says why not."""
     import xml.etree.ElementTree as ET
 
     try:
         return list(ET.parse(path).getroot().iter())
-    except (ET.ParseError, OSError):
+    except OSError:
+        return None
+    except (ET.ParseError, LookupError, ValueError):
+        pass                    # LookupError: an encoding Python does not know
+    try:
+        return list(ET.fromstring(_BARE_AMP.sub("&amp;", _read_text(path))).iter())
+    except (ET.ParseError, ValueError, OSError):
         return None
 
 
@@ -672,8 +688,9 @@ class Scanner:
         for document in documents:
             walk(document, (), None)
 
-    def scan_mjcf(self, path: Path, *, via: str = "static", fork: str | None = None) -> None:
-        """An MJCF model's mesh references, each with its geoms' roles.
+    def scan_mjcf(self, path: Path, *, via: str = "static", fork: str | None = None) -> bool:
+        """An MJCF model's mesh references, each with its geoms' roles; False
+        when MuJoCo cannot read it, which is recorded as a problem.
 
         A mesh no geom draws or collides with (one a geom only fits a shape
         to, or none uses) is still loaded by MuJoCo: it is "other".
@@ -683,8 +700,6 @@ class Scanner:
         fork = fork or fork_of(self.root, path)
         if via == "static":
             self._mjcf_read.add(path.resolve())
-            self._mjcf_read.update(target for _, target in
-                                   _mjcf_references(path, path, {path.resolve()}))
         try:
             spec = mujoco.MjSpec.from_file(str(path.absolute()))
         except Exception as exc:  # noqa: BLE001 - MuJoCo raises ValueError, among others
@@ -692,7 +707,11 @@ class Scanner:
                            for line in str(exc).splitlines() if line.strip()), type(exc).__name__)
             self.refs.append(MeshRef(path.resolve(), 1, "", "other", [],
                                      f"MuJoCo cannot read it: {reason}", via, fork))
-            return
+            return False
+        if via == "static":
+            # Read, it covers the files it includes and attaches too.
+            self._mjcf_read.update(target for _, target in
+                                   _mjcf_references(path, path, {path.resolve()}))
         roles: dict[str, set[str]] = {}
         for geom in spec.geoms:
             if geom.type == mujoco.mjtGeom.mjGEOM_MESH and geom.meshname:
@@ -718,6 +737,7 @@ class Scanner:
             target = _mjcf_mesh_file(spec, mesh, folder)
             for role in mesh_roles:
                 self._record_file(path.resolve(), mesh.file, target, role, via, fork)
+        return True
 
     def _record_file(self, source: Path, raw: str, path: Path, role: str, via: str,
                      fork: str) -> None:
@@ -739,18 +759,30 @@ class Scanner:
         includes or attaches, with a ``<worldbody>`` of its own or in a file
         it includes -- a scene may hold nothing but includes."""
         # Found as MuJoCo finds them, from each file as the main model.
-        references = {path: _mjcf_references(path, path, {path.resolve()}) for path in paths}
-        taken = {target for found in references.values() for _, target in found}
-        for path in paths:
-            if path.resolve() in taken:
-                continue
-            read = [path] + [target for tag, target in references[path] if tag == "include"]
-            parsed = [_mjcf_elements(file) for file in read]
+        references = {path.resolve(): _mjcf_references(path, path, {path.resolve()})
+                      for path in paths}
+
+        def readable(path: Path) -> bool:
             # One that does not parse cannot be told a model or not: MuJoCo
             # reads it, and says what is wrong, rather than it going unseen.
-            if any(elements is None or any(e.tag == "worldbody" for e in elements)
-                   for elements in parsed):
-                self.scan_mjcf(path)
+            read = [path] + [target for tag, target in references[path] if tag == "include"]
+            return any(elements is None or any(e.tag == "worldbody" for e in elements)
+                       for elements in map(_mjcf_elements, read))
+
+        candidates = [path.resolve() for path in paths if readable(path.resolve())]
+        # Only a file that is read covers what it includes and attaches: one
+        # never read (no world anywhere in it) takes nothing from the others.
+        taken = {target for path in candidates for _, target in references[path]}
+        pending = [path for path in candidates if path not in taken]
+        while pending:
+            path = pending.pop(0)
+            if path in self._mjcf_read or self.scan_mjcf(path):
+                continue
+            # MuJoCo could not read it, so what it covers went unread: each
+            # file of those that is a model of its own is read as one.
+            pending += [target for _, target in references[path]
+                        if target in references and target not in self._mjcf_read
+                        and target not in pending and readable(target)]
 
     # -- rendered manifest robots
 
@@ -830,7 +862,7 @@ class Scanner:
             try:
                 mjcf_forks = {e["submodule"] for e in load_catalog(self.root)
                               if e["format"] == "mjcf"}
-            except CatalogError as exc:
+            except (CatalogError, OSError, ValueError) as exc:     # ValueError: not UTF-8
                 if render:
                     raise           # the rendered pass needs it, and says so
                 # Static alone needs no index: say which files went unread.
