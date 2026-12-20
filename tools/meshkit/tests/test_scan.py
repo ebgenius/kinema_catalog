@@ -683,3 +683,32 @@ def test_a_static_scan_with_an_unreadable_index_says_the_mjcf_went_unread(mjcf, 
     unread = [r for r in inventory.unresolved("mj_fork") if r.problem.startswith("MJCF not read: ")]
     assert unread
     assert inventory.forks()            # the rest of the scan stands
+
+
+def test_a_model_attached_within_an_attached_model_has_its_meshes_found(mjcf):
+    # MuJoCo names the grandchild's mesh with both prefixes, outer first
+    # (out_in_grand_tip, checked with 4.2), and reads it from its own folder.
+    model = "src/mj_fork/nest"
+    write(mjcf, f"{model}/a/b/grand.xml", """<mujoco model="g">
+  <asset><mesh file="grand_tip.obj"/></asset>
+  <worldbody><body name="gb"><geom type="mesh" mesh="grand_tip" group="2" contype="0" conaffinity="0"/></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, f"{model}/a/child.xml", """<mujoco model="c">
+  <asset><mesh file="child_link.obj"/><model name="g" file="b/grand.xml"/></asset>
+  <worldbody><body name="cb"><geom type="mesh" mesh="child_link"/>
+    <attach model="g" body="gb" prefix="in_"/></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, f"{model}/nest.xml", """<mujoco>
+  <asset><model name="c" file="a/child.xml"/></asset>
+  <worldbody><body name="m"><attach model="c" body="cb" prefix="out_"/></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, f"{model}/a/b/grand_tip.obj")
+    write(mjcf, f"{model}/a/child_link.obj")
+    inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+    found = roles(inventory, "mj_fork")
+    assert found["mj_fork/nest/a/b/grand_tip.obj"] == {"visual"}
+    assert found["mj_fork/nest/a/child_link.obj"] == {"visual", "collision"}
+    assert not [r for r in inventory.unresolved("mj_fork") if "nest" in r.source.parts]

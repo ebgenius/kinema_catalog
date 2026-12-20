@@ -400,7 +400,7 @@ def _attached_meshes(path: Path, chain: frozenset[Path] = frozenset()
                        Path(spec.modelfiledir).resolve())
                       for mesh in spec.meshes
                       if mesh.file and mesh.compiler is spec.compiler)
-        meshes.extend((meshdir, file, prefix + name, folder)
+        meshes.extend((meshdir, file, prefix + name, folder)      # outer prefix first
                       for meshdir, file, name, folder in _attached_meshes(child, chain))
     return meshes
 
