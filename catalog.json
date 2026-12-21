@@ -2061,7 +2061,7 @@
     },
     {
       "id": "fr3",
-      "name": "Franka FR3",
+      "name": "Franka FR3 with Franka Hand",
       "kind": "robot",
       "category": "arm",
       "family": "franka",
@@ -2075,8 +2075,24 @@
       "mesh_base": null
     },
     {
+      "id": "fr3_no_hand",
+      "name": "Franka FR3",
+      "kind": "robot",
+      "category": "arm",
+      "family": "franka",
+      "maker": "Franka Robotics",
+      "tags": [],
+      "licence": "Apache-2.0",
+      "submodule": "franka_description",
+      "entry": "src/franka_description/robots/fr3/fr3_no_hand.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null,
+      "flange_link": "fr3_link8"
+    },
+    {
       "id": "fp3",
-      "name": "Franka Production 3",
+      "name": "Franka Production 3 with Franka Hand",
       "kind": "robot",
       "category": "arm",
       "family": "franka",
@@ -2090,8 +2106,24 @@
       "mesh_base": null
     },
     {
+      "id": "fp3_no_hand",
+      "name": "Franka Production 3",
+      "kind": "robot",
+      "category": "arm",
+      "family": "franka",
+      "maker": "Franka Robotics",
+      "tags": [],
+      "licence": "Apache-2.0",
+      "submodule": "franka_description",
+      "entry": "src/franka_description/robots/fp3/fp3_no_hand.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null,
+      "flange_link": "fp3_link8"
+    },
+    {
       "id": "fer",
-      "name": "Franka Emika Robot (Panda)",
+      "name": "Franka Emika Robot (Panda) with Franka Hand",
       "kind": "robot",
       "category": "arm",
       "family": "franka",
@@ -2103,6 +2135,22 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null
+    },
+    {
+      "id": "fer_no_hand",
+      "name": "Franka Emika Robot (Panda)",
+      "kind": "robot",
+      "category": "arm",
+      "family": "franka",
+      "maker": "Franka Robotics",
+      "tags": [],
+      "licence": "Apache-2.0",
+      "submodule": "franka_description",
+      "entry": "src/franka_description/robots/fer/fer_no_hand.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null,
+      "flange_link": "fer_link8"
     },
     {
       "id": "franka_hand",
