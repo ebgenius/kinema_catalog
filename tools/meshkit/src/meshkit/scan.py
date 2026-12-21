@@ -468,11 +468,12 @@ class Scanner:
         # declare it and attach none. The rendered pass reads none of these
         # again, or its every reference would be listed twice.
         self._mjcf_read: set[Path] = set()
-        # (file, role, problem) of each exact-file reference recorded: two
-        # reads that find the same one -- a model and one it attaches, read
-        # on its own too -- list it once. Reads that differ (another
-        # strippath) find other files, and keep both.
-        self._files_recorded: set[tuple[Path, str, str | None]] = set()
+        # Each exact-file reference recorded, by (file, role) when it found
+        # the file: two reads that find it -- a model and one it attaches,
+        # read on its own too -- list it once. Reads that differ (another
+        # strippath) find other files, and keep both. One that found none is
+        # keyed by its source as well, so two models missing it are both named.
+        self._files_recorded: set[tuple[Path, str, Path | None]] = set()
 
     # -- indexing
 
@@ -746,12 +747,15 @@ class Scanner:
                     continue
             target = _mjcf_mesh_file(spec, mesh, folder)
             for role in mesh_roles:
-                self._record_file(path.resolve(), mesh.file, target, role, via, fork)
+                self._record_file(path.resolve(), mesh.file, target, role, via, fork,
+                                  attached=folder is not None)
         return True
 
     def _record_file(self, source: Path, raw: str, path: Path, role: str, via: str,
-                     fork: str) -> None:
-        """A reference to one exact file, as MJCF names its meshes."""
+                     fork: str, *, attached: bool = False) -> None:
+        """A reference to one exact file, as MJCF names its meshes. One an
+        ``attached`` model makes that names no file is left to that model's
+        own read, which reports it."""
         if path.suffix.lower() not in self.suffixes:
             return              # not a format this scan covers
         if path in self.meshes:
@@ -760,9 +764,14 @@ class Scanner:
             matches, problem = [], f"no such {self.kind} file"
         else:
             matches, problem = [], "absolute path outside the catalog"
-        if (path, role, problem) in self._files_recorded:
+        if problem is not None and attached:
+            return
+        # A file found is listed once; a reference that names none is listed
+        # for each file it is in, so that every source of a miss is named.
+        key = (path, role, None if problem is None else source)
+        if key in self._files_recorded:
             return              # found by another read already: its roles are in
-        self._files_recorded.add((path, role, problem))
+        self._files_recorded.add(key)
         self.refs.append(MeshRef(source, 0, raw, role, matches, problem, via, fork))
         for match in matches:
             self.meshes[match].roles.add(role)

@@ -451,8 +451,10 @@ def test_attached_models_alike_in_meshdir_and_file_each_keep_their_folder(mjcf):
 """)
     inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
     assert roles(inventory, "mj_fork")["mj_fork/pair/left/tool_assets/tip.obj"] == {"visual"}
-    assert [(r.source.name, r.raw, r.problem) for r in inventory.unresolved("mj_fork")
-            if r.source.name == "pair.xml"] == [("pair.xml", "tip.obj", "no such mesh file")]
+    # The right hand's missing tip is named by that hand's own read, once.
+    assert [(r.source.relative_to(mjcf / model).as_posix(), r.raw, r.problem)
+            for r in inventory.unresolved("mj_fork") if "pair" in r.source.parts] == \
+        [("right/hand.xml", "tip.obj", "no such mesh file")]
 
 
 def test_an_include_found_beside_the_main_model_is_not_read_alone(mjcf):
@@ -588,13 +590,12 @@ def test_an_attached_mesh_is_stripped_by_the_attaching_models_strippath(mjcf):
 </mujoco>
 """)
     inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
-    claimed = {(r.source.name, r.matches[0].relative_to(mjcf / model).as_posix())
+    claimed = {(r.source.name, r.matches[0].relative_to(mjcf / model).as_posix(), r.role)
                for r in inventory.refs if r.matches and "strip" in r.source.parts}
     # Through the attachment, what MuJoCo loads; the tool read on its own,
     # under its own strippath, claims its own file.
-    assert ("strip.xml", "tool/assets/tip.obj") in claimed
-    assert ("strip.xml", "tool/assets/sub/tip.obj") not in claimed
-    assert ("tool.xml", "tool/assets/sub/tip.obj") in claimed
+    assert claimed == {("strip.xml", "tool/assets/tip.obj", "visual"),
+                       ("tool.xml", "tool/assets/sub/tip.obj", "visual")}
 
 
 def test_convert_says_what_the_scan_of_its_fork_could_not_read(mjcf, monkeypatch, capsys):
@@ -772,3 +773,31 @@ def test_an_entity_mujoco_does_not_define_is_taken_as_text(mjcf):
     inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
     assert not [r for r in inventory.unresolved("mj_fork") if "ent" in r.source.parts]
     assert any(r.source.name == "ent.xml" and r.matches for r in inventory.refs)
+
+
+def test_two_models_missing_the_same_file_are_both_named(mjcf):
+    for name in ("one", "two"):
+        write(mjcf, f"src/mj_fork/same/{name}.xml", """<mujoco>
+  <asset><mesh file="shared_gone.stl"/></asset>
+  <worldbody><body><geom type="mesh" mesh="shared_gone"/></body></worldbody>
+</mujoco>
+""")
+    missing = [r.source.name for r in scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+               .unresolved("mj_fork") if r.raw == "shared_gone.stl" and r.role == "visual"]
+    assert sorted(missing) == ["one.xml", "two.xml"]
+
+
+def test_a_mesh_an_attached_model_misses_is_named_once_by_its_own_read(mjcf):
+    write(mjcf, "src/mj_fork/miss/miss.xml", """<mujoco>
+  <asset><model name="t" file="tool/tool.xml"/></asset>
+  <worldbody><body name="b"><attach model="t" body="tool" prefix="x_"/></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/miss/tool/tool.xml", """<mujoco model="t">
+  <asset><mesh file="tool_gone.obj"/></asset>
+  <worldbody><body name="tool"><geom type="mesh" mesh="tool_gone"/></body></worldbody>
+</mujoco>
+""")
+    missing = [(r.source.name, r.role) for r in scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+               .unresolved("mj_fork") if Path(r.raw).name == "tool_gone.obj"]
+    assert sorted(missing) == [("tool.xml", "collision"), ("tool.xml", "visual")]
