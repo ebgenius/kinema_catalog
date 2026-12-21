@@ -448,3 +448,12 @@ ROBOT = """<robot name="r">
 def test_frame_problems_reads_the_rendered_description(frames, problems):
     import xml.etree.ElementTree as ET
     assert catalog.frame_problems({"id": "x", **frames}, ET.fromstring(ROBOT)) == problems
+
+
+def test_a_tcp_on_the_mount_is_refused_even_where_the_graph_loops_back():
+    import xml.etree.ElementTree as ET
+    looped = ROBOT.replace("</robot>", '  <joint name="d" type="fixed"><parent link="tcp"/>'
+                                       '<child link="hand"/></joint>\n</robot>')
+    assert catalog.frame_problems({"id": "x", "mount_link": "hand", "tcp_link": "hand"},
+                                  ET.fromstring(looped)) == [
+        "x: tcp_link 'hand' is not below mount_link 'hand'"]

@@ -330,8 +330,12 @@ def frame_problems(entry: dict, robot) -> list[str]:
         parent, child = joint.find("parent"), joint.find("child")
         if parent is not None and child is not None:
             below.setdefault(parent.get("link"), []).append(child.get("link"))
-    # Below: from the mounting link's children, so a TCP that is the mounting
-    # link itself, the face on the flange, is no TCP.
+    # Strictly below: the mounting link itself, the face on the flange, is no
+    # TCP. Said outright, since a malformed graph that loops back to the mount
+    # would otherwise reach it from its own children.
+    if entry["tcp_link"] == entry["mount_link"]:
+        return problems + [f"{entry['id']}: tcp_link {entry['tcp_link']!r} is not below "
+                           f"mount_link {entry['mount_link']!r}"]
     reached, todo = set(), list(below.get(entry["mount_link"], []))
     while todo:
         link = todo.pop()
