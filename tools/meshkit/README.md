@@ -709,6 +709,24 @@ date, so building the same tree twice gives the same bytes.
 
 Built files never go into git: `dist/` is ignored.
 
+### Releases
+
+Pushing a tag `vMAJOR.MINOR.PATCH` runs `.github/workflows/release.yml`. It checks out
+the forks at their pinned commits (MuJoCo Menagerie left out, since no `-glb` zip
+carries MJCF), runs `index --check`, then `build --all --version MAJOR.MINOR.PATCH`. The
+tag's release gets every zip, the whole `catalog.json` and `SHA256SUMS`. A release you
+made for the tag beforehand gets the files; otherwise a **draft** release is made, for
+you to read and publish. A family that is refused fails the run, and nothing is
+attached. Neither Blender nor ROS is needed: the `.glb` visuals are committed in the
+forks, and xacro is rendered by meshkit itself.
+
+```
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+A pull request that changes the workflow, `build.py`, `catalog.py` or `scan.py` builds
+the zips the same way and releases nothing; the run's summary lists them.
+
 ## The vendored importer
 
 `src/meshkit/blender_side/kinema_io/` holds kinema's `src/kinema/io/dae.py` and the
