@@ -136,7 +136,8 @@ rendered description, at its zero pose, bears it out: the link's z axis lies alo
 the last wrist joint's axis and points away from the wrist, and the wrist's own mesh
 stops at the link's xy plane (a central spigot aside).
 
-Each is optional, and absent where the catalog doesn't say yet:
+Each is optional, and absent where the catalog doesn't say yet. Every entry left out has
+an issue of its own, listed by cause on #27:
 
 - an arm with no link that meets the convention (Interbotix, ROBOTIS, the Unitree Z1:
   their end frames point x out), or whose wrist mesh runs past it (FANUC's M-810 and
