@@ -607,13 +607,22 @@ def test_convert_says_what_the_scan_of_its_fork_could_not_read(mjcf, monkeypatch
   <worldbody><body><geom type="mesh" mesh="missing_hull" group="3"/></body></worldbody>
 </mujoco>
 """)
+    # A missing mesh no geom uses ("other"), and a model MuJoCo cannot read.
+    write(mjcf, "src/mj_fork/spare/spare.xml", """<mujoco>
+  <asset><mesh file="missing_spare.stl"/></asset>
+  <worldbody><body><geom size="1"/></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/odd/odd.xml", "<mujoco><worldbody><odd_element/></worldbody></mujoco>")
     with pytest.raises(SystemExit):
         main(["--root", str(mjcf), "convert", "--fork", "mj_fork", "--dry-run"])
     out = capsys.readouterr().out
     # Only those that could hide a visual mesh: a collision reference is no loss.
     unresolved = scan(mjcf, suffixes=MESH_SUFFIXES).unresolved("mj_fork")
-    counted = [r for r in unresolved if r.role != "collision"]
-    assert counted and len(counted) < len(unresolved)
+    counted = [r for r in unresolved if r.role == "visual" or not r.raw]
+    assert any(r.source.name == "odd.xml" for r in counted)                 # unread: counted
+    assert not any(r.source.name in ("hull.xml", "spare.xml") for r in counted)
+    assert {r.source.name for r in unresolved} >= {"hull.xml", "spare.xml", "odd.xml"}
     assert f"note: mj_fork: {len(counted)} reference(s) the scan could not resolve" in out
     assert "meshkit scan --all-formats --fork mj_fork --unresolved" in out
 

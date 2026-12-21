@@ -215,9 +215,12 @@ def cmd_convert(args) -> int:
         sources = [m.path for fork in args.fork for m in inventory.visual(fork)]
         # What the scan could not read -- a model MuJoCo refuses, a xacro that
         # does not render -- names no visual mesh, so it would go unseen here.
-        # A collision reference is left out: convert takes none of those.
+        # Counted: a visual reference, and a file not read at all (no raw
+        # reference), whose visual meshes are unknown. A collision or other
+        # mesh reference is left out: convert takes neither.
         for fork in args.fork:
-            if unresolved := [r for r in inventory.unresolved(fork) if r.role != "collision"]:
+            if unresolved := [r for r in inventory.unresolved(fork)
+                              if r.role == "visual" or not r.raw]:
                 print(f"note: {fork}: {len(unresolved)} reference(s) the scan could not "
                       "resolve, so the meshes they name are not converted: see "
                       f"`meshkit scan --all-formats --fork {fork} --unresolved`")
