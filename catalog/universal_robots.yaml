@@ -5,6 +5,7 @@ entries:
   - id: ur3
     name: Universal Robots UR3
     category: arm
+    flange_link: tool0
     submodule: Universal_Robots_ROS2_Description
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:
@@ -14,6 +15,7 @@ entries:
   - id: ur3e
     name: Universal Robots UR3e
     category: arm
+    flange_link: tool0
     submodule: Universal_Robots_ROS2_Description
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:
@@ -23,6 +25,7 @@ entries:
   - id: ur5
     name: Universal Robots UR5
     category: arm
+    flange_link: tool0
     submodule: Universal_Robots_ROS2_Description
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:
@@ -32,6 +35,7 @@ entries:
   - id: ur5e
     name: Universal Robots UR5e
     category: arm
+    flange_link: tool0
     submodule: Universal_Robots_ROS2_Description
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:
@@ -48,6 +52,7 @@ entries:
   - id: ur10
     name: Universal Robots UR10
     category: arm
+    flange_link: tool0
     submodule: Universal_Robots_ROS2_Description
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:
@@ -57,6 +62,7 @@ entries:
   - id: ur10e
     name: Universal Robots UR10e
     category: arm
+    flange_link: tool0
     submodule: Universal_Robots_ROS2_Description
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:
@@ -66,6 +72,7 @@ entries:
   - id: ur16e
     name: Universal Robots UR16e
     category: arm
+    flange_link: tool0
     submodule: Universal_Robots_ROS2_Description
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:
@@ -75,6 +82,7 @@ entries:
   - id: ur20
     name: Universal Robots UR20
     category: arm
+    flange_link: tool0
     submodule: Universal_Robots_ROS2_Description
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:
@@ -85,6 +93,7 @@ entries:
   - id: ur30
     name: Universal Robots UR30
     category: arm
+    flange_link: tool0
     submodule: Universal_Robots_ROS2_Description
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:
@@ -95,6 +104,7 @@ entries:
   - id: ur7e
     name: Universal Robots UR7e
     category: arm
+    flange_link: tool0
     submodule: Universal_Robots_ROS2_Description
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:
@@ -104,6 +114,7 @@ entries:
   - id: ur12e
     name: Universal Robots UR12e
     category: arm
+    flange_link: tool0
     submodule: Universal_Robots_ROS2_Description
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:
@@ -113,6 +124,7 @@ entries:
   - id: ur8long
     name: Universal Robots UR8LONG
     category: arm
+    flange_link: tool0
     submodule: Universal_Robots_ROS2_Description
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:
@@ -123,6 +135,7 @@ entries:
   - id: ur15
     name: Universal Robots UR15
     category: arm
+    flange_link: tool0
     submodule: Universal_Robots_ROS2_Description
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:
@@ -133,6 +146,7 @@ entries:
   - id: ur18
     name: Universal Robots UR18
     category: arm
+    flange_link: tool0
     submodule: Universal_Robots_ROS2_Description
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:
@@ -143,6 +157,7 @@ entries:
   - id: ur10g_1750
     name: Universal Robots UR10g-1750
     category: arm
+    flange_link: tool0
     submodule: Universal_Robots_ROS2_Description
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:
@@ -153,6 +168,7 @@ entries:
   - id: ur17g_1300
     name: Universal Robots UR17g-1300
     category: arm
+    flange_link: tool0
     submodule: Universal_Robots_ROS2_Description
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:
@@ -163,6 +179,7 @@ entries:
   - id: ur18g_950
     name: Universal Robots UR18g-950
     category: arm
+    flange_link: tool0
     submodule: Universal_Robots_ROS2_Description
     entry: src/Universal_Robots_ROS2_Description/urdf/ur.urdf.xacro
     args:

@@ -9,6 +9,7 @@ entries:
   - id: schunk_egp
     name: SCHUNK EGP
     kind: end_effector
+    mount_link: egp_base_link
     tags: [gripper, parallel]
     submodule: schunk_description
     entry: src/schunk_description/egp_description/urdf/egp.urdf.xacro
@@ -16,6 +17,7 @@ entries:
   - id: schunk_egu_50
     name: SCHUNK EGU 50
     kind: end_effector
+    mount_link: egu_50_base_link
     tags: [gripper, parallel]
     submodule: schunk_description
     entry: src/schunk_description/egu_description/urdf/egu_50.urdf.xacro
@@ -23,6 +25,7 @@ entries:
   - id: schunk_pzn_plus
     name: SCHUNK PZN-plus
     kind: end_effector
+    mount_link: pzn_plus_base_link
     tags: [gripper]
     submodule: schunk_description
     entry: src/schunk_description/pzn_plus_description/urdf/pzn_plus.urdf.xacro
@@ -30,6 +33,7 @@ entries:
   - id: schunk_pzv_64
     name: SCHUNK PZV 64
     kind: end_effector
+    mount_link: pzv_base_link
     tags: [gripper]
     submodule: schunk_description
     entry: src/schunk_description/pzv_64_description/urdf/pzv_64.urdf.xacro
@@ -37,6 +41,7 @@ entries:
   - id: schunk_svh
     name: SCHUNK SVH five-finger hand
     kind: hand
+    mount_link: base_link
     tags: [dexterous]
     submodule: schunk_svh_ros_driver
     entry: src/schunk_svh_ros_driver/schunk_svh_description/urdf/svh-standalone.urdf.xacro

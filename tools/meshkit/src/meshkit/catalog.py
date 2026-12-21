@@ -46,15 +46,21 @@ ROBOT_KINDS = ("robot",)
 TAGS = ("wheeled", "tracked", "biped", "drone", "gripper", "parallel", "vacuum",
         "dexterous")
 FORMATS = {".xacro": "xacro", ".urdf": "urdf", ".xml": "mjcf"}
+#: Mount frames (#27), each the name of a link in the entry's description: a
+#: robot's flange, the face a tool mounts on, with its z axis out of the flange
+#: (tool0's convention, REP-199); a tool's own mounting link, and its TCP.
+FRAMES = ("flange_link", "mount_link", "tcp_link")
+#: The kinds a tool is: what mounts on a flange, and so has a mount_link and tcp_link.
+TOOL_KINDS = ("end_effector", "hand")
 
 _ID = re.compile(r"^[a-z][a-z0-9_]*$")
 _FAMILY_KEYS = {"family", "maker", "entries"}
 _REQUIRED = ("id", "name", "submodule", "entry", "licence")
-_OPTIONAL = ("kind", "category", "tags", "args", "mesh_base", "licence_note")
+_OPTIONAL = ("kind", "category", "tags", "args", "mesh_base", "licence_note", *FRAMES)
 # The order every entry is written in, so that a diff of catalog.json reads
 # the same way as a diff of its source.
 _FIELDS = ("id", "name", "kind", "category", "family", "maker", "tags", "licence",
-           "licence_note", "submodule", "entry", "format", "args", "mesh_base")
+           "licence_note", "submodule", "entry", "format", "args", "mesh_base", *FRAMES)
 
 
 class CatalogError(ValueError):
@@ -95,7 +101,7 @@ def _entry(raw, *, where: str, family: str, maker: str) -> dict:
     missing = [key for key in _REQUIRED if key not in raw]
     if missing:
         raise CatalogError(f"{label}: missing {', '.join(missing)}")
-    for key in (*_REQUIRED, "kind", "category", "mesh_base", "licence_note"):
+    for key in (*_REQUIRED, "kind", "category", "mesh_base", "licence_note", *FRAMES):
         if key in raw and not (isinstance(raw[key], str) and raw[key].strip()):
             raise CatalogError(f"{label}: {key} must be a non-empty string")
         if key in raw and ("\t" in raw[key] or "\n" in raw[key]):
@@ -138,6 +144,17 @@ def _entry(raw, *, where: str, family: str, maker: str) -> dict:
         for key in ("args", "mesh_base"):
             if raw.get(key):
                 raise CatalogError(f"{label}: an MJCF entry takes no {key}")
+    if "flange_link" in raw and kind not in ROBOT_KINDS:
+        raise CatalogError(f"{label}: only a robot has a flange_link; this is kind {kind}")
+    for key in ("mount_link", "tcp_link"):
+        if key in raw and kind not in TOOL_KINDS:
+            raise CatalogError(f"{label}: only an end_effector or a hand has a {key}; "
+                               f"this is kind {kind}")
+    if "tcp_link" in raw and "mount_link" not in raw:
+        raise CatalogError(f"{label}: a tcp_link needs the mount_link it is reached from")
+    if format_ == "mjcf" and any(key in raw for key in FRAMES):
+        # Frames name URDF links; an MJCF model's bodies are another matter.
+        raise CatalogError(f"{label}: an MJCF entry takes no mount frames yet")
     tags = raw.get("tags", [])
     if not isinstance(tags, list) or not all(isinstance(t, str) and t for t in tags):
         raise CatalogError(f"{label}: tags must be a list of strings")
@@ -153,8 +170,9 @@ def _entry(raw, *, where: str, family: str, maker: str) -> dict:
         "family": family, "maker": maker, "tags": tags, "licence": raw["licence"],
         "licence_note": raw.get("licence_note"), "submodule": raw["submodule"],
         "entry": entry, "format": format_, "args": args, "mesh_base": raw.get("mesh_base"),
+        **{key: raw.get(key) for key in FRAMES},
     }
-    for key in ("category", "licence_note"):
+    for key in ("category", "licence_note", *FRAMES):
         if built[key] is None:
             del built[key]
     return {key: built[key] for key in _FIELDS if key in built}
@@ -295,4 +313,30 @@ def check(root: Path) -> list[str]:
                 problems.append(f"{label}: {key} {value} is not in src/{entry['submodule']}")
             elif (not inside or _cloned(root, entry["submodule"])) and not (root / value).exists():
                 problems.append(f"{label}: {key} {value} does not exist")
+    return problems
+
+
+def frame_problems(entry: dict, robot) -> list[str]:
+    """What is wrong with an entry's mount frames, against its rendered URDF
+    (an ElementTree ``<robot>``): each must name one of its links, and a TCP
+    must hang below the mounting link, which is where a tool is held from."""
+    links = {link.get("name") for link in robot.findall("link")}
+    problems = [f"{entry['id']}: {key} {entry[key]!r} is no link of its description"
+                for key in FRAMES if key in entry and entry[key] not in links]
+    if problems or "tcp_link" not in entry:
+        return problems
+    below: dict[str, list[str]] = {}
+    for joint in robot.findall("joint"):
+        parent, child = joint.find("parent"), joint.find("child")
+        if parent is not None and child is not None:
+            below.setdefault(parent.get("link"), []).append(child.get("link"))
+    reached, todo = set(), [entry["mount_link"]]
+    while todo:
+        link = todo.pop()
+        if link not in reached:
+            reached.add(link)
+            todo += below.get(link, [])
+    if entry["tcp_link"] not in reached:
+        problems.append(f"{entry['id']}: tcp_link {entry['tcp_link']!r} is not below "
+                        f"mount_link {entry['mount_link']!r}")
     return problems

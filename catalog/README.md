@@ -33,6 +33,9 @@ entries:
 | `mesh_base` | no | For a URDF that names meshes by relative path: the directory they resolve against, relative to the repository root. Not on an MJCF entry: MuJoCo finds its files itself, under `<compiler meshdir>` or the like when the model gives one, else beside the file that names them. |
 | `kind` | no | How the entry is used; `robot` by default. See below. |
 | `tags` | no | What `kind` and `category` leave out, from the list below. |
+| `flange_link` | no | A robot's: the link a tool mounts on. See "Mount frames" below. |
+| `mount_link` | no | An `end_effector`'s or a `hand`'s: the link that sits on a robot's flange. |
+| `tcp_link` | no | An `end_effector`'s or a `hand`'s: its tool centre point, below `mount_link`. |
 
 In `catalog.json` every entry is complete: `family`, `maker` and `format` are filled
 in, and optional fields have their defaults (`kind: robot`, `tags: []`, `args: {}`,
@@ -114,8 +117,23 @@ first end effectors and hands).
 | `wheeled` | the `wheeled` tag |
 | `drone` | the `drone` tag |
 
-Mount frames (`flange_link` for an arm, `mount_link` and `tcp_link` for an end
-effector or hand) are #27's, and not in the index yet.
+### Mount frames
+
+What lets Kinema put a gripper on an arm in one click (#27, kinema#114): each names a
+link of the entry's own description, as rendered with its `args`.
+
+| Field | On | The link |
+| --- | --- | --- |
+| `flange_link` | a `robot` | The face a tool mounts on: its origin on that face, its z axis out of the flange. That is `tool0`'s convention (REP-199), so `tool0` where the description has one. FANUC's own descriptions have none: their `fanuc_flange` is the same frame, while their `flange` points x out. |
+| `mount_link` | an `end_effector` or `hand` | Its own root, the face that sits on the flange: `flange_link` and `mount_link` are made one frame. Robotiq's description roots the gripper in a `world` link; its `mount_link` is the gripper's base below that. |
+| `tcp_link` | an `end_effector` or `hand` | Its tool centre point, a link below `mount_link`. Only where the description has one. |
+
+Each is optional, and absent where the catalog doesn't say yet: an arm whose flange
+link goes by another name (Doosan's `link_6`, xArm's `link_eef`, the iiwa's
+`lbr_link_ee`), a dual arm, and a gripper or hand without a TCP link. `build` checks
+each one named against the rendered description, and refuses the family if one names no
+link, or a TCP is not below its mounting link. An MJCF entry takes none yet: they name
+URDF links.
 
 ## Rebuilding and checking
 

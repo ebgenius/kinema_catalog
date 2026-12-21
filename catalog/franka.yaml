@@ -23,6 +23,8 @@ entries:
   - id: franka_hand
     name: Franka Hand
     kind: end_effector
+    mount_link: fr3_hand
+    tcp_link: fr3_hand_tcp
     tags: [gripper, parallel]
     submodule: franka_description
     entry: src/franka_description/end_effectors/franka_hand/franka_hand.urdf.xacro
@@ -30,6 +32,8 @@ entries:
   - id: franka_hand_black
     name: Franka Hand, black
     kind: end_effector
+    mount_link: fr3_hand
+    tcp_link: fr3_hand_tcp
     tags: [gripper, parallel]
     submodule: franka_description
     entry: src/franka_description/end_effectors/franka_hand/franka_hand.urdf.xacro
@@ -39,6 +43,8 @@ entries:
   - id: franka_cobot_pump
     name: Franka Cobot Pump
     kind: end_effector
+    mount_link: fp3_cobot_pump
+    tcp_link: fp3_cobot_pump_tcp
     tags: [gripper, vacuum]
     submodule: franka_description
     entry: src/franka_description/end_effectors/cobot_pump/cobot_pump.urdf.xacro
