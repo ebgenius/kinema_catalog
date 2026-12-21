@@ -724,9 +724,10 @@ forks, and xacro is rendered by meshkit itself.
 git tag v0.1.0 && git push origin v0.1.0
 ```
 
-A pull request that changes what the zips are built from (the workflow, meshkit's build,
-the catalog's entries, a fork's pin) builds
-the zips the same way and releases nothing; the run's summary lists them.
+A pull request that changes the build's inputs builds the zips the same way and releases
+nothing; the run's summary lists them. Those are the workflow, meshkit's source and
+lock file, `docker/rviz_description.py`, `catalog.json` and `catalog/`, `descriptions/`,
+`.gitmodules`, and a fork's pin under `src/`.
 
 ## The vendored importer
 

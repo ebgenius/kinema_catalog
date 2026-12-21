@@ -18,14 +18,13 @@ on:
   pull_request:
     paths:
       - .github/workflows/release.yml
-      - tools/meshkit/src/meshkit/build.py
-      - tools/meshkit/src/meshkit/catalog.py
-      - tools/meshkit/src/meshkit/scan.py
+      - tools/meshkit/src/**              # build, and what it reads with: cli, scan, catalog
       - tools/meshkit/pyproject.toml
       - tools/meshkit/uv.lock
       - docker/rviz_description.py        # build turns glTF meshes back with it
       - catalog.json
-      - catalog/**                        # entries, and the descriptions kept here
+      - catalog/**                        # the entries
+      - descriptions/**                   # the descriptions kept beside the forks
       - .gitmodules
       - src/*                             # a fork's pin: its gitlink changes
 
