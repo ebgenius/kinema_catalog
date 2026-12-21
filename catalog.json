@@ -329,7 +329,8 @@
       "entry": "src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/edo_description/robots/edo_robot.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_6"
     },
     {
       "id": "nj165_30",
@@ -345,7 +346,8 @@
       "entry": "src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/nj-165-30_description/robots/nj-165-30_robot.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "ee_link"
     },
     {
       "id": "nj130_26",
@@ -425,7 +427,8 @@
       "entry": "src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/nj60_description/robots/nj60_robot.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "ee_link"
     },
     {
       "id": "racer3_robolab",
@@ -457,7 +460,8 @@
       "entry": "src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/racer3_0_63_description/robots/racer3_0_63_robot.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "ee_link"
     },
     {
       "id": "racer5_080",
@@ -473,7 +477,8 @@
       "entry": "src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/racer5-0-80_description/robots/racer5-0-80_robot.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "ee_link"
     },
     {
       "id": "racer5_cobot_rail",
@@ -505,7 +510,8 @@
       "entry": "src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/racer5-cobot_description/robots/racer5-cobot_robot.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "ee_link"
     },
     {
       "id": "racer7_14",
@@ -521,7 +527,8 @@
       "entry": "src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/racer7-14_description/robots/racer7-14_robot.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_6"
     },
     {
       "id": "myco_10_100",
@@ -536,7 +543,8 @@
       "entry": "src/MyCo-ROS2/myco_description/urdf/MyCo-10-1.00.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "myco_end_link"
     },
     {
       "id": "myco_15_130",
@@ -551,7 +559,8 @@
       "entry": "src/MyCo-ROS2/myco_description/urdf/MyCo-15-1.30.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "myco_end_link"
     },
     {
       "id": "myco_3_059",
@@ -566,7 +575,8 @@
       "entry": "src/MyCo-ROS2/myco_description/urdf/MyCo-3-0.59.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "myco_end_link"
     },
     {
       "id": "myco_3_5_095",
@@ -581,7 +591,8 @@
       "entry": "src/MyCo-ROS2/myco_description/urdf/MyCo-3.5-0.95.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "myco_end_link"
     },
     {
       "id": "myco_5_080",
@@ -596,7 +607,8 @@
       "entry": "src/MyCo-ROS2/myco_description/urdf/MyCo-5-0.80.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "myco_end_link"
     },
     {
       "id": "myco_8_130",
@@ -611,7 +623,8 @@
       "entry": "src/MyCo-ROS2/myco_description/urdf/MyCo-8-1.30.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "myco_end_link"
     },
     {
       "id": "a0509",
@@ -626,7 +639,8 @@
       "entry": "src/doosan-robot2/dsr_description2/xacro/a0509.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_6"
     },
     {
       "id": "a0912",
@@ -641,7 +655,8 @@
       "entry": "src/doosan-robot2/dsr_description2/xacro/a0912.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_6"
     },
     {
       "id": "e0509",
@@ -656,7 +671,8 @@
       "entry": "src/doosan-robot2/dsr_description2/xacro/e0509.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_6"
     },
     {
       "id": "h2017",
@@ -671,7 +687,8 @@
       "entry": "src/doosan-robot2/dsr_description2/xacro/h2017.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_6"
     },
     {
       "id": "h2515",
@@ -686,7 +703,8 @@
       "entry": "src/doosan-robot2/dsr_description2/xacro/h2515.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_6"
     },
     {
       "id": "m0609",
@@ -701,7 +719,8 @@
       "entry": "src/doosan-robot2/dsr_description2/xacro/m0609.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_6"
     },
     {
       "id": "m0617",
@@ -716,7 +735,8 @@
       "entry": "src/doosan-robot2/dsr_description2/xacro/m0617.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_6"
     },
     {
       "id": "m1013",
@@ -731,7 +751,8 @@
       "entry": "src/doosan-robot2/dsr_description2/xacro/m1013.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_6"
     },
     {
       "id": "m1509",
@@ -746,7 +767,8 @@
       "entry": "src/doosan-robot2/dsr_description2/xacro/m1509.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_6"
     },
     {
       "id": "p3020",
@@ -761,7 +783,8 @@
       "entry": "src/doosan-robot2/dsr_description2/xacro/p3020.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_6"
     },
     {
       "id": "a0509_dual",
@@ -829,7 +852,8 @@
       "entry": "src/doosan-robot2/dsr_description2/xacro/m1013_mobile.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_6"
     },
     {
       "id": "m1013_dual_mobile",
@@ -863,7 +887,8 @@
       "entry": "src/doosan-robot2/dsr_description2/xacro/r100_a0509.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "arm_link_6"
     },
     {
       "id": "r100_m1013",
@@ -880,7 +905,8 @@
       "entry": "src/doosan-robot2/dsr_description2/xacro/r100_m1013.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "arm_link_6"
     },
     {
       "id": "r100_m1509",
@@ -897,7 +923,8 @@
       "entry": "src/doosan-robot2/dsr_description2/xacro/r100_m1509.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "arm_link_6"
     },
     {
       "id": "cr_50f_16b",
@@ -1520,8 +1547,7 @@
       "entry": "src/fanuc_description/fanuc_m810_description/robot/m810_190_20b.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null,
-      "flange_link": "fanuc_flange"
+      "mesh_base": null
     },
     {
       "id": "m810_270_27b",
@@ -1536,8 +1562,7 @@
       "entry": "src/fanuc_description/fanuc_m810_description/robot/m810_270_27b.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null,
-      "flange_link": "fanuc_flange"
+      "mesh_base": null
     },
     {
       "id": "p350ia_45_lh",
@@ -1616,8 +1641,7 @@
       "entry": "src/fanuc_description/fanuc_r1000ia_description/robot/r1000ia_80f.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null,
-      "flange_link": "fanuc_flange"
+      "mesh_base": null
     },
     {
       "id": "r2000_120r_39e",
@@ -2217,7 +2241,8 @@
         "arm": "gen3",
         "dof": "7"
       },
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "end_effector_link"
     },
     {
       "id": "gen3_lite",
@@ -2247,7 +2272,8 @@
       "entry": "src/lbr_iiwa7_r800_description/urdf/lbr_iiwa7_r800.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "lbr_link_ee"
     },
     {
       "id": "iiwa14",
@@ -2262,7 +2288,8 @@
       "entry": "src/lbr_iiwa14_r820_description/urdf/lbr_iiwa14_r820.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "lbr_link_ee"
     },
     {
       "id": "med7",
@@ -2277,7 +2304,8 @@
       "entry": "src/lbr_med7_r800_description/urdf/lbr_med7_r800.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "lbr_link_ee"
     },
     {
       "id": "med14",
@@ -2292,7 +2320,8 @@
       "entry": "src/lbr_med14_r820_description/urdf/lbr_med14_r820.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "lbr_link_ee"
     },
     {
       "id": "kr10_r1100_2",
@@ -3391,7 +3420,8 @@
         "dof": "5",
         "robot_type": "xarm"
       },
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_eef"
     },
     {
       "id": "xarm6",
@@ -3409,7 +3439,8 @@
         "dof": "6",
         "robot_type": "xarm"
       },
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_eef"
     },
     {
       "id": "xarm7",
@@ -3427,7 +3458,8 @@
         "dof": "7",
         "robot_type": "xarm"
       },
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_eef"
     },
     {
       "id": "lite6",
@@ -3445,7 +3477,8 @@
         "dof": "6",
         "robot_type": "lite"
       },
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_eef"
     },
     {
       "id": "uf850",
@@ -3463,7 +3496,8 @@
         "dof": "6",
         "robot_type": "uf850"
       },
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "link_eef"
     },
     {
       "id": "go1",
@@ -4273,8 +4307,7 @@
       "entry": "src/motoman_ros2_support_packages/motoman_gp165r_support/urdf/gp165r.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null,
-      "flange_link": "tool0"
+      "mesh_base": null
     },
     {
       "id": "gp180",

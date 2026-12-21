@@ -5,6 +5,7 @@ entries:
   - id: xarm5
     name: UFACTORY xArm 5
     category: arm
+    flange_link: link_eef
     submodule: xarm_ros2
     entry: src/xarm_ros2/xarm_description/urdf/xarm_device.urdf.xacro
     args:
@@ -14,6 +15,7 @@ entries:
   - id: xarm6
     name: UFACTORY xArm 6
     category: arm
+    flange_link: link_eef
     submodule: xarm_ros2
     entry: src/xarm_ros2/xarm_description/urdf/xarm_device.urdf.xacro
     args:
@@ -23,6 +25,7 @@ entries:
   - id: xarm7
     name: UFACTORY xArm 7
     category: arm
+    flange_link: link_eef
     submodule: xarm_ros2
     entry: src/xarm_ros2/xarm_description/urdf/xarm_device.urdf.xacro
     args:
@@ -32,6 +35,7 @@ entries:
   - id: lite6
     name: UFACTORY Lite 6
     category: arm
+    flange_link: link_eef
     submodule: xarm_ros2
     entry: src/xarm_ros2/xarm_description/urdf/xarm_device.urdf.xacro
     args:
@@ -41,6 +45,7 @@ entries:
   - id: uf850
     name: UFACTORY UF850
     category: arm
+    flange_link: link_eef
     submodule: xarm_ros2
     entry: src/xarm_ros2/xarm_description/urdf/xarm_device.urdf.xacro
     args:

@@ -128,12 +128,26 @@ link of the entry's own description, as rendered with its `args`.
 | `mount_link` | an `end_effector` or `hand` | Its own root, the face that sits on the flange: `flange_link` and `mount_link` are made one frame. Robotiq's description roots the gripper in a `world` link; its `mount_link` is the gripper's base below that. |
 | `tcp_link` | an `end_effector` or `hand` | Its tool centre point, a link below `mount_link`. Only where the description has one. |
 
-Each is optional, and absent where the catalog doesn't say yet: an arm whose flange
-link goes by another name (Doosan's `link_6`, xArm's `link_eef`, the iiwa's
-`lbr_link_ee`), a dual arm, and a gripper or hand without a TCP link. `build` checks
-each one named against the rendered description, and refuses the family if one names no
-link, or a TCP is not below its mounting link. An MJCF entry takes none yet: they name
-URDF links.
+Where the description has no `tool0`, `flange_link` is whichever link meets the
+convention: Doosan's `link_6`, xArm's `link_eef`, the iiwa's `lbr_link_ee`, Kinova's
+`end_effector_link`, Comau's `ee_link` or `link_6`. A value goes in only once the
+rendered description, at its zero pose, bears it out: the link's z axis lies along
+the last wrist joint's axis and points away from the wrist, and the wrist's own mesh
+stops at the link's xy plane (a central spigot aside).
+
+Each is optional, and absent where the catalog doesn't say yet:
+
+- an arm with no link that meets the convention (Interbotix, ROBOTIS, the Unitree Z1:
+  their end frames point x out), or whose wrist mesh runs past it (FANUC's M-810 and
+  R-1000iA/80F, Comau's Aura and NJ 130), or whose `tool0` is turned wrong (the GP165R);
+- an arm that comes with its tool on: the Franka arms with their hand, the Gen3 Lite,
+  the SO-ARMs, the RACER-3 RoboLab, the RACER-5 COBOT on its rail, Spot's arm;
+- a dual arm, which has two flanges;
+- a gripper or hand without a TCP link.
+
+`build` checks each one named against the rendered description, and refuses the family
+if one names no link, or a TCP is not below its mounting link. An MJCF entry takes none
+yet: they name URDF links.
 
 ## Rebuilding and checking
 
