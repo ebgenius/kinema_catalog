@@ -330,7 +330,9 @@ def frame_problems(entry: dict, robot) -> list[str]:
         parent, child = joint.find("parent"), joint.find("child")
         if parent is not None and child is not None:
             below.setdefault(parent.get("link"), []).append(child.get("link"))
-    reached, todo = set(), [entry["mount_link"]]
+    # Below: from the mounting link's children, so a TCP that is the mounting
+    # link itself, the face on the flange, is no TCP.
+    reached, todo = set(), list(below.get(entry["mount_link"], []))
     while todo:
         link = todo.pop()
         if link not in reached:

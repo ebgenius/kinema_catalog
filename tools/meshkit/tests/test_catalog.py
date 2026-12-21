@@ -440,6 +440,8 @@ ROBOT = """<robot name="r">
     ({"flange_link": "tool0"}, ["x: flange_link 'tool0' is no link of its description"]),
     ({"mount_link": "hand", "tcp_link": "other"},
      ["x: tcp_link 'other' is not below mount_link 'hand'"]),
+    ({"mount_link": "hand", "tcp_link": "hand"},                     # the mount itself
+     ["x: tcp_link 'hand' is not below mount_link 'hand'"]),
     ({"mount_link": "nope", "tcp_link": "tcp"},
      ["x: mount_link 'nope' is no link of its description"]),
 ])
