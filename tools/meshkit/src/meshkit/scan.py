@@ -22,6 +22,22 @@ file in sight, so it is reported as unresolved instead of being allowed to
 claim anything. An unresolved visual reference means a mesh is not converted;
 it never means the wrong one is.
 
+* MJCF: a ``<mujoco>`` model, read by MuJoCo itself (``MjSpec``, parsed but not
+  compiled, so a missing mesh is reported here rather than refused). MJCF has
+  no ``<visual>``: a geom's role is its ``group``, after its default class is
+  applied -- groups 3 to 5 hold collision geometry, by MuJoCo Menagerie's
+  convention, and anything else is drawn, which is the rule Kinema's MJCF
+  reader follows; a geom that collides (``contype`` or ``conaffinity``) is
+  collision geometry too. A mesh's file is its ``<compiler meshdir>`` (or
+  ``assetdir``) under the model's folder, as MuJoCo resolves it. A file another
+  model includes is read through that model, not on its own: alone it lacks
+  the compiler and default classes it is written against. A model another
+  attaches is complete, and is read on its own too: the attaching one may take
+  only a part of it, or none. MJCF is
+  read in the forks the catalog takes MJCF entries from: in a fork it reads as
+  URDF (unitree_ros, doosan-robot2), an MJCF file is simulation material whose
+  geoms, often all in group 0, must not decide which meshes are visual.
+
 Static reading has a ceiling: xArm builds every mesh path from macro
 parameters (``${mesh_path}/${mesh_filename}.${mesh_suffix}``) whose values only
 exist at the call site. So the second pass *renders* the robots in
@@ -41,13 +57,17 @@ from pathlib import Path
 
 import yaml
 
-from meshkit.catalog import load as load_catalog
+from meshkit.catalog import CatalogError, load as load_catalog
 
 MESH_SUFFIX = ".dae"
 # What `convert` takes: COLLADA, and since step 6 the formats with no shading of
 # their own (STL) or only what an exporter happened to write (OBJ).
 MESH_SUFFIXES = (".dae", ".stl", ".obj")
 XML_SUFFIXES = (".urdf", ".xacro")
+MJCF_SUFFIX = ".xml"
+# MuJoCo Menagerie's convention for collision geometry, and the groups Kinema's
+# MJCF reader puts in a link's collisions; every other geom it draws.
+COLLISION_GROUPS = (3, 4, 5)
 YAML_SUFFIXES = (".yaml", ".yml")
 SKIP_DIRS = {".git", "build", "install", "log", "__pycache__", "node_modules"}
 
@@ -68,6 +88,8 @@ _UP_AXIS = re.compile(rb"<up_axis>\s*([A-Z_]+)\s*</up_axis>")
 _WIN_DRIVE = re.compile(r"^/?([A-Za-z]:[\\/].*)$")
 _BARE_DRIVE = re.compile(r"^/?([A-Za-z]):(?![\\/])")
 _UNDEFINED_ARG = re.compile(r"Undefined substitution argument (\w+)")
+# What may come before an XML file's first element, and where each one ends.
+_PROLOGUE = (("<?", "?>"), ("<!--", "-->"), ("<!DOCTYPE", ">"))
 
 
 def strip_file_uri(text: str) -> str:
@@ -226,6 +248,181 @@ def _up_axis(path: Path) -> str | None:
     return match.group(1).decode() if match else None
 
 
+def _is_mjcf(path: Path) -> bool:
+    """True when the file's first element is ``<mujoco>``. The whole file is
+    read: a licence comment can put that element anywhere."""
+    try:
+        text = _read_text(path)
+    except OSError:
+        return False
+    return _first_element_is(text.lstrip("\ufeff"), "mujoco")
+
+
+def _first_element_is(text: str, tag: str) -> bool:
+    """True when the first element is ``tag``: past the declaration, comments
+    and a doctype, each skipped to its own end, so the walk is linear (a
+    pattern whose ``.*?`` could run past one comment's end into the next
+    backtracked exponentially over a header of many)."""
+    position = 0
+    while True:
+        while position < len(text) and text[position].isspace():
+            position += 1
+        for opening, closing in _PROLOGUE:
+            if text.startswith(opening, position):
+                end = text.find(closing, position + len(opening))
+                if end < 0:
+                    return False
+                position = end + len(closing)
+                break
+        else:
+            opened = "<" + tag
+            after = position + len(opened)
+            return text.startswith(opened, position) and (
+                after == len(text) or text[after].isspace() or text[after] in "/>")
+
+
+def mjcf_geom_roles(group: int, contype: int, conaffinity: int) -> set[str]:
+    """A geom's roles, from its group and whether it collides (module docstring)."""
+    in_collision_group = group in COLLISION_GROUPS
+    roles = set() if in_collision_group else {"visual"}
+    if in_collision_group or contype or conaffinity:
+        roles.add("collision")
+    return roles
+
+
+def _mjcf_mesh_file(spec, mesh, folder: Path | None = None) -> Path:
+    """Where MuJoCo reads a ``<mesh file>``: its compiler's meshdir (assetdir
+    sets it) under its model's folder -- ``folder`` for an attached model's
+    mesh, which carries its own compiler -- unless the name is absolute, as
+    MuJoCo makes the meshes of an included file. ``strippath`` keeps only the
+    name: the main model's, for an attached model's mesh too, as MuJoCo 4.2
+    applies it (a compiler of its own carries none)."""
+    name = mesh.file.replace("\\", "/")
+    if spec.strippath:
+        name = name.rsplit("/", 1)[-1]
+    if name.startswith("/") or _WIN_DRIVE.match(name):
+        return Path(name).resolve()
+    return ((folder or Path(spec.modelfiledir)) / mesh.compiler.meshdir / name).resolve()
+
+
+# An ``&`` that starts none of the references MuJoCo's parser decodes -- a
+# numeric one, or one of XML's five named ones: XML refuses it, or an entity
+# it does not define (``&D;``), and MuJoCo takes it as itself.
+_BARE_AMP = re.compile(r"&(?!#[0-9]+;|#x[0-9A-Fa-f]+;|(?:amp|lt|gt|quot|apos);)")
+
+
+def _mjcf_elements(path: Path) -> list | None:
+    """Every element of an MJCF file, parsed as XML: its attributes decoded
+    (``&amp;``), its comments gone.
+
+    MuJoCo's parser is more lenient than XML: it takes an unescaped ``&``, and
+    does not look up a declared encoding. A file refused for either is read
+    again as MuJoCo would, as UTF-8 text with each bare ``&`` taken as itself,
+    so what it includes and attaches is still found. None for a file that
+    still does not parse: ``scan_mjcf_models`` hands it to MuJoCo, which reads
+    it or says why not."""
+    import xml.etree.ElementTree as ET
+
+    try:
+        return list(ET.parse(path).getroot().iter())
+    except OSError:
+        return None
+    except (ET.ParseError, LookupError, ValueError):
+        pass                    # LookupError: an encoding Python does not know
+    try:
+        return list(ET.fromstring(_BARE_AMP.sub("&amp;", _read_text(path))).iter())
+    except (ET.ParseError, ValueError, OSError):
+        return None
+
+
+def _mjcf_references(path: Path, main: Path, seen: set[Path]) -> list[tuple[str, Path]]:
+    """Each (``include`` or ``model``, file) ``path`` names, through its
+    includes, found where MuJoCo 4.2 looks: an include beside the main model,
+    else beside the file naming it; an attached model only beside the file
+    naming it. One found nowhere is left out: MuJoCo then refuses the model
+    that names it, and that read reports it."""
+    found: list[tuple[str, Path]] = []
+    for element in _mjcf_elements(path) or []:
+        name = element.get("file")
+        if element.tag not in ("include", "model") or not name:
+            continue
+        places = ((main.parent / name, path.parent / name) if element.tag == "include"
+                  else (path.parent / name,))
+        target = next((c.resolve() for c in places if c.is_file()), None)
+        if target is None or target in seen:
+            continue
+        seen.add(target)
+        found.append((element.tag, target))
+        if element.tag == "include":
+            found.extend(_mjcf_references(target, main, seen))
+    return found
+
+
+def _mesh_name(mesh) -> str:
+    return mesh.name or Path(mesh.file.replace("\\", "/")).stem
+
+
+def _attachments(path: Path) -> list[tuple[str, Path]]:
+    """(prefix, model file) of each ``<attach>`` in ``path`` and its includes.
+    One model attached twice is here twice, once per prefix."""
+    files = [path.resolve()] + [target for tag, target in
+                                _mjcf_references(path, path, {path.resolve()}) if tag == "include"]
+    models: dict[str, Path] = {}
+    attaches: list[tuple[str, str]] = []
+    for file in files:
+        for element in _mjcf_elements(file) or []:
+            if element.tag == "model" and element.get("name") and element.get("file"):
+                child = file.parent / element.get("file")    # beside the file naming it
+                if child.is_file():
+                    models[element.get("name")] = child.resolve()
+            elif element.tag == "attach" and element.get("model"):
+                attaches.append((element.get("prefix", ""), element.get("model")))
+    return [(prefix, models[name]) for prefix, name in attaches if name in models]
+
+
+def _attached_meshes(path: Path, chain: frozenset[Path] = frozenset()
+                     ) -> list[tuple[str, str, str, Path]]:
+    """(meshdir, file, name, folder) of each mesh of a model ``path`` attaches,
+    its own attachments' too: MuJoCo reads an attached model's meshes from that
+    model's folder, which the spec drops. The name is the one MuJoCo gives it
+    attached, the ``<attach>`` prefix before its own. An attached model MuJoCo
+    cannot read is not here: it refuses the attaching model too (checked with
+    4.2), and that read reports it."""
+    import mujoco
+
+    chain = chain | {path.resolve()}
+    meshes: list[tuple[str, str, str, Path]] = []
+    for prefix, child in _attachments(path):
+        if child in chain:
+            continue            # attached within itself: MuJoCo refuses that
+        try:
+            spec = mujoco.MjSpec.from_file(str(child))
+        except Exception:  # noqa: BLE001 - see above
+            continue
+        meshes.extend((mesh.compiler.meshdir, mesh.file, prefix + _mesh_name(mesh),
+                       Path(spec.modelfiledir).resolve())
+                      for mesh in spec.meshes
+                      if mesh.file and mesh.compiler is spec.compiler)
+        meshes.extend((meshdir, file, prefix + name, folder)      # outer prefix first
+                      for meshdir, file, name, folder in _attached_meshes(child, chain))
+    return meshes
+
+
+def _attached_folder(mesh, attached: list[tuple[str, str, str, Path]]
+                     ) -> tuple[Path | None, str | None]:
+    """The folder an attached mesh is read from, or why it cannot be told:
+    matched by meshdir, file and its attached name, so two models alike in
+    meshdir and file are told apart by their prefixes."""
+    name = _mesh_name(mesh)
+    folders = sorted({folder for meshdir, file, attached_name, folder in attached
+                      if (meshdir, file, attached_name) == (mesh.compiler.meshdir, mesh.file, name)})
+    if len(folders) == 1:
+        return folders[0], None
+    if not folders:
+        return None, "attached, but from no model file found"
+    return None, "attached, and in more than one model: " + ", ".join(map(str, folders))
+
+
 def _is_too_broad(relative: str) -> bool:
     """True when nothing but variables and the extension pins a reference down."""
     segments = [s for s in relative.split("/") if s]
@@ -265,6 +462,18 @@ class Scanner:
         # Without it every reference re-walked every mesh in the catalog.
         self._under: dict[Path, list[tuple[Path, str]]] = {}
         self._by_root: dict[Path, Package] | None = None
+        # MJCF files a static read covered: each model, and the files it
+        # includes, which MuJoCo reads under their own <compiler> either way.
+        # Not one it attaches -- the attaching model may take a part of it, or
+        # declare it and attach none. The rendered pass reads none of these
+        # again, or its every reference would be listed twice.
+        self._mjcf_read: set[Path] = set()
+        # Each exact-file reference recorded, by (file, role) when it found
+        # the file: two reads that find it -- a model and one it attaches,
+        # read on its own too -- list it once. Reads that differ (another
+        # strippath) find other files, and keep both. One that found none is
+        # keyed by its source as well, so two models missing it are both named.
+        self._files_recorded: set[tuple[Path, str, Path | None]] = set()
 
     # -- indexing
 
@@ -490,6 +699,117 @@ class Scanner:
         for document in documents:
             walk(document, (), None)
 
+    def scan_mjcf(self, path: Path, *, via: str = "static", fork: str | None = None) -> bool:
+        """An MJCF model's mesh references, each with its geoms' roles; False
+        when MuJoCo cannot read it, which is recorded as a problem.
+
+        A mesh no geom draws or collides with (one a geom only fits a shape
+        to, or none uses) is still loaded by MuJoCo: it is "other".
+        """
+        import mujoco
+
+        fork = fork or fork_of(self.root, path)
+        if via == "static":
+            self._mjcf_read.add(path.resolve())
+        try:
+            spec = mujoco.MjSpec.from_file(str(path.absolute()))
+        except Exception as exc:  # noqa: BLE001 - MuJoCo raises ValueError, among others
+            reason = next((line.strip().removeprefix("Error: ")
+                           for line in str(exc).splitlines() if line.strip()), type(exc).__name__)
+            self.refs.append(MeshRef(path.resolve(), 1, "", "other", [],
+                                     f"MuJoCo cannot read it: {reason}", via, fork))
+            return False
+        if via == "static":
+            self._mjcf_read.update(target for tag, target in
+                                   _mjcf_references(path, path, {path.resolve()})
+                                   if tag == "include")
+        roles: dict[str, set[str]] = {}
+        for geom in spec.geoms:
+            if geom.type == mujoco.mjtGeom.mjGEOM_MESH and geom.meshname:
+                roles.setdefault(geom.meshname, set()).update(
+                    mjcf_geom_roles(geom.group, geom.contype, geom.conaffinity))
+        attached: list[tuple[str, str, str, Path]] | None = None
+        for mesh in spec.meshes:
+            if not mesh.file:
+                continue        # vertices written in the model itself
+            mesh_roles = sorted(roles.get(_mesh_name(mesh)) or {"other"})
+            folder = None
+            if mesh.compiler is not spec.compiler:      # an attached model's
+                if attached is None:
+                    attached = _attached_meshes(path)
+                folder, problem = _attached_folder(mesh, attached)
+                if problem is not None:
+                    # Never the attaching model's folder instead: a file of
+                    # the same name there would be claimed for it.
+                    if Path(mesh.file).suffix.lower() in self.suffixes:
+                        self.refs.extend(MeshRef(path.resolve(), 0, mesh.file, role, [],
+                                                 problem, via, fork) for role in mesh_roles)
+                    continue
+            target = _mjcf_mesh_file(spec, mesh, folder)
+            for role in mesh_roles:
+                self._record_file(path.resolve(), mesh.file, target, role, via, fork,
+                                  attached=folder is not None)
+        return True
+
+    def _record_file(self, source: Path, raw: str, path: Path, role: str, via: str,
+                     fork: str, *, attached: bool = False) -> None:
+        """A reference to one exact file, as MJCF names its meshes. One an
+        ``attached`` model makes that names no file is left to that model's
+        own read, which reports it."""
+        if path.suffix.lower() not in self.suffixes:
+            return              # not a format this scan covers
+        if path in self.meshes:
+            matches, problem = [path], None
+        elif path.is_relative_to(self.root):
+            matches, problem = [], f"no such {self.kind} file"
+        else:
+            matches, problem = [], "absolute path outside the catalog"
+        if problem is not None and attached:
+            return
+        # A file found is listed once; a reference that names none is listed
+        # for each file it is in, so that every source of a miss is named.
+        key = (path, role, None if problem is None else source)
+        if key in self._files_recorded:
+            return              # found by another read already: its roles are in
+        self._files_recorded.add(key)
+        self.refs.append(MeshRef(source, 0, raw, role, matches, problem, via, fork))
+        for match in matches:
+            self.meshes[match].roles.add(role)
+
+    def scan_mjcf_models(self, paths: list[Path]) -> None:
+        """Each model among ``paths`` (module docstring): a file no other
+        includes, with a ``<worldbody>`` of its own or in a file it includes
+        -- a scene may hold nothing but includes. A model another attaches is
+        read on its own as well: the attaching one may take a part of it, or
+        declare it and attach nothing, and reads it under its own strippath."""
+        # Found as MuJoCo finds them, from each file as the main model.
+        references = {path.resolve(): _mjcf_references(path, path, {path.resolve()})
+                      for path in paths}
+
+        def readable(path: Path) -> bool:
+            # One that does not parse cannot be told a model or not: MuJoCo
+            # reads it, and says what is wrong, rather than it going unseen.
+            read = [path] + [target for tag, target in references[path] if tag == "include"]
+            return any(elements is None or any(e.tag == "worldbody" for e in elements)
+                       for elements in map(_mjcf_elements, read))
+
+        includes = {path: [target for tag, target in found if tag == "include"]
+                    for path, found in references.items()}
+        candidates = [path.resolve() for path in paths if readable(path.resolve())]
+        # Only a file that is read covers what it includes: one never read (no
+        # world anywhere in it) takes nothing from the others.
+        taken = {target for path in candidates for target in includes[path]}
+        pending = [path for path in candidates if path not in taken]
+        while pending:
+            path = pending.pop(0)
+            if path in self._mjcf_read or self.scan_mjcf(path):
+                continue
+            # MuJoCo could not read it, so what it includes went unread: each
+            # file of those that is a model of its own is read as one.
+            pending += [target for target in includes[path]
+                        if target in references and target not in self._mjcf_read
+                        and target not in pending and readable(target)]
+
     # -- rendered manifest robots
 
     def _manifest_rows(self):
@@ -497,8 +817,6 @@ class Scanner:
         # yielding nothing: skipped, its robots' rendered references would
         # vanish without a word and their meshes read as unreferenced.
         for entry in load_catalog(self.root):
-            if entry["format"] == "mjcf":
-                continue        # no URDF to render: MuJoCo reads its meshes itself
             yield {"id": entry["id"], "fork": entry["submodule"], "type": entry["format"],
                    "path": entry["entry"], "args": entry["args"],
                    "mesh_base": entry.get("mesh_base")}
@@ -529,6 +847,16 @@ class Scanner:
         for row in self._manifest_rows():
             source = (self.root / row["path"]).resolve()
             via = f"rendered:{row['id']}"
+            if row["type"] == "mjcf":
+                # Nothing to render: read as MuJoCo reads it, unless a static
+                # read covered the file, as a model or through a scene that
+                # includes it. One a model attaches is read: what both reads
+                # find is listed once (_record_file). No fork guard is
+                # needed: an MJCF entry's fork is, by that entry, one the static
+                # pass reads MJCF in.
+                if source not in self._mjcf_read:
+                    self.scan_mjcf(source, via=via, fork=row["fork"])
+                continue
             try:
                 tree = ET.fromstring(self._render(row))
             except Exception as exc:  # noqa: BLE001 - one robot must not stop the scan
@@ -546,13 +874,32 @@ class Scanner:
 
     def run(self, *, render: bool = True) -> Inventory:
         self.index()
-        for files in self._files_by_fork.values():
+        mjcf: dict[str, list[Path]] = {}
+        for fork, files in self._files_by_fork.items():
             for path in files:
                 name = path.name.lower()
                 if name.endswith(XML_SUFFIXES):
                     self.scan_xml(path)
                 elif name.endswith(YAML_SUFFIXES):
                     self.scan_yaml(path)
+                elif name.endswith(MJCF_SUFFIX) and _is_mjcf(path):
+                    mjcf.setdefault(fork, []).append(path)
+        if mjcf:
+            # Only now is the index needed: without MJCF, the static pass reads none.
+            try:
+                mjcf_forks = {e["submodule"] for e in load_catalog(self.root)
+                              if e["format"] == "mjcf"}
+            except (CatalogError, OSError, ValueError) as exc:     # ValueError: not UTF-8
+                if render:
+                    raise           # the rendered pass needs it, and says so
+                # Static alone needs no index: say which files went unread.
+                for fork, paths in sorted(mjcf.items()):
+                    self.refs.extend(MeshRef(path.resolve(), 1, "", "other", [],
+                                             f"MJCF not read: {exc}", "static", fork)
+                                     for path in paths)
+                mjcf_forks = set()
+            for fork in sorted(mjcf.keys() & mjcf_forks):
+                self.scan_mjcf_models(mjcf[fork])
         if render:
             self.scan_rendered()
         return Inventory(self.root, self.packages, self.meshes, self.refs)

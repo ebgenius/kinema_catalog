@@ -114,8 +114,12 @@ def cmd_doctor(args) -> int:
 # ------------------------------------------------------------------------- scan
 
 def cmd_scan(args) -> int:
+    from meshkit.scan import MESH_SUFFIXES
+
     root = _root(args)
-    inventory = _scan(root)
+    # .dae by default, as scan has always reported; --all-formats takes what
+    # convert does, which is how an MJCF fork's .obj and .stl show.
+    inventory = _scan(root, MESH_SUFFIXES if args.all_formats else None)
     forks = args.fork or inventory.forks()
 
     if args.json:
@@ -146,7 +150,8 @@ def cmd_scan(args) -> int:
                     print(mesh.path.relative_to(root).as_posix())
         return 0
 
-    header = f"{'fork':36} {'.dae':>5} {'visual':>7} {'coll.':>6} {'both':>5} {'unref':>6} {'Y_UP':>5} {'unres.':>7}"
+    kind = "mesh" if args.all_formats else ".dae"
+    header = f"{'fork':36} {kind:>5} {'visual':>7} {'coll.':>6} {'both':>5} {'unref':>6} {'Y_UP':>5} {'unres.':>7}"
     print(header)
     print("-" * len(header))
     totals: Counter = Counter()
@@ -208,6 +213,17 @@ def cmd_convert(args) -> int:
         if unknown:
             raise SystemExit("meshkit: unknown fork(s): " + ", ".join(unknown))
         sources = [m.path for fork in args.fork for m in inventory.visual(fork)]
+        # What the scan could not read -- a model MuJoCo refuses, a xacro that
+        # does not render -- names no visual mesh, so it would go unseen here.
+        # Counted: a visual reference, and a file not read at all (no raw
+        # reference), whose visual meshes are unknown. A collision or other
+        # mesh reference is left out: convert takes neither.
+        for fork in args.fork:
+            if unresolved := [r for r in inventory.unresolved(fork)
+                              if r.role == "visual" or not r.raw]:
+                print(f"note: {fork}: {len(unresolved)} reference(s) the scan could not "
+                      "resolve, so the meshes they name are not converted: see "
+                      f"`meshkit scan --all-formats --fork {fork} --unresolved`")
 
     if not sources:
         print("nothing to convert")
@@ -572,6 +588,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     scan_p = sub.add_parser("scan", help="classify .dae files as visual / collision")
     scan_p.add_argument("--fork", action="append", help="limit to a submodule (repeatable)")
+    scan_p.add_argument("--all-formats", action="store_true",
+                        help="every format convert takes (.dae, .stl, .obj), not .dae alone")
     output = scan_p.add_mutually_exclusive_group()
     output.add_argument("--list", choices=["visual", "collision", "unreferenced"])
     scan_p.add_argument("--unresolved", action="store_true",
