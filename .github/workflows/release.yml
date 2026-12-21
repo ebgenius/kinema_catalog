@@ -1,0 +1,145 @@
+# The release zips (#26): on a version tag, every family's -glb zip, the whole
+# catalog.json and a checksum file, attached to the tag's release.
+#
+# `meshkit build` writes the zips from the forks as they are pinned: the .glb
+# visuals are committed in the forks, so no Blender is needed, and no ROS
+# either (xacro is rendered by meshkit's own xacrodoc). Built files never go
+# into git; here they live in the job and in the release.
+#
+# A pull request that changes what the zips are built from -- the build, this
+# workflow, the catalog's entries, a fork's pin -- builds the zips too, and
+# releases nothing: the zips are only listed in the run's summary. A family
+# the build would refuse is found there, not at the tag.
+name: Release zips
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - tools/meshkit/src/**              # build, and what it reads with: cli, scan, catalog
+      - tools/meshkit/pyproject.toml
+      - tools/meshkit/uv.lock
+      - docker/rviz_description.py        # build turns glTF meshes back with it
+      - catalog.json
+      - catalog/**                        # the entries
+      - descriptions/**                   # the descriptions kept beside the forks
+      - .gitmodules
+      - src/*                             # a fork's pin: its gitlink changes
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-zips-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The forks are public, and .gitmodules names them by SSH: fetch them over
+      # HTTPS instead. MuJoCo Menagerie is left out (2.1 GB checked out): its
+      # entries are MJCF, which no -glb zip carries. Shallow, at each pinned
+      # commit; nested submodules (unitree_ros, xarm_ros2) are SDKs no URDF reads.
+      - name: Check out the forks
+        run: |
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git -c submodule.src/mujoco_menagerie.update=none \
+            submodule update --init --depth 1 --jobs 8
+          du -sh src
+
+      - name: Version from the tag
+        id: version
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            version="${REF#refs/tags/v}"
+            if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "::error::a release tag is vMAJOR.MINOR.PATCH, not ${REF#refs/tags/}"
+              exit 1
+            fi
+          else
+            version=0.0.0
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+
+      # catalog.json is what the zips are built from and what the release
+      # carries: it must match catalog/*.yaml at this commit.
+      - name: Check the index
+        working-directory: tools/meshkit
+        run: uv run --no-dev meshkit --root "$GITHUB_WORKSPACE" index --check
+
+      - name: Build the zips
+        working-directory: tools/meshkit
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          uv run --no-dev meshkit --root "$GITHUB_WORKSPACE" build --all \
+            --version "$VERSION" --out "$RUNNER_TEMP/dist"
+
+      - name: Add catalog.json and the checksums
+        working-directory: ${{ runner.temp }}/dist
+        run: |
+          cp "$GITHUB_WORKSPACE/catalog.json" .
+          sha256sum -- *.zip catalog.json > SHA256SUMS
+          {
+            echo "### Release files"
+            echo
+            echo '| File | Size |'
+            echo '|---|--:|'
+            for f in *.zip catalog.json SHA256SUMS; do
+              echo "| \`$f\` | $(du -h -- "$f" | cut -f1) |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the files for the release
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/dist
+          if-no-files-found: error
+          retention-days: 1
+
+  # Apart from the build, so that only this job, which runs nothing from the
+  # catalog, holds a token that can write.
+  release:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: release-files
+          path: dist
+
+      # A release made by hand for the tag gets the files; otherwise a draft is
+      # made, to be read and published by hand. Files already there are replaced.
+      - name: Attach the files to the tag's release
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber dist/*
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+              --title "$TAG" --generate-notes dist/*
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,assets \
+            --jq '"\(.url) draft=\(.isDraft) files=\(.assets | length)"'
