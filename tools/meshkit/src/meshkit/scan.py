@@ -30,8 +30,10 @@ it never means the wrong one is.
   reader follows; a geom that collides (``contype`` or ``conaffinity``) is
   collision geometry too. A mesh's file is its ``<compiler meshdir>`` (or
   ``assetdir``) under the model's folder, as MuJoCo resolves it. A file another
-  model includes or attaches is read through that model, not on its own: alone
-  it lacks the compiler and default classes it is written against. MJCF is
+  model includes is read through that model, not on its own: alone it lacks
+  the compiler and default classes it is written against. A model another
+  attaches is complete, and is read on its own too: the attaching one may take
+  only a part of it, or none. MJCF is
   read in the forks the catalog takes MJCF entries from: in a fork it reads as
   URDF (unitree_ros, doosan-robot2), an MJCF file is simulation material whose
   geoms, often all in group 0, must not decide which meshes are visual.
@@ -303,9 +305,10 @@ def _mjcf_mesh_file(spec, mesh, folder: Path | None = None) -> Path:
     return ((folder or Path(spec.modelfiledir)) / mesh.compiler.meshdir / name).resolve()
 
 
-# An ``&`` that starts no character or entity reference: XML refuses it,
-# MuJoCo's parser takes it as itself.
-_BARE_AMP = re.compile(r"&(?!#[0-9]+;|#x[0-9A-Fa-f]+;|[A-Za-z_][\w.-]*;)")
+# An ``&`` that starts none of the references MuJoCo's parser decodes -- a
+# numeric one, or one of XML's five named ones: XML refuses it, or an entity
+# it does not define (``&D;``), and MuJoCo takes it as itself.
+_BARE_AMP = re.compile(r"&(?!#[0-9]+;|#x[0-9A-Fa-f]+;|(?:amp|lt|gt|quot|apos);)")
 
 
 def _mjcf_elements(path: Path) -> list | None:
@@ -459,10 +462,17 @@ class Scanner:
         # Without it every reference re-walked every mesh in the catalog.
         self._under: dict[Path, list[tuple[Path, str]]] = {}
         self._by_root: dict[Path, Package] | None = None
-        # MJCF files a static read covered -- each model, and the files it
-        # includes and attaches: the rendered pass does not read one again,
-        # or its every reference would be listed twice.
+        # MJCF files a static read covered: each model, and the files it
+        # includes, which MuJoCo reads under their own <compiler> either way.
+        # Not one it attaches -- the attaching model may take a part of it, or
+        # declare it and attach none. The rendered pass reads none of these
+        # again, or its every reference would be listed twice.
         self._mjcf_read: set[Path] = set()
+        # (file, role, problem) of each exact-file reference recorded: two
+        # reads that find the same one -- a model and one it attaches, read
+        # on its own too -- list it once. Reads that differ (another
+        # strippath) find other files, and keep both.
+        self._files_recorded: set[tuple[Path, str, str | None]] = set()
 
     # -- indexing
 
@@ -709,9 +719,9 @@ class Scanner:
                                      f"MuJoCo cannot read it: {reason}", via, fork))
             return False
         if via == "static":
-            # Read, it covers the files it includes and attaches too.
-            self._mjcf_read.update(target for _, target in
-                                   _mjcf_references(path, path, {path.resolve()}))
+            self._mjcf_read.update(target for tag, target in
+                                   _mjcf_references(path, path, {path.resolve()})
+                                   if tag == "include")
         roles: dict[str, set[str]] = {}
         for geom in spec.geoms:
             if geom.type == mujoco.mjtGeom.mjGEOM_MESH and geom.meshname:
@@ -750,14 +760,19 @@ class Scanner:
             matches, problem = [], f"no such {self.kind} file"
         else:
             matches, problem = [], "absolute path outside the catalog"
+        if (path, role, problem) in self._files_recorded:
+            return              # found by another read already: its roles are in
+        self._files_recorded.add((path, role, problem))
         self.refs.append(MeshRef(source, 0, raw, role, matches, problem, via, fork))
         for match in matches:
             self.meshes[match].roles.add(role)
 
     def scan_mjcf_models(self, paths: list[Path]) -> None:
         """Each model among ``paths`` (module docstring): a file no other
-        includes or attaches, with a ``<worldbody>`` of its own or in a file
-        it includes -- a scene may hold nothing but includes."""
+        includes, with a ``<worldbody>`` of its own or in a file it includes
+        -- a scene may hold nothing but includes. A model another attaches is
+        read on its own as well: the attaching one may take a part of it, or
+        declare it and attach nothing, and reads it under its own strippath."""
         # Found as MuJoCo finds them, from each file as the main model.
         references = {path.resolve(): _mjcf_references(path, path, {path.resolve()})
                       for path in paths}
@@ -769,18 +784,20 @@ class Scanner:
             return any(elements is None or any(e.tag == "worldbody" for e in elements)
                        for elements in map(_mjcf_elements, read))
 
+        includes = {path: [target for tag, target in found if tag == "include"]
+                    for path, found in references.items()}
         candidates = [path.resolve() for path in paths if readable(path.resolve())]
-        # Only a file that is read covers what it includes and attaches: one
-        # never read (no world anywhere in it) takes nothing from the others.
-        taken = {target for path in candidates for _, target in references[path]}
+        # Only a file that is read covers what it includes: one never read (no
+        # world anywhere in it) takes nothing from the others.
+        taken = {target for path in candidates for target in includes[path]}
         pending = [path for path in candidates if path not in taken]
         while pending:
             path = pending.pop(0)
             if path in self._mjcf_read or self.scan_mjcf(path):
                 continue
-            # MuJoCo could not read it, so what it covers went unread: each
+            # MuJoCo could not read it, so what it includes went unread: each
             # file of those that is a model of its own is read as one.
-            pending += [target for _, target in references[path]
+            pending += [target for target in includes[path]
                         if target in references and target not in self._mjcf_read
                         and target not in pending and readable(target)]
 
@@ -823,8 +840,9 @@ class Scanner:
             via = f"rendered:{row['id']}"
             if row["type"] == "mjcf":
                 # Nothing to render: read as MuJoCo reads it, unless a static
-                # read covered the file already, as a model or through a scene
-                # that includes or attaches it. No fork guard is
+                # read covered the file, as a model or through a scene that
+                # includes it. One a model attaches is read: what both reads
+                # find is listed once (_record_file). No fork guard is
                 # needed: an MJCF entry's fork is, by that entry, one the static
                 # pass reads MJCF in.
                 if source not in self._mjcf_read:

@@ -587,9 +587,14 @@ def test_an_attached_mesh_is_stripped_by_the_attaching_models_strippath(mjcf):
   <worldbody><body name="b"><attach model="t" body="tool" prefix="x_"/></body></worldbody>
 </mujoco>
 """)
-    found = roles(scan(mjcf, render=False, suffixes=MESH_SUFFIXES), "mj_fork")
-    assert found["mj_fork/strip/tool/assets/tip.obj"] == {"visual"}       # what MuJoCo loads
-    assert found["mj_fork/strip/tool/assets/sub/tip.obj"] == set()
+    inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+    claimed = {(r.source.name, r.matches[0].relative_to(mjcf / model).as_posix())
+               for r in inventory.refs if r.matches and "strip" in r.source.parts}
+    # Through the attachment, what MuJoCo loads; the tool read on its own,
+    # under its own strippath, claims its own file.
+    assert ("strip.xml", "tool/assets/tip.obj") in claimed
+    assert ("strip.xml", "tool/assets/sub/tip.obj") not in claimed
+    assert ("tool.xml", "tool/assets/sub/tip.obj") in claimed
 
 
 def test_convert_says_what_the_scan_of_its_fork_could_not_read(mjcf, monkeypatch, capsys):
@@ -721,3 +726,49 @@ def test_a_model_attached_within_an_attached_model_has_its_meshes_found(mjcf):
     assert found["mj_fork/nest/a/b/grand_tip.obj"] == {"visual"}
     assert found["mj_fork/nest/a/child_link.obj"] == {"visual", "collision"}
     assert not [r for r in inventory.unresolved("mj_fork") if "nest" in r.source.parts]
+
+
+@pytest.mark.parametrize("attach", [
+    "",                                                        # declared, attached nowhere
+    '<attach model="t" body="hand" prefix="x_"/>',             # a part of it
+])
+def test_a_model_another_declares_or_attaches_in_part_is_read_on_its_own(mjcf, attach):
+    write(mjcf, "src/mj_fork/part/part.xml", f"""<mujoco>
+  <asset><model name="t" file="tool/tool.xml"/></asset>
+  <worldbody><body name="b">{attach}</body></worldbody>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/part/tool/tool.xml", """<mujoco model="t">
+  <asset><mesh file="part_arm.obj"/><mesh file="part_hand.obj"/></asset>
+  <worldbody><body name="arm"><geom type="mesh" mesh="part_arm"/>
+    <body name="hand"><geom type="mesh" mesh="part_hand"/></body></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/part/tool/part_arm.obj")
+    write(mjcf, "src/mj_fork/part/tool/part_hand.obj")
+    inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+    found = roles(inventory, "mj_fork")
+    assert "visual" in found["mj_fork/part/tool/part_arm.obj"]       # only its own read draws it
+    assert "visual" in found["mj_fork/part/tool/part_hand.obj"]
+    # Found by both reads, the hand is listed once.
+    hand = [r for r in inventory.refs if r.matches and r.matches[0].name == "part_hand.obj"
+            and r.role == "visual"]
+    assert len(hand) == 1
+
+
+def test_an_entity_mujoco_does_not_define_is_taken_as_text(mjcf):
+    # MuJoCo reads model="R&D;" as R&D; (checked with 4.2): the attachment is found.
+    write(mjcf, "src/mj_fork/ent/ent.xml", """<mujoco model="R&D; arm &amp; &#38;">
+  <asset><model name="t" file="tool/tool.xml"/></asset>
+  <worldbody><body name="b"><attach model="t" body="tool" prefix="x_"/></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/ent/tool/tool.xml", """<mujoco model="t">
+  <asset><mesh file="ent_tip.obj"/></asset>
+  <worldbody><body name="tool"><geom type="mesh" mesh="ent_tip"/></body></worldbody>
+</mujoco>
+""")
+    write(mjcf, "src/mj_fork/ent/tool/ent_tip.obj")
+    inventory = scan(mjcf, render=False, suffixes=MESH_SUFFIXES)
+    assert not [r for r in inventory.unresolved("mj_fork") if "ent" in r.source.parts]
+    assert any(r.source.name == "ent.xml" and r.matches for r in inventory.refs)
