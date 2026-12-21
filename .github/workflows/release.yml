@@ -6,8 +6,10 @@
 # either (xacro is rendered by meshkit's own xacrodoc). Built files never go
 # into git; here they live in the job and in the release.
 #
-# A pull request that changes the build, or this workflow, builds the zips too,
-# and releases nothing: the zips are only listed in the run's summary.
+# A pull request that changes what the zips are built from -- the build, this
+# workflow, the catalog's entries, a fork's pin -- builds the zips too, and
+# releases nothing: the zips are only listed in the run's summary. A family
+# the build would refuse is found there, not at the tag.
 name: Release zips
 
 on:
@@ -19,6 +21,13 @@ on:
       - tools/meshkit/src/meshkit/build.py
       - tools/meshkit/src/meshkit/catalog.py
       - tools/meshkit/src/meshkit/scan.py
+      - tools/meshkit/pyproject.toml
+      - tools/meshkit/uv.lock
+      - docker/rviz_description.py        # build turns glTF meshes back with it
+      - catalog.json
+      - catalog/**                        # entries, and the descriptions kept here
+      - .gitmodules
+      - src/*                             # a fork's pin: its gitlink changes
 
 permissions:
   contents: read

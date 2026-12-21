@@ -724,7 +724,8 @@ forks, and xacro is rendered by meshkit itself.
 git tag v0.1.0 && git push origin v0.1.0
 ```
 
-A pull request that changes the workflow, `build.py`, `catalog.py` or `scan.py` builds
+A pull request that changes what the zips are built from (the workflow, meshkit's build,
+the catalog's entries, a fork's pin) builds
 the zips the same way and releases nothing; the run's summary lists them.
 
 ## The vendored importer
