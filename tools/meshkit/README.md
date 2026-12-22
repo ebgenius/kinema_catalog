@@ -701,6 +701,8 @@ render, or names something the package can't carry whole:
   named by an absolute path, or whose copy the mesh's copy would not reach by the path it
   writes; or a mesh that can't be read for them;
 - a LICENSE that links outside the catalog, or to a file that isn't there.
+- a mount frame (`flange_link`, `mount_link`, `tcp_link`) that names no link of the
+  rendered description, or a `tcp_link` that isn't below its `mount_link`.
 
 The last zip stays as it was. `--all` builds the families it can and names the ones it
 refused. `--version` takes `MAJOR.MINOR.PATCH`, as `package.xml` does.

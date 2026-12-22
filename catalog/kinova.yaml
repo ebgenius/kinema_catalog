@@ -5,6 +5,7 @@ entries:
   - id: gen3
     name: Kinova Gen3 (7-DoF)
     category: arm
+    flange_link: end_effector_link
     submodule: ros2_kortex
     entry: src/ros2_kortex/kortex_description/robots/gen3.xacro
     args:

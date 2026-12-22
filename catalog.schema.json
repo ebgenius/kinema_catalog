@@ -36,8 +36,18 @@
           "entry": { "pattern": "\\.xml$" },
           "args": { "maxProperties": 0 },
           "mesh_base": { "type": "null" }
-        } }
+        },
+        "not": { "anyOf": [{ "required": ["flange_link"] }, { "required": ["mount_link"] },
+                           { "required": ["tcp_link"] }] } }
+      }, {
+        "if": { "properties": { "kind": { "const": "robot" } } },
+        "else": { "not": { "required": ["flange_link"] } }
+      }, {
+        "if": { "properties": { "kind": { "enum": ["end_effector", "hand"] } } },
+        "else": { "not": { "anyOf": [{ "required": ["mount_link"] },
+                                     { "required": ["tcp_link"] }] } }
       }],
+      "dependentRequired": { "tcp_link": ["mount_link"] },
       "properties": {
         "id": {
           "description": "Short name, unique across the catalog; what the launcher takes on its command line.",
@@ -90,6 +100,18 @@
         "mesh_base": {
           "description": "For a URDF that names its meshes by relative path: the directory, relative to the repository root, that they resolve against. null when meshes use package://.",
           "type": ["string", "null"]
+        },
+        "flange_link": {
+          "description": "A robot's: the link a tool mounts on, its origin on the mounting face and its z axis out of the flange (tool0's convention, REP-199). Absent where the catalog does not say yet.",
+          "type": "string", "minLength": 1
+        },
+        "mount_link": {
+          "description": "An end_effector's or a hand's: the link that sits on the robot's flange_link, origin to origin.",
+          "type": "string", "minLength": 1
+        },
+        "tcp_link": {
+          "description": "An end_effector's or a hand's: its tool centre point, a link below mount_link. Absent where the description has none.",
+          "type": "string", "minLength": 1
         }
       }
     }

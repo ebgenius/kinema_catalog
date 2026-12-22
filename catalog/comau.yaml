@@ -14,6 +14,7 @@ entries:
   - id: edo
     name: Comau e.DO
     category: arm
+    flange_link: link_6
     submodule: COMAU-ROS2-DRIVER
     entry: src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/edo_description/robots/edo_robot.urdf.xacro
     licence: MIT
@@ -21,6 +22,7 @@ entries:
   - id: nj165_30
     name: Comau NJ 165-3.0
     category: arm
+    flange_link: ee_link
     submodule: COMAU-ROS2-DRIVER
     entry: src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/nj-165-30_description/robots/nj-165-30_robot.urdf.xacro
     licence: MIT
@@ -56,6 +58,7 @@ entries:
   - id: nj60
     name: Comau NJ 60
     category: arm
+    flange_link: ee_link
     submodule: COMAU-ROS2-DRIVER
     entry: src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/nj60_description/robots/nj60_robot.urdf.xacro
     licence: MIT
@@ -70,6 +73,7 @@ entries:
   - id: racer3_063
     name: Comau Racer-3 0.63
     category: arm
+    flange_link: ee_link
     submodule: COMAU-ROS2-DRIVER
     entry: src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/racer3_0_63_description/robots/racer3_0_63_robot.urdf.xacro
     licence: MIT
@@ -77,6 +81,7 @@ entries:
   - id: racer5_080
     name: Comau Racer-5 0.80
     category: arm
+    flange_link: ee_link
     submodule: COMAU-ROS2-DRIVER
     entry: src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/racer5-0-80_description/robots/racer5-0-80_robot.urdf.xacro
     licence: MIT
@@ -91,6 +96,7 @@ entries:
   - id: racer5_cobot
     name: Comau Racer-5 COBOT
     category: arm
+    flange_link: ee_link
     submodule: COMAU-ROS2-DRIVER
     entry: src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/racer5-cobot_description/robots/racer5-cobot_robot.urdf.xacro
     licence: MIT
@@ -98,6 +104,7 @@ entries:
   - id: racer7_14
     name: Comau Racer-7 1.4
     category: arm
+    flange_link: link_6
     submodule: COMAU-ROS2-DRIVER
     entry: src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/racer7-14_description/robots/racer7-14_robot.urdf.xacro
     licence: MIT
@@ -105,36 +112,42 @@ entries:
   - id: myco_10_100
     name: Comau MyCo-10-1.00
     category: arm
+    flange_link: myco_end_link
     submodule: MyCo-ROS2
     entry: src/MyCo-ROS2/myco_description/urdf/MyCo-10-1.00.urdf.xacro
     licence: MIT
   - id: myco_15_130
     name: Comau MyCo-15-1.30
     category: arm
+    flange_link: myco_end_link
     submodule: MyCo-ROS2
     entry: src/MyCo-ROS2/myco_description/urdf/MyCo-15-1.30.urdf.xacro
     licence: MIT
   - id: myco_3_059
     name: Comau MyCo-3-0.59
     category: arm
+    flange_link: myco_end_link
     submodule: MyCo-ROS2
     entry: src/MyCo-ROS2/myco_description/urdf/MyCo-3-0.59.urdf.xacro
     licence: MIT
   - id: myco_3_5_095
     name: Comau MyCo-3.5-0.95
     category: arm
+    flange_link: myco_end_link
     submodule: MyCo-ROS2
     entry: src/MyCo-ROS2/myco_description/urdf/MyCo-3.5-0.95.urdf.xacro
     licence: MIT
   - id: myco_5_080
     name: Comau MyCo-5-0.80
     category: arm
+    flange_link: myco_end_link
     submodule: MyCo-ROS2
     entry: src/MyCo-ROS2/myco_description/urdf/MyCo-5-0.80.urdf.xacro
     licence: MIT
   - id: myco_8_130
     name: Comau MyCo-8-1.30
     category: arm
+    flange_link: myco_end_link
     submodule: MyCo-ROS2
     entry: src/MyCo-ROS2/myco_description/urdf/MyCo-8-1.30.urdf.xacro
     licence: MIT

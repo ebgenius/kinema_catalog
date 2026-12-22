@@ -33,6 +33,9 @@ entries:
 | `mesh_base` | no | For a URDF that names meshes by relative path: the directory they resolve against, relative to the repository root. Not on an MJCF entry: MuJoCo finds its files itself, under `<compiler meshdir>` or the like when the model gives one, else beside the file that names them. |
 | `kind` | no | How the entry is used; `robot` by default. See below. |
 | `tags` | no | What `kind` and `category` leave out, from the list below. |
+| `flange_link` | no | A robot's: the link a tool mounts on. See "Mount frames" below. |
+| `mount_link` | no | An `end_effector`'s or a `hand`'s: the link that sits on a robot's flange. |
+| `tcp_link` | no | An `end_effector`'s or a `hand`'s: its tool centre point, below `mount_link`. |
 
 In `catalog.json` every entry is complete: `family`, `maker` and `format` are filled
 in, and optional fields have their defaults (`kind: robot`, `tags: []`, `args: {}`,
@@ -114,8 +117,40 @@ first end effectors and hands).
 | `wheeled` | the `wheeled` tag |
 | `drone` | the `drone` tag |
 
-Mount frames (`flange_link` for an arm, `mount_link` and `tcp_link` for an end
-effector or hand) are #27's, and not in the index yet.
+### Mount frames
+
+What lets Kinema put a gripper on an arm in one click (#27, kinema#114): each names a
+link of the entry's own description, as rendered with its `args`.
+
+| Field | On | The link |
+| --- | --- | --- |
+| `flange_link` | a `robot` | The face a tool mounts on: its origin on that face, its z axis out of the flange. That is `tool0`'s convention (REP-199), so `tool0` where the description has one. FANUC's own descriptions have none: their `fanuc_flange` is the same frame, while their `flange` points x out. |
+| `mount_link` | an `end_effector` or `hand` | Its own root, the face that sits on the flange: `flange_link` and `mount_link` are made one frame. Robotiq's description roots the gripper in a `world` link; its `mount_link` is the gripper's base below that. |
+| `tcp_link` | an `end_effector` or `hand` | Its tool centre point, a link below `mount_link`. Only where the description has one. |
+
+Where the description has no `tool0`, `flange_link` is whichever link meets the
+convention: Franka's `<robot>_link8`, Doosan's `link_6`, xArm's `link_eef`, the iiwa's `lbr_link_ee`, Kinova's
+`end_effector_link`, Comau's `ee_link` or `link_6`. The Franka arms are listed twice, with the hand and without (`<robot>_no_hand`);
+only the bare arm has a `flange_link`. A value goes in only once the
+rendered description, at its zero pose, bears it out: the link's z axis lies along
+the last wrist joint's axis and points away from the wrist, and the wrist's own mesh
+stops at the link's xy plane (a central spigot aside).
+
+Each is optional, and absent where the catalog doesn't say yet. They apply to arms,
+grippers and hands only: a humanoid, or a quadruped or mobile base with no arm, takes none. Every arm,
+gripper and hand left out has an issue of its own, listed by cause on #27:
+
+- an arm with no link that meets the convention (Interbotix, ROBOTIS, the Unitree Z1
+  alone and on the Aliengo, Comau's NJ 220 and NJ4s: their end frames point x out), or whose wrist mesh runs past it (FANUC's M-810 and
+  R-1000iA/80F, Comau's Aura and NJ 130), or whose `tool0` is turned wrong (the GP165R);
+- an arm that comes with its tool on: the Gen3 Lite, the SO-ARMs, the RACER-3 RoboLab, the RACER-5 COBOT on its rail, Spot's arm;
+- a dual arm, which has two flanges;
+- a gripper or hand without a TCP link;
+- the MJCF UR5e (below).
+
+`build` checks each one named against the rendered description, and refuses the family
+if one names no link, or a TCP is not below its mounting link. An MJCF entry takes none
+yet: they name URDF links.
 
 ## Rebuilding and checking
 

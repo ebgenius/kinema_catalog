@@ -3,26 +3,49 @@ family: franka
 maker: Franka Robotics
 entries:
   - id: fr3
-    name: Franka FR3
+    name: Franka FR3 with Franka Hand
     category: arm
     submodule: franka_description
     entry: src/franka_description/robots/fr3/fr3.urdf.xacro
     licence: Apache-2.0
+  - id: fr3_no_hand
+    name: Franka FR3
+    category: arm
+    flange_link: fr3_link8
+    submodule: franka_description
+    entry: src/franka_description/robots/fr3/fr3_no_hand.urdf.xacro
+    licence: Apache-2.0
   - id: fp3
-    name: Franka Production 3
+    name: Franka Production 3 with Franka Hand
     category: arm
     submodule: franka_description
     entry: src/franka_description/robots/fp3/fp3.urdf.xacro
     licence: Apache-2.0
+  - id: fp3_no_hand
+    name: Franka Production 3
+    category: arm
+    flange_link: fp3_link8
+    submodule: franka_description
+    entry: src/franka_description/robots/fp3/fp3_no_hand.urdf.xacro
+    licence: Apache-2.0
   - id: fer
-    name: Franka Emika Robot (Panda)
+    name: Franka Emika Robot (Panda) with Franka Hand
     category: arm
     submodule: franka_description
     entry: src/franka_description/robots/fer/fer.urdf.xacro
     licence: Apache-2.0
+  - id: fer_no_hand
+    name: Franka Emika Robot (Panda)
+    category: arm
+    flange_link: fer_link8
+    submodule: franka_description
+    entry: src/franka_description/robots/fer/fer_no_hand.urdf.xacro
+    licence: Apache-2.0
   - id: franka_hand
     name: Franka Hand
     kind: end_effector
+    mount_link: fr3_hand
+    tcp_link: fr3_hand_tcp
     tags: [gripper, parallel]
     submodule: franka_description
     entry: src/franka_description/end_effectors/franka_hand/franka_hand.urdf.xacro
@@ -30,6 +53,8 @@ entries:
   - id: franka_hand_black
     name: Franka Hand, black
     kind: end_effector
+    mount_link: fr3_hand
+    tcp_link: fr3_hand_tcp
     tags: [gripper, parallel]
     submodule: franka_description
     entry: src/franka_description/end_effectors/franka_hand/franka_hand.urdf.xacro
@@ -39,6 +64,8 @@ entries:
   - id: franka_cobot_pump
     name: Franka Cobot Pump
     kind: end_effector
+    mount_link: fp3_cobot_pump
+    tcp_link: fp3_cobot_pump_tcp
     tags: [gripper, vacuum]
     submodule: franka_description
     entry: src/franka_description/end_effectors/cobot_pump/cobot_pump.urdf.xacro

@@ -43,7 +43,7 @@ from pathlib import Path
 from urllib.parse import unquote
 from xml.sax.saxutils import escape
 
-from meshkit.catalog import SCHEMA_VERSION
+from meshkit.catalog import SCHEMA_VERSION, frame_problems
 from meshkit.catalog import load as load_catalog
 from meshkit.scan import Scanner, mesh_base, strip_file_uri
 
@@ -575,6 +575,8 @@ def build_glb(root: Path, family: str, out: Path, *, version: str = "0.0.0",
             package.problems.append(f"{entry['id']}: could not render: "
                                     f"{type(exc).__name__}: {exc}")
             continue
+        # A frame that names no link would mount a tool nowhere (#27).
+        package.problems += frame_problems(entry, tree)
         _rewrite(package, entry, tree)
         parameters = parameters or any(True for _ in tree.iter("parameters"))
         turned = copy.deepcopy(tree)

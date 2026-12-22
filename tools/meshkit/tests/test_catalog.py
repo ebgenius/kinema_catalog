@@ -74,7 +74,9 @@ def test_built_entries_match_the_schema_with_every_optional_field(tmp_path):
       dof: "7"
     mesh_base: src/arm_fork/urdf
     licence_note: Non-commercial use only.
-""" + GRIPPER)
+    flange_link: tool0
+""" + GRIPPER.replace("    kind: end_effector\n",
+                      "    kind: end_effector\n    mount_link: base\n    tcp_link: tcp\n"))
     schema = json.loads((REPO / catalog.SCHEMA_FILE).read_text(encoding="utf-8"))
     jsonschema.validate(catalog.build(tmp_path), schema, cls=jsonschema.Draft202012Validator)
 
@@ -362,3 +364,96 @@ def test_the_schema_holds_an_mjcf_entry_to_its_shape(entry, valid):
         "args": {}, "mesh_base": None, **entry}]}
     errors = list(jsonschema.Draft202012Validator(schema).iter_errors(document))
     assert (not errors) == valid, errors
+
+
+# ----------------------------------------------------------- mount frames (#27)
+
+def test_mount_frames_are_built_after_mesh_base(tmp_path):
+    arm = ENTRY.format(id="arm", submodule="arm_fork").replace(
+        "    category: arm\n", "    category: arm\n    flange_link: tool0\n")
+    gripper = GRIPPER.replace("    kind: end_effector\n",
+                              "    kind: end_effector\n    mount_link: base\n    tcp_link: tcp\n")
+    built = catalog.build(make(tmp_path, entries=arm + gripper))["entries"]
+    assert list(built[0])[-2:] == ["mesh_base", "flange_link"]
+    assert built[0]["flange_link"] == "tool0"
+    assert {k: built[1][k] for k in ("mount_link", "tcp_link")} == {"mount_link": "base",
+                                                                     "tcp_link": "tcp"}
+    assert "mount_link" not in built[0] and "flange_link" not in built[1]
+
+
+@pytest.mark.parametrize(("entry", "message"), [
+    (GRIPPER.replace("    kind: end_effector\n", "    kind: end_effector\n    flange_link: x\n"),
+     "only a robot has a flange_link"),
+    (ENTRY.format(id="arm", submodule="arm_fork") + "    mount_link: base\n",
+     "only an end_effector or a hand has a mount_link"),
+    (ENTRY.format(id="arm", submodule="arm_fork") + "    tcp_link: tcp\n",
+     "only an end_effector or a hand has a tcp_link"),
+    (GRIPPER + "    tcp_link: tcp\n", "a tcp_link needs the mount_link"),
+    (GRIPPER + "    mount_link: ''\n", "mount_link must be a non-empty string"),
+    (ENTRY.format(id="arm", submodule="arm_fork") + "    flange_link: [tool0]\n",
+     "flange_link must be a non-empty string"),
+])
+def test_a_mount_frame_out_of_place_is_refused(tmp_path, entry, message):
+    with pytest.raises(catalog.CatalogError, match=message):
+        catalog.build(make(tmp_path, entries=entry))
+
+
+def test_an_mjcf_entry_takes_no_mount_frames_yet(tmp_path):
+    entry = ENTRY.format(id="arm", submodule="arm_fork").replace(
+        "urdf/arm.urdf.xacro", "arm.xml") + "    flange_link: tool0\n"
+    with pytest.raises(catalog.CatalogError, match="takes no mount frames"):
+        catalog.build(make(tmp_path, entries=entry))
+
+
+@pytest.mark.parametrize(("entry", "valid"), [
+    ({"kind": "robot", "category": "arm", "flange_link": "tool0"}, True),
+    ({"kind": "end_effector", "flange_link": "tool0"}, False),
+    ({"kind": "end_effector", "mount_link": "base", "tcp_link": "tcp"}, True),
+    ({"kind": "hand", "mount_link": "palm"}, True),
+    ({"kind": "end_effector", "tcp_link": "tcp"}, False),                # no mount_link
+    ({"kind": "robot", "category": "arm", "mount_link": "base"}, False),
+    ({"kind": "robot", "category": "arm", "flange_link": ""}, False),
+    ({"kind": "robot", "category": "arm", "flange_link": "x",
+      "entry": "src/x/x.xml", "format": "mjcf"}, False),
+])
+def test_the_schema_holds_mount_frames_to_the_kind(entry, valid):
+    schema = json.loads((REPO / catalog.SCHEMA_FILE).read_text(encoding="utf-8"))
+    document = {"schema_version": catalog.SCHEMA_VERSION, "entries": [{
+        "id": "x", "name": "X", "family": "acme", "maker": "Acme", "tags": [],
+        "licence": "MIT", "submodule": "x", "entry": "src/x/x.urdf", "format": "urdf",
+        "args": {}, "mesh_base": None, **entry}]}
+    errors = list(jsonschema.Draft202012Validator(schema).iter_errors(document))
+    assert (not errors) == valid, errors
+
+
+ROBOT = """<robot name="r">
+  <link name="base"/><link name="hand"/><link name="tcp"/><link name="other"/>
+  <joint name="a" type="fixed"><parent link="base"/><child link="hand"/></joint>
+  <joint name="b" type="fixed"><parent link="hand"/><child link="tcp"/></joint>
+  <joint name="c" type="fixed"><parent link="base"/><child link="other"/></joint>
+</robot>"""
+
+
+@pytest.mark.parametrize(("frames", "problems"), [
+    ({"mount_link": "base", "tcp_link": "tcp"}, []),
+    ({"mount_link": "hand", "tcp_link": "tcp"}, []),
+    ({"flange_link": "tool0"}, ["x: flange_link 'tool0' is no link of its description"]),
+    ({"mount_link": "hand", "tcp_link": "other"},
+     ["x: tcp_link 'other' is not below mount_link 'hand'"]),
+    ({"mount_link": "hand", "tcp_link": "hand"},                     # the mount itself
+     ["x: tcp_link 'hand' is not below mount_link 'hand'"]),
+    ({"mount_link": "nope", "tcp_link": "tcp"},
+     ["x: mount_link 'nope' is no link of its description"]),
+])
+def test_frame_problems_reads_the_rendered_description(frames, problems):
+    import xml.etree.ElementTree as ET
+    assert catalog.frame_problems({"id": "x", **frames}, ET.fromstring(ROBOT)) == problems
+
+
+def test_a_tcp_on_the_mount_is_refused_even_where_the_graph_loops_back():
+    import xml.etree.ElementTree as ET
+    looped = ROBOT.replace("</robot>", '  <joint name="d" type="fixed"><parent link="tcp"/>'
+                                       '<child link="hand"/></joint>\n</robot>')
+    assert catalog.frame_problems({"id": "x", "mount_link": "hand", "tcp_link": "hand"},
+                                  ET.fromstring(looped)) == [
+        "x: tcp_link 'hand' is not below mount_link 'hand'"]

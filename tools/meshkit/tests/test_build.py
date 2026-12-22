@@ -508,3 +508,24 @@ def test_a_family_of_mjcf_entries_alone_has_no_ros_package(catalog, monkeypatch)
         build(catalog)
     from meshkit.build import families
     assert families(catalog) == []
+
+
+def set_flange(root: Path, link: str) -> None:
+    family = root / "catalog" / "test.yaml"
+    family.write_text(family.read_text().replace("    category: arm\n",
+                                                 f"    category: arm\n    flange_link: {link}\n"))
+    meshkit.catalog.write(root)
+
+
+def test_a_mount_frame_that_names_no_link_refuses_the_build(catalog):
+    set_flange(catalog, "tool0")
+    with pytest.raises(BuildError, match="arm: flange_link 'tool0' is no link of its description"):
+        build(catalog)
+
+
+def test_a_mount_frame_that_names_a_link_is_carried_in_the_zip_catalog(catalog):
+    set_flange(catalog, "tool")
+    with zipfile.ZipFile(build(catalog)) as archive:
+        name = next(n for n in archive.namelist() if n.endswith("catalog.json"))
+        [entry] = json.loads(archive.read(name))["entries"]
+    assert entry["flange_link"] == "tool"
