@@ -3,12 +3,6 @@ family: franka
 maker: Franka Robotics
 entries:
   - id: fr3
-    name: Franka FR3 with Franka Hand
-    category: arm
-    submodule: franka_description
-    entry: src/franka_description/robots/fr3/fr3.urdf.xacro
-    licence: Apache-2.0
-  - id: fr3_no_hand
     name: Franka FR3
     category: arm
     flange_link: fr3_link8
@@ -16,12 +10,6 @@ entries:
     entry: src/franka_description/robots/fr3/fr3_no_hand.urdf.xacro
     licence: Apache-2.0
   - id: fp3
-    name: Franka Production 3 with Franka Hand
-    category: arm
-    submodule: franka_description
-    entry: src/franka_description/robots/fp3/fp3.urdf.xacro
-    licence: Apache-2.0
-  - id: fp3_no_hand
     name: Franka Production 3
     category: arm
     flange_link: fp3_link8
@@ -29,12 +17,6 @@ entries:
     entry: src/franka_description/robots/fp3/fp3_no_hand.urdf.xacro
     licence: Apache-2.0
   - id: fer
-    name: Franka Emika Robot (Panda) with Franka Hand
-    category: arm
-    submodule: franka_description
-    entry: src/franka_description/robots/fer/fer.urdf.xacro
-    licence: Apache-2.0
-  - id: fer_no_hand
     name: Franka Emika Robot (Panda)
     category: arm
     flange_link: fer_link8

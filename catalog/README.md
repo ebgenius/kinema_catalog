@@ -119,6 +119,10 @@ first end effectors and hands).
 
 ### Mount frames
 
+Arms and tools are separate entries: load an arm, then a tool, and attach one to the
+other. An arm whose tool comes off is best listed bare, as the Franka arms are,
+and the tool on its own (`franka_hand`); there is no entry per arm-and-tool pair.
+
 What lets Kinema put a gripper on an arm in one click (#27, kinema#114): each names a
 link of the entry's own description, as rendered with its `args`.
 
@@ -130,23 +134,24 @@ link of the entry's own description, as rendered with its `args`.
 
 Where the description has no `tool0`, `flange_link` is whichever link meets the
 convention: Franka's `<robot>_link8`, Doosan's `link_6`, xArm's `link_eef`, the iiwa's `lbr_link_ee`, Kinova's
-`end_effector_link`, Comau's `ee_link` or `link_6`. The Franka arms are listed twice, with the hand and without (`<robot>_no_hand`);
-only the bare arm has a `flange_link`. A value goes in only once the
+`end_effector_link`, Comau's `ee_link` or `link_6`. A value goes in only once the
 rendered description, at its zero pose, bears it out: the link's z axis lies along
 the last wrist joint's axis and points away from the wrist, and the wrist's own mesh
 stops at the link's xy plane (a central spigot aside).
 
 Each is optional, and absent where the catalog doesn't say yet. They apply to arms,
-grippers and hands only: a humanoid, or a quadruped or mobile base with no arm, takes none. Every arm,
-gripper and hand left out has an issue of its own, listed by cause on #27:
+grippers and hands only: a humanoid, or a quadruped or mobile base with no arm, takes none. Left out
+so far, each with an issue of its own on #27 unless it says otherwise:
 
-- an arm with no link that meets the convention (Interbotix, ROBOTIS, the Unitree Z1
-  alone and on the Aliengo, Comau's NJ 220 and NJ4s: their end frames point x out), or whose wrist mesh runs past it (FANUC's M-810 and
-  R-1000iA/80F, Comau's Aura and NJ 130), or whose `tool0` is turned wrong (the GP165R);
-- an arm that comes with its tool on: the Gen3 Lite, the SO-ARMs, the RACER-3 RoboLab, the RACER-5 COBOT on its rail, Spot's arm;
-- a dual arm, which has two flanges;
-- a gripper or hand without a TCP link;
-- the MJCF UR5e (below).
+- an arm whose end frame sits behind the mounting face (FANUC's M-810 and R-1000iA/80F,
+  Comau's Aura, NJ 130, NJ 220 and NJ4s), or is turned wrong (the GP165R, the
+  OpenMANIPULATOR-Y), or that has no flange frame (the Unitree Z1);
+- an arm that comes with its tool on: Interbotix, the OpenMANIPULATOR-X, the Gen3 Lite, the
+  SO-ARMs, the RACER-3 RoboLab, the RACER-5 COBOT on its rail, Spot's arm, the Aliengo's Z1;
+- an arm entry with two flanges, since `flange_link` names one, and the MJCF UR5e (below):
+  all in #137;
+- a gripper without a TCP link. A multi-finger hand has none by choice: its centre point
+  depends on the grasp, and it mounts without one.
 
 `build` checks each one named against the rendered description, and refuses the family
 if one names no link, or a TCP is not below its mounting link. An MJCF entry takes none
