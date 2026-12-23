@@ -3139,7 +3139,8 @@
         "gripper_model": "2f_85"
       },
       "mesh_base": null,
-      "mount_link": "robotiq_85_base_link"
+      "mount_link": "robotiq_85_base_link",
+      "tcp_link": "tcp_link"
     },
     {
       "id": "robotiq_2f_140",
@@ -3159,7 +3160,8 @@
         "gripper_model": "2f_140"
       },
       "mesh_base": null,
-      "mount_link": "robotiq_base_link"
+      "mount_link": "robotiq_base_link",
+      "tcp_link": "tcp_link"
     },
     {
       "id": "robotiq_hand_e",
@@ -3300,7 +3302,8 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
-      "mount_link": "egp_base_link"
+      "mount_link": "egp_base_link",
+      "tcp_link": "egp_tcp"
     },
     {
       "id": "schunk_egu_50",
@@ -3318,7 +3321,8 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
-      "mount_link": "egu_50_base_link"
+      "mount_link": "egu_50_base_link",
+      "tcp_link": "egu_50_tcp"
     },
     {
       "id": "schunk_pzn_plus",
@@ -3335,7 +3339,8 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
-      "mount_link": "pzn_plus_base_link"
+      "mount_link": "pzn_plus_base_link",
+      "tcp_link": "pzn_plus_tcp"
     },
     {
       "id": "schunk_pzv_64",
@@ -3352,7 +3357,8 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
-      "mount_link": "pzv_base_link"
+      "mount_link": "pzv_base_link",
+      "tcp_link": "pzv_tcp"
     },
     {
       "id": "schunk_svh",
@@ -3753,7 +3759,8 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex1_1",
-      "mount_link": "Dex1_base_link"
+      "mount_link": "Dex1_base_link",
+      "tcp_link": "Dex1_tcp"
     },
     {
       "id": "dex2_5_left",

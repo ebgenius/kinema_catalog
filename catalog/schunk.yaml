@@ -10,6 +10,7 @@ entries:
     name: SCHUNK EGP
     kind: end_effector
     mount_link: egp_base_link
+    tcp_link: egp_tcp
     tags: [gripper, parallel]
     submodule: schunk_description
     entry: src/schunk_description/egp_description/urdf/egp.urdf.xacro
@@ -18,6 +19,7 @@ entries:
     name: SCHUNK EGU 50
     kind: end_effector
     mount_link: egu_50_base_link
+    tcp_link: egu_50_tcp
     tags: [gripper, parallel]
     submodule: schunk_description
     entry: src/schunk_description/egu_description/urdf/egu_50.urdf.xacro
@@ -26,6 +28,7 @@ entries:
     name: SCHUNK PZN-plus
     kind: end_effector
     mount_link: pzn_plus_base_link
+    tcp_link: pzn_plus_tcp
     tags: [gripper]
     submodule: schunk_description
     entry: src/schunk_description/pzn_plus_description/urdf/pzn_plus.urdf.xacro
@@ -34,6 +37,7 @@ entries:
     name: SCHUNK PZV 64
     kind: end_effector
     mount_link: pzv_base_link
+    tcp_link: pzv_tcp
     tags: [gripper]
     submodule: schunk_description
     entry: src/schunk_description/pzv_64_description/urdf/pzv_64.urdf.xacro

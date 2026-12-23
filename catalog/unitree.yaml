@@ -106,6 +106,7 @@ entries:
     name: Unitree Dex1-1 gripper
     kind: end_effector
     mount_link: Dex1_base_link
+    tcp_link: Dex1_tcp
     tags: [gripper, parallel]
     submodule: unitree_ros
     entry: src/unitree_ros/robots/dexterous_hand_description/dex1_1/dex1_1.urdf
