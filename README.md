@@ -150,7 +150,7 @@ from [`catalog/`](catalog/).
 
 | Package | Upstream | Branch | Robots |
 | --- | --- | --- | --- |
-| `unitree_ros` | [unitreerobotics/unitree_ros](https://github.com/unitreerobotics/unitree_ros) | `master` | Go1/Go2, Go2-W, A1, A2, AS2/AS2-W, B1/B2, H1, G1, Z1; the Z1's gripper, the Dex1-1 gripper and Dex hands (under grippers and hands) |
+| `unitree_ros` | [unitreerobotics/unitree_ros](https://github.com/unitreerobotics/unitree_ros) | `master` | Go1/Go2, Go2-W, A1, A2, AS2/AS2-W, B1/B2, Z1; the G1 (29-DoF and 23-DoF), G1+, G1-D, H1, H1-2, H2, H2 Plus, H2-D, H2-X, R1, R1 Air and R1-D humanoids, and the H2-A and R1 upper bodies and arm; the Z1's gripper, the Dex1-1 gripper and Dex hands (under grippers and hands) |
 | `anymal_b_simple_description` | [ANYbotics/…](https://github.com/ANYbotics/anymal_b_simple_description) | `master` | ANYmal B |
 | `anymal_c_simple_description` | [ANYbotics/…](https://github.com/ANYbotics/anymal_c_simple_description) | `master` | ANYmal C |
 | `anymal_d_simple_description` | [ANYbotics/…](https://github.com/ANYbotics/anymal_d_simple_description) | `master` | ANYmal D |

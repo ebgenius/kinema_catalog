@@ -74,7 +74,7 @@ older Kinema keeps reading the rest of the catalog.
 | `category` | |
 | --- | --- |
 | `arm` | One arm. |
-| `dual_arm` | Two arms on one body. |
+| `dual_arm` | Two arms on one body, a humanoid's upper body included: `h2a`, `r1_a5`, `r1_a7`. |
 | `mobile` | A wheeled or tracked base. |
 | `mobile_manipulator` | A mobile base or a legged robot carrying an arm: `aliengo_z1`, `spot_arm`. |
 | `quadruped` | Four legs. |
@@ -100,10 +100,8 @@ reader takes any tag, so a new one needs no new schema version.
 
 Kinema's catalog picker filters by its own tags. Each one maps to a field of
 `catalog.json` here, so a reader filters on this file without a table of its
-own. The mapping is the contract, not a promise of entries: when schema version 2
-came in, nothing yet carried `dual_arm`, `end_effector`, `humanoid`, `biped` or
-`drone`, so those filters list nothing until such entries are added (#50 adds the
-first end effectors and hands).
+own. The mapping is the contract, not a promise of entries: nothing carries `drone` yet,
+so that filter lists nothing.
 
 | Kinema tag | In `catalog.json` |
 | --- | --- |
@@ -167,6 +165,8 @@ so far, each with an issue of its own on #27 unless it says otherwise:
   takes no tool, since the model has no bare face to put one on. The SO-100 and SO-101 (the
   wrist is the fixed jaw), the SO-101 leader (a handle and trigger), the OpenMANIPULATOR-X,
   the Interbotix arms, the Gen3 lite (its wrist runs 32.5 mm into the gripper) and Spot's arm;
+- Unitree's R1 arm (`r1_7a`), with no issue: its last joint turns across the hand, not along it,
+  and nothing says which face a tool goes on;
 - an arm entry with two flanges, since `flange_link` names one, and the MJCF UR5e (below):
   all in #137;
 - a multi-finger hand's TCP link, by choice: its centre point depends on the grasp, and it

@@ -114,6 +114,137 @@ entries:
     submodule: unitree_ros
     entry: src/unitree_ros/robots/go2w_description/urdf/go2w_description.urdf
     licence: BSD-3-Clause
+  - id: g1
+    name: Unitree G1 (29-DoF)
+    category: humanoid
+    tags: [biped]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/g1_description/g1_29dof_rev_1_0.urdf
+    mesh_base: src/unitree_ros/robots/g1_description
+    licence: BSD-3-Clause
+  - id: g1_23dof
+    name: Unitree G1 (23-DoF)
+    category: humanoid
+    tags: [biped]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/g1_description/g1_23dof_rev_1_0.urdf
+    mesh_base: src/unitree_ros/robots/g1_description
+    licence: BSD-3-Clause
+  - id: g1_plus
+    name: Unitree G1+
+    category: humanoid
+    tags: [biped]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/g1_description/g1_pl.urdf
+    mesh_base: src/unitree_ros/robots/g1_description
+    licence: BSD-3-Clause
+  - id: g1_d
+    name: Unitree G1-D
+    category: humanoid
+    tags: [wheeled]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/g1_d_description/g1_d_with_dex1_1.urdf
+    mesh_base: src/unitree_ros/robots/g1_d_description
+    licence: BSD-3-Clause
+  - id: h1
+    name: Unitree H1
+    category: humanoid
+    tags: [biped]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/h1_description/urdf/h1.urdf
+    licence: BSD-3-Clause
+  - id: h1_2
+    name: Unitree H1-2
+    category: humanoid
+    tags: [biped]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/h1_2_description/h1_2_handless.urdf
+    mesh_base: src/unitree_ros/robots/h1_2_description
+    licence: BSD-3-Clause
+  - id: h2
+    name: Unitree H2
+    category: humanoid
+    tags: [biped]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/h2_description/H2.urdf
+    mesh_base: src/unitree_ros/robots/h2_description
+    licence: BSD-3-Clause
+  - id: h2_plus
+    name: Unitree H2 Plus
+    category: humanoid
+    tags: [biped]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/h2_plus/H2_Plus.urdf
+    mesh_base: src/unitree_ros/robots/h2_plus
+    licence: BSD-3-Clause
+  - id: h2a
+    name: Unitree H2-A upper body
+    category: dual_arm
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/h2a_description/H2-A.urdf
+    mesh_base: src/unitree_ros/robots/h2a_description
+    licence: BSD-3-Clause
+  - id: h2d
+    name: Unitree H2-D
+    category: humanoid
+    tags: [wheeled]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/h2d_description/h2d.urdf
+    mesh_base: src/unitree_ros/robots/h2d_description
+    licence: BSD-3-Clause
+  - id: h2x
+    name: Unitree H2-X
+    category: humanoid
+    tags: [biped]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/h2x_description/h2x.urdf
+    mesh_base: src/unitree_ros/robots/h2x_description
+    licence: BSD-3-Clause
+  - id: r1
+    name: Unitree R1
+    category: humanoid
+    tags: [biped]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/r1_description/R1.urdf
+    mesh_base: src/unitree_ros/robots/r1_description
+    licence: BSD-3-Clause
+  - id: r1_air
+    name: Unitree R1 Air
+    category: humanoid
+    tags: [biped]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/r1_air_description/R1_AIR.urdf
+    mesh_base: src/unitree_ros/robots/r1_air_description
+    licence: BSD-3-Clause
+  - id: r1d
+    name: Unitree R1-D
+    category: humanoid
+    tags: [wheeled]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/r1d_description/r1d.urdf
+    mesh_base: src/unitree_ros/robots/r1d_description
+    licence: BSD-3-Clause
+  - id: r1_a5
+    name: Unitree R1 upper body, 5-DoF arms
+    category: dual_arm
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/r1_a5_description/r1_a5.urdf
+    mesh_base: src/unitree_ros/robots/r1_a5_description
+    licence: BSD-3-Clause
+  - id: r1_a7
+    name: Unitree R1 upper body, 7-DoF arms
+    category: dual_arm
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/r1_a7_description/r1_a7.urdf
+    mesh_base: src/unitree_ros/robots/r1_a7_description
+    licence: BSD-3-Clause
+  - id: r1_7a
+    name: Unitree R1 arm, 7-DoF
+    category: arm
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/r1_7a_description/R1_7a.urdf
+    mesh_base: src/unitree_ros/robots/r1_7a_description
+    licence: BSD-3-Clause
   - id: dex1_1
     name: Unitree Dex1-1 gripper
     kind: end_effector
