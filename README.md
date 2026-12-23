@@ -27,7 +27,7 @@ meshes to GLB needs all of them. Nothing here needs a local ROS install.
 | 1. **WSL 2** with an Ubuntu distro (Windows only): `wsl --install -d Ubuntu` | runs the launcher; WSLg gives RViz and Gazebo a display | `wsl -l -v` in PowerShell shows the distro at version 2 |
 | 2. **Docker**: on Windows, [Docker Desktop](https://docs.docker.com/desktop/) with *Settings → Resources → WSL integration* turned on for that distro; on Linux, Docker Engine and an X11 display (XWayland counts: `DISPLAY` must be set) | every viewer, and `--check` | `docker run --rm hello-world` in WSL (Windows) or a terminal (Linux) |
 | 3. **[uv](https://docs.astral.sh/uv/getting-started/installation/)** | runs [meshkit](tools/meshkit/README.md), which converts meshes and builds the index | `uv --version` |
-| 4. **[Blender](https://www.blender.org/download/) 5.2 or newer** | `meshkit convert` runs it headless; `meshkit edit` opens it for you to colour a GLB. `verify` doesn't need it | `uv run --project tools/meshkit meshkit doctor` prints `ready` |
+| 4. **[Blender](https://www.blender.org/download/) 5.2 or newer** | `meshkit convert` runs it headless; `meshkit edit` opens it for you to colour a GLB, and `meshkit build --blend` makes assets with it. `verify` doesn't need it | `uv run --project tools/meshkit meshkit doctor` prints `ready` |
 
 You also need git to clone this repository. Inside WSL, or on Linux, the launcher
 also uses `python3` to read the catalog and git to clone each fork the first time

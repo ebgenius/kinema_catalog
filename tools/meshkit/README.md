@@ -26,6 +26,7 @@ uv run meshkit wire --fork franka_description    # point the descriptions at the
 uv run meshkit edit path/to/link.glb             # colour a GLB; put back only if it verifies
 uv run meshkit verify --fork franka_description  # GLBs coloured by hand, against what meshkit wrote
 uv run meshkit build kuka                        # a family as a release zip: dist/kuka-glb.zip
+uv run meshkit build --blend abb                 # the same robots rigged for Blender: dist/abb-blend.zip
 ```
 
 Run these from `tools/meshkit`. `uv` looks for the project in the current directory
@@ -710,6 +711,48 @@ A zip is written beside its target and moved over it whole, and its entries carr
 date, so building the same tree twice gives the same bytes.
 
 Built files never go into git: `dist/` is ignored.
+
+### Assets for Blender
+
+```powershell
+$env:KINEMA_ZIP = "C:\path\to\kinema-windows_x64.zip"
+$env:MESH_POLISH_ZIP = "C:\path\to\mesh_polish.zip"
+uv run meshkit build --blend abb          # dist/abb-blend.zip
+```
+
+`--blend` writes `<family>-blend.zip` instead: one asset `.blend` per robot. It needs
+Blender and the release zips of two of its add-ons, given as above or with `--kinema` and
+`--mesh-polish`. They are installed in a Blender profile made for the build and deleted
+after it, so your own preferences and add-ons are neither used nor changed. Kinema has to
+be newer than the 0.6.0 release, which can't read a Z-up GLB. The zip holds, in one folder:
+
+- **`<id>.blend`**: the rig as Kinema imports it, with its capsules (a tool with no joints
+  has none) and a thumbnail, marked as a collection asset. Each visual's vertices are
+  welded where they coincide, and it is shaded by a Weighted Normal modifier, not applied.
+  Its edges are sharp above the angle its GLB's `meshkit.lock.json` records
+  (`weighted_normals`, else `smooth_angle`), or 30 degrees. A link has one angle: where
+  its files record several, the smallest.
+- **`<id>.urdf`** beside it, the `-glb` zip's own, which Kinema's solver reads. The rig
+  records it by name, relative to the `.blend`.
+- **`build.json`**: the build's version, the Blender that made it, each add-on's version and
+  checksum, and each robot's `.blend`, checksum, triangles, capsules and angles. An entry
+  that isn't in it has no `.blend`. The rig carries `catalog_id` and `catalog_version`, so
+  one appended to another file still says which build it came from.
+- **The LICENSE files and the family's slice of `catalog.json`**, as in the `-glb` zip.
+
+Each `.blend` is then opened again in a Blender with neither add-on. The family is refused,
+and no zip written, if one of its robots doesn't build, or if its `.blend`:
+
+- lost a link, a triangle or its place, against Kinema's import;
+- has a visual without its live modifier, or one that rides on no bone;
+- isn't one asset holding the whole robot, with a thumbnail;
+- reads another `.blend` or an image that isn't packed;
+- holds a path of this machine: the catalog's, the build's or your home folder's.
+
+The logs are in `out/meshkit/blend-<family>/`. MJCF entries are left out, as in the `-glb`
+zip. A `.blend` isn't the same bytes twice, so neither is the zip. Releases don't carry it
+yet: CI has no Blender, and Mesh Polish isn't public. A `joint_limits.yaml` isn't carried
+either: the catalog doesn't say which entry one belongs to.
 
 ### Releases
 
