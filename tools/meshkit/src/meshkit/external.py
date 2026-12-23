@@ -513,9 +513,13 @@ WEIGHT_ULPS = 4
 # One that matches neither may be a mix of the two, which is not rebuilt, so
 # it is left unchecked rather than failed.
 BAND_MATCH = 1.0
+# Square metres. Blender's Weighted Normal modifier drops a fan whose area-weighted
+# normals sum to less than this, and the corner keeps the normal weighted by angle.
+# Not documented: measured on 24 ABB links, where every corner changes rule here.
+SMALL_FAN = 1e-6
 
 
-def smoothing_error(path: Path, angle: float) -> dict:
+def smoothing_error(path: Path, angle: float, weighting: str = "angle") -> dict:
     """How far each corner normal of a GLB lies from what smoothing at ``angle`` makes.
 
     Smoothing by angle is a rule that can be reproduced: an edge is sharp
@@ -527,6 +531,12 @@ def smoothing_error(path: Path, angle: float) -> dict:
     measures every corner against it. Normals left flat and normals averaged
     across sharp edges both show, and a cone's tip is no exception: there the
     rule itself points the normal up the axis.
+
+    ``weighting`` "area" is the same rule with each face weighing its area, and
+    not its angle at the vertex: Blender's Weighted Normal modifier (Face Area,
+    weight 50, Keep Sharp) over edges marked sharp at ``angle``. A large flat
+    face then keeps its own normal where thin triangles meet it. As in Blender,
+    a fan summing to under ``SMALL_FAN`` is weighted by angle all the same.
 
     Each glTF mesh is rebuilt whole, its primitives (one per material) joined,
     since Blender smoothed it as one object.
@@ -563,7 +573,8 @@ def smoothing_error(path: Path, angle: float) -> dict:
     errors, unchecked, ambiguous = [], 0, 0
     for parts in meshes.values():
         error, skipped, unsure = _fan_error(np.concatenate([t for t, _ in parts]),
-                                            np.concatenate([n for _, n in parts]), angle)
+                                            np.concatenate([n for _, n in parts]), angle,
+                                            weighting)
         errors.append(error)
         unchecked += skipped
         ambiguous += unsure
@@ -577,8 +588,8 @@ def smoothing_error(path: Path, angle: float) -> dict:
     }
 
 
-def _fan_error(tri: np.ndarray, normals: np.ndarray, angle: float
-               ) -> tuple[np.ndarray, int, int]:
+def _fan_error(tri: np.ndarray, normals: np.ndarray, angle: float,
+               weighting: str = "angle") -> tuple[np.ndarray, int, int]:
     """Per checked corner, degrees from the smoothed normal; corners left out; edges unsure.
 
     ``tri`` and ``normals`` are (n, 3, 3), one mesh. See ``smoothing_error``.
@@ -605,6 +616,8 @@ def _fan_error(tri: np.ndarray, normals: np.ndarray, angle: float
     for i in range(3):
         a, b = tri[:, (i + 1) % 3] - tri[:, i], tri[:, (i + 2) % 3] - tri[:, i]
         weight[:, i] = np.arctan2(np.linalg.norm(np.cross(a, b), axis=1), (a * b).sum(axis=1))
+    if weighting not in ("angle", "area"):
+        raise ValueError(f"weighting is {weighting!r}, not 'angle' or 'area'")
 
     # Directed edge e = face * 3 + i runs from corner e to corner next(e).
     start, end = vertex.ravel(), vertex[:, [1, 2, 0]].ravel()
@@ -646,6 +659,7 @@ def _fan_error(tri: np.ndarray, normals: np.ndarray, angle: float
     w = weight.ravel()
     slack = np.minimum(np.minimum(w, np.pi - w),
                        WEIGHT_ULPS * eps / np.maximum(np.sin(w), 1e-300))
+    area_pull = np.repeat(cross / 2, 3, axis=0)
     corner_face = np.repeat(face, 3, axis=0)
     unsettled = np.zeros(corners, dtype=bool)
     expected = []
@@ -666,8 +680,18 @@ def _fan_error(tri: np.ndarray, normals: np.ndarray, angle: float
         np.add.at(sure, fan, w - slack)
         sway = np.zeros(corners)
         np.add.at(sway, fan, slack * np.linalg.norm(corner_face - unit, axis=1))
-        unsettled |= (sure[fan] <= 0) | (
+        loose = (sure[fan] <= 0) | (
             np.degrees(sway[fan] / np.maximum(length, 1e-300)) > BAND_MATCH)
+        if weighting == "area":
+            # An area is as sure as its face, which ``doubtful`` below answers for.
+            total = np.zeros((corners, 3))
+            np.add.at(total, fan, area_pull)
+            length = np.linalg.norm(total[fan], axis=1)
+            large = length >= SMALL_FAN
+            unit = np.where(large[:, None],
+                            total[fan] / np.maximum(length, 1e-300)[:, None], unit)
+            loose &= ~large
+        unsettled |= loose
         expected.append(unit)
     sharp, smooth = (angle_between(e, stored) for e in expected)
     error = np.minimum(sharp, smooth)
