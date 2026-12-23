@@ -50,17 +50,21 @@ FORMATS = {".xacro": "xacro", ".urdf": "urdf", ".xml": "mjcf"}
 #: robot's flange, the face a tool mounts on, with its z axis out of the flange
 #: (tool0's convention, REP-199); a tool's own mounting link, and its TCP.
 FRAMES = ("flange_link", "mount_link", "tcp_link")
+#: The fields that hold a path, each relative to the repository root.
+PATHS = ("entry", "mesh_base", "joint_limits")
 #: The kinds a tool is: what mounts on a flange, and so has a mount_link and tcp_link.
 TOOL_KINDS = ("end_effector", "hand")
 
 _ID = re.compile(r"^[a-z][a-z0-9_]*$")
 _FAMILY_KEYS = {"family", "maker", "entries"}
 _REQUIRED = ("id", "name", "submodule", "entry", "licence")
-_OPTIONAL = ("kind", "category", "tags", "args", "mesh_base", "licence_note", *FRAMES)
+_OPTIONAL = ("kind", "category", "tags", "args", "mesh_base", "joint_limits", "licence_note",
+             *FRAMES)
 # The order every entry is written in, so that a diff of catalog.json reads
 # the same way as a diff of its source.
 _FIELDS = ("id", "name", "kind", "category", "family", "maker", "tags", "licence",
-           "licence_note", "submodule", "entry", "format", "args", "mesh_base", *FRAMES)
+           "licence_note", "submodule", "entry", "format", "args", "mesh_base",
+           "joint_limits", *FRAMES)
 
 
 class CatalogError(ValueError):
@@ -101,7 +105,8 @@ def _entry(raw, *, where: str, family: str, maker: str) -> dict:
     missing = [key for key in _REQUIRED if key not in raw]
     if missing:
         raise CatalogError(f"{label}: missing {', '.join(missing)}")
-    for key in (*_REQUIRED, "kind", "category", "mesh_base", "licence_note", *FRAMES):
+    for key in (*_REQUIRED, "kind", "category", "mesh_base", "joint_limits", "licence_note",
+                *FRAMES):
         if key in raw and not (isinstance(raw[key], str) and raw[key].strip()):
             raise CatalogError(f"{label}: {key} must be a non-empty string")
         if key in raw and ("\t" in raw[key] or "\n" in raw[key]):
@@ -127,10 +132,13 @@ def _entry(raw, *, where: str, family: str, maker: str) -> dict:
     format_ = FORMATS.get(Path(entry).suffix)
     if format_ is None:
         raise CatalogError(f"{label}: entry must end in .xacro, .urdf or .xml (MJCF): {entry}")
-    for key in ("entry", "mesh_base"):
+    for key in PATHS:
         if key in raw and not _repository_relative(raw[key]):
             raise CatalogError(f"{label}: {key} must be relative to the repository root, "
                                f"without ..: {raw[key]}")
+    if "joint_limits" in raw and Path(raw["joint_limits"]).suffix not in (".yaml", ".yml"):
+        raise CatalogError(f"{label}: joint_limits must end in .yaml or .yml: "
+                           f"{raw['joint_limits']}")
     args = raw.get("args", {})
     if not isinstance(args, dict) or not all(
             isinstance(k, str) and isinstance(v, str) for k, v in args.items()):
@@ -140,8 +148,9 @@ def _entry(raw, *, where: str, family: str, maker: str) -> dict:
         raise CatalogError(f"{label}: an xacro argument may not be empty or contain whitespace")
     if format_ == "mjcf":
         # MuJoCo reads the model as it is: no xacro to give arguments to, and
-        # its <compiler meshdir> says where its meshes are.
-        for key in ("args", "mesh_base"):
+        # its <compiler meshdir> says where its meshes are. A MoveIt file names
+        # a URDF's joints, not the model's.
+        for key in ("args", "mesh_base", "joint_limits"):
             if raw.get(key):
                 raise CatalogError(f"{label}: an MJCF entry takes no {key}")
     if "flange_link" in raw and kind not in ROBOT_KINDS:
@@ -170,9 +179,10 @@ def _entry(raw, *, where: str, family: str, maker: str) -> dict:
         "family": family, "maker": maker, "tags": tags, "licence": raw["licence"],
         "licence_note": raw.get("licence_note"), "submodule": raw["submodule"],
         "entry": entry, "format": format_, "args": args, "mesh_base": raw.get("mesh_base"),
+        "joint_limits": raw.get("joint_limits"),
         **{key: raw.get(key) for key in FRAMES},
     }
-    for key in ("category", "licence_note", *FRAMES):
+    for key in ("category", "licence_note", "joint_limits", *FRAMES):
         if built[key] is None:
             del built[key]
     return {key: built[key] for key in _FIELDS if key in built}
@@ -304,7 +314,7 @@ def check(root: Path) -> list[str]:
             continue
         # A path inside an uncloned submodule cannot be checked; one outside
         # src/ (a wrapper kept in this repository) always can.
-        for key in ("entry", "mesh_base"):
+        for key in PATHS:
             value = entry.get(key)
             if value is None:
                 continue

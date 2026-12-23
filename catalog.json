@@ -2808,6 +2808,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_agilus_support/config/kr10_r1100_2_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -2824,6 +2825,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_agilus_support/config/kr10_r1100_3_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -2840,6 +2842,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_agilus_support/config/kr10_r900_2_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -2856,6 +2859,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_agilus_support/config/kr13_r900_3_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -2872,6 +2876,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_agilus_support/config/kr16_r1100_3_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -2888,6 +2893,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_agilus_support/config/kr4_r600_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -2904,6 +2910,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_agilus_support/config/kr6_r700_2_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -2920,6 +2927,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_agilus_support/config/kr6_r900_2_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -2936,6 +2944,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_agilus_support/config/kr7_r900_3_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -2952,6 +2961,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_cybertech_support/config/kr12_r1450_3_hw_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -2968,6 +2978,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_cybertech_support/config/kr16_r1610_2_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -2984,6 +2995,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_cybertech_support/config/kr16_r2010_2_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3000,6 +3012,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_cybertech_support/config/kr20_r1810_2_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3016,6 +3029,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_cybertech_support/config/kr20_r1820_2_e_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3032,6 +3046,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_cybertech_support/config/kr35_r1840_3_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3048,6 +3063,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_cybertech_support/config/kr35_r1840_3_hw_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3064,6 +3080,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_cybertech_support/config/kr8_r1440_2_arc_hw_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3080,6 +3097,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_cybertech_support/config/kr8_r2100_2_arc_hw_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3096,6 +3114,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_fortec_support/config/kr240_r3330_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3112,6 +3131,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_fortec_support/config/kr300_r2800_2_mt_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3128,6 +3148,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_fortec_support/config/kr340_r3400_2_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3144,6 +3165,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_fortec_support/config/kr360_r2830_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3160,6 +3182,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_fortec_support/config/kr500_r2800_2_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3176,6 +3199,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_fortec_support/config/kr560_r3100_2_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3192,6 +3216,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_fortec_support/config/kr600_r2830_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3208,6 +3233,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_fortec_support/config/kr800_r2800_2_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3224,6 +3250,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_iontec_support/config/kr20_r3100_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3240,6 +3267,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_iontec_support/config/kr30_r2100_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3256,6 +3284,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_iontec_support/config/kr50_r2100_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3272,6 +3301,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_iontec_support/config/kr50_r2500_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3288,6 +3318,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_iontec_support/config/kr70_r2100_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3304,6 +3335,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_lbr_iico_support/config/lbr_iico12_r1260_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3320,6 +3352,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_lbr_iico_support/config/lbr_iico7_r900_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3336,6 +3369,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_lbr_iisy_support/config/lbr_iisy11_r1300_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3352,6 +3386,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_lbr_iisy_support/config/lbr_iisy15_r930_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3368,6 +3403,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_lbr_iisy_support/config/lbr_iisy3_r760_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3384,6 +3420,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_lbr_iisy_support/config/lbr_iisy8_r930_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3400,6 +3437,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_quantec_support/config/kr120_r2700_2_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3416,6 +3454,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_quantec_support/config/kr150_r3100_2_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3432,6 +3471,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_quantec_support/config/kr210_r2700_2_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3448,6 +3488,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_quantec_support/config/kr210_r2700_extra_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3464,6 +3505,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_quantec_support/config/kr210_r3100_2_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3480,6 +3522,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_quantec_support/config/kr210_r3100_ultra_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3496,6 +3539,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_quantec_support/config/kr210_r3300_2_k_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3512,6 +3556,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_quantec_support/config/kr240_r2900_2_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
@@ -3528,6 +3573,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
+      "joint_limits": "src/kuka_robot_descriptions/kuka_quantec_support/config/kr300_r2700_2_joint_limits.yaml",
       "flange_link": "tool0"
     },
     {
