@@ -1,0 +1,12 @@
+# Airbot. Hand-edited; `meshkit index` builds catalog.json from these files.
+family: airbot
+maker: Airbot
+entries:
+  - id: airbot_mmk2
+    name: Airbot MMK2
+    category: humanoid
+    tags: [wheeled]
+    submodule: robot_descriptions
+    entry: src/robot_descriptions/humanoid/Airbot/airbot_mmk2_description/xacro/robot.xacro
+    licence: MIT
+    licence_note: the folder's LICENSE is MIT; its package.xml says BSD

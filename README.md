@@ -156,12 +156,25 @@ from [`catalog/`](catalog/).
 | `anymal_d_simple_description` | [ANYbotics/…](https://github.com/ANYbotics/anymal_d_simple_description) | `master` | ANYmal D |
 | `spot_description` | [rai-opensource/spot_description](https://github.com/rai-opensource/spot_description) | `main` | Boston Dynamics Spot |
 
+### Humanoids from fiveages
+
+fiveages gathers many makers' robots in one repository, its meshes repainted in Blender.
+Most need its second one too, for the sensors, wheels and grippers they share; the
+launcher clones both. The robots that take a gripper are listed without one where the
+description allows it.
+
+| Package | Upstream | Branch | Robots |
+| --- | --- | --- | --- |
+| `robot_descriptions` | [fiveages-sim/robot_descriptions](https://github.com/fiveages-sim/robot_descriptions) | `main` | AgiBot A2 and G1, Ai2 Robotics Bot2, Airbot MMK2, Astribot S1, Booster T1, DexForce W1 and W1 Pro, Dobot Atom, EngineAI PM01 and SA01, Galaxea R1 and R1 Pro, RealMan AIDAL and RS-01, RobotEra XBot, X Square Quanta X1, Zerith H1; AgiBot's OmniPicker (under grippers and hands) |
+| `robot-descriptions-common` | [fiveages-sim/robot-descriptions-common](https://github.com/fiveages-sim/robot-descriptions-common) | `main` | ChangingTek AG2F90-C and AG2F120S, Inspire EG2-4C2 (under grippers and hands) |
+
 ### Grippers and hands
 
 They mount on an arm's flange: `kind: end_effector` or `hand` in the catalog. The
 Franka Hand and Cobot Pump come from `franka_description`, Unitree's Z1 and Dex1-1
-grippers and Dex hands from `unitree_ros`, and Comau's vacuum gripper and rivet gun
-from `COMAU-ROS2-DRIVER`, above.
+grippers and Dex hands from `unitree_ros`, Comau's vacuum gripper and rivet gun from
+`COMAU-ROS2-DRIVER`, and AgiBot's, ChangingTek's and Inspire's grippers from fiveages,
+above.
 
 | Package | Upstream | Branch | Models |
 | --- | --- | --- | --- |
@@ -180,7 +193,7 @@ licence, in its folder.
 
 | Package | Upstream | Branch | Robots |
 | --- | --- | --- | --- |
-| `mujoco_menagerie` | [google-deepmind/mujoco_menagerie](https://github.com/google-deepmind/mujoco_menagerie) | `main` | UR5e (`ur5e_mjcf`); the humanoids Cassie, Apollo, Booster T1, Taku, Fourier N1, Berkeley Humanoid, TALOS, Adam Lite, OP3, RBY1-A and RBY1-M, ToddlerBot 2XC and 2XM |
+| `mujoco_menagerie` | [google-deepmind/mujoco_menagerie](https://github.com/google-deepmind/mujoco_menagerie) | `main` | UR5e (`ur5e_mjcf`); the humanoids Cassie, Apollo, Booster T1 (`booster_t1_mjcf`), Taku, Fourier N1, Berkeley Humanoid, TALOS, Adam Lite, OP3, RBY1-A and RBY1-M, ToddlerBot 2XC and 2XM |
 
 ## Layout
 
@@ -216,10 +229,11 @@ HTTPS override:
 # To take it after all: git config --unset submodule.src/mujoco_menagerie.update
 git config submodule.src/mujoco_menagerie.update none
 
-# first checkout
-git submodule update --init --recursive
+# first checkout. Not --recursive: some forks have submodules of their own, no entry
+# reads them, and one of fiveages' is private, which would stop the clone
+git submodule update --init
 # ...or, without an SSH key
-git -c url."https://github.com/".insteadOf=git@github.com: submodule update --init --recursive
+git -c url."https://github.com/".insteadOf=git@github.com: submodule update --init
 
 # catch a checkout up with the catalog's pin
 git submodule update -- src/<fork>

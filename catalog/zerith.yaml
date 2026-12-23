@@ -1,0 +1,11 @@
+# Zerith. Hand-edited; `meshkit index` builds catalog.json from these files.
+family: zerith
+maker: Zerith
+entries:
+  - id: zerith_h1
+    name: Zerith H1
+    category: humanoid
+    tags: [wheeled]
+    submodule: robot_descriptions
+    entry: src/robot_descriptions/humanoid/Zerith/zerith_h1_description/xacro/robot.xacro
+    licence: Apache-2.0

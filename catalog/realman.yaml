@@ -1,0 +1,22 @@
+# RealMan. Hand-edited; `meshkit index` builds catalog.json from these files.
+family: realman
+maker: RealMan
+entries:
+  - id: realman_aidal
+    name: RealMan AIDAL
+    category: humanoid
+    tags: [wheeled]
+    submodule: robot_descriptions
+    entry: src/robot_descriptions/humanoid/Realman/aidal_description/xacro/robot.xacro
+    licence: Apache-2.0
+    licence_note: the folder's LICENSE is Apache-2.0; its package.xml says BSD
+  - id: realman_rs01
+    name: RealMan RS-01
+    category: humanoid
+    tags: [wheeled]
+    submodule: robot_descriptions
+    entry: src/robot_descriptions/humanoid/Realman/rs01_description/xacro/robot.xacro
+    args:
+      type: "empty"
+    licence: Apache-2.0
+    licence_note: the repository's LICENSE is Apache-2.0; its package.xml says BSD-3-Clause

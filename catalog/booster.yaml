@@ -2,10 +2,17 @@
 family: booster
 maker: Booster Robotics
 entries:
-  - id: booster_t1
+  - id: booster_t1_mjcf
     name: Booster T1
     category: humanoid
     tags: [biped]
     submodule: mujoco_menagerie
     entry: src/mujoco_menagerie/booster_t1/t1.xml
+    licence: Apache-2.0
+  - id: booster_t1
+    name: Booster T1
+    category: humanoid
+    tags: [biped]
+    submodule: robot_descriptions
+    entry: src/robot_descriptions/humanoid/Booster/t1_description/xacro/robot.xacro
     licence: Apache-2.0
