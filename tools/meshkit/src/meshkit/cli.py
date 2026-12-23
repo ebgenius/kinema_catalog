@@ -10,6 +10,7 @@ import sys
 import tempfile
 from collections import Counter
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 
 from meshkit import __version__
@@ -662,7 +663,8 @@ def build_parser() -> argparse.ArgumentParser:
     ed.set_defaults(func=cmd_edit)
 
     bu = sub.add_parser("build", help="a family of the catalog as a release zip: "
-                        "<family>-glb.zip, a ROS 2 package for RViz and Gazebo")
+                        "<family>-glb.zip, a ROS 2 package for RViz and Gazebo, or with "
+                        "--blend <family>-blend.zip, rigged assets for Blender")
     # Not required=True: an empty list of families satisfies it. cmd_build
     # gives the usage error itself.
     bu_which = bu.add_mutually_exclusive_group()
@@ -672,6 +674,13 @@ def build_parser() -> argparse.ArgumentParser:
                     "git ignores)")
     bu.add_argument("--version", default="0.0.0", type=_package_version,
                     help="the packages' version, MAJOR.MINOR.PATCH (default: 0.0.0)")
+    bu.add_argument("--blend", action="store_true",
+                    help="build <family>-blend.zip instead: one asset .blend per robot, "
+                         "rigged by Kinema and shaded by Mesh Polish. Needs Blender")
+    bu.add_argument("--kinema", type=Path, metavar="ZIP",
+                    help="Kinema's release zip for this system (default: $KINEMA_ZIP)")
+    bu.add_argument("--mesh-polish", type=Path, metavar="ZIP",
+                    help="Mesh Polish's release zip (default: $MESH_POLISH_ZIP)")
     bu.set_defaults(func=cmd_build, usage_error=bu.error)
     return parser
 
@@ -692,6 +701,8 @@ def cmd_build(args) -> int:
 
     if not args.all and not args.family:
         args.usage_error("name a family, or --all")
+    if not args.blend and (args.kinema or args.mesh_polish):
+        args.usage_error("--kinema and --mesh-polish go with --blend")
     root = _root(args)
     try:
         known = families(root)
@@ -705,12 +716,21 @@ def cmd_build(args) -> int:
         raise SystemExit(f"meshkit build: no such family: {', '.join(unknown)} "
                          f"(families: {', '.join(sorted(known))})")
     out = args.out or root / "dist"
+    make = build_glb
+    if args.blend:
+        from meshkit.blend import build_blend, find_addons
+
+        try:
+            addons = find_addons({"kinema": args.kinema, "mesh_polish": args.mesh_polish})
+            make = partial(build_blend, blender=find_blender(), addons=addons)
+        except (BuildError, BlenderNotFound) as exc:
+            raise SystemExit(f"meshkit: {exc}") from None
     scanner = Scanner(root, suffixes=MESH_SUFFIXES)
     scanner.index()
     failed = []
     for family in chosen:
         try:
-            build_glb(root, family, out, version=args.version, scanner=scanner)
+            make(root, family, out, version=args.version, scanner=scanner)
         except (BuildError, OSError) as exc:     # OSError: a file that cannot be read
             print(f"meshkit: {exc}")
             failed.append(family)

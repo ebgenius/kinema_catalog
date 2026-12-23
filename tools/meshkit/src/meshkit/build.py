@@ -544,13 +544,30 @@ def _readme(name: str, family: str, entries: list[dict], parameters: bool) -> st
     return "\n".join(lines)
 
 
-def build_glb(root: Path, family: str, out: Path, *, version: str = "0.0.0",
-              scanner: Scanner | None = None, progress=print) -> Path:
-    """``<out>/<family>-glb.zip``; refused, with nothing written, if any entry
-    cannot be carried whole."""
+@dataclass
+class Assembled:
+    """A family's robots, every reference pointed into its ROS package."""
+    root: Path
+    name: str                        # the package's
+    entries: list[dict]
+    left_out: list[str]              # ids of the entries a ROS package cannot carry
+    files: dict[str, Path]           # place in the package -> the file that goes there
+    licences: dict[str, Path]        # the LICENSE files, the same way
+    urdfs: dict[str, bytes]          # place in the package -> the flat URDF
+    parameters: bool                 # a URDF names a ros2_control <parameters> file
+
+    def catalog_json(self) -> bytes:
+        """The entries' slice of ``catalog.json``, in the catalog's own shape, so
+        that its schema and loader read it."""
+        return (json.dumps({"schema_version": SCHEMA_VERSION, "entries": self.entries},
+                           indent=2, ensure_ascii=False) + "\n").encode()
+
+
+def assemble(root: Path, family: str, scanner: Scanner | None = None) -> Assembled:
+    """``family``'s robots rendered and rewritten, with every file they name; refused
+    if any entry cannot be carried whole."""
     root = root.resolve()
     name = package_name(family)
-    check_version(version)
     everything = [e for e in load_catalog(root) if e["family"] == family]
     if not everything:
         raise BuildError(f"no catalog entry in family {family!r}")
@@ -593,49 +610,66 @@ def build_glb(root: Path, family: str, out: Path, *, version: str = "0.0.0",
             ET.indent(robot)
             urdfs[where] = (b'<?xml version="1.0"?>\n'
                             + ET.tostring(robot, encoding="utf-8") + b"\n")
-    # Each place in the package -> the file whose bytes go there.
-    files = {where: path for path, where in package.files.items()}
     # Above each entry's own file too: a robot of primitives names no file.
     covered = [*package.files, *((root / e["entry"]).resolve() for e in entries)]
-    for where, path in _licences(root, covered, package.problems).items():
-        files.setdefault(where, path)
+    licences = _licences(root, covered, package.problems)
     if package.problems:
         problems = list(dict.fromkeys(package.problems))
         raise BuildError(f"{family}: not built, {len(problems)} problem(s):\n  "
                          + "\n  ".join(problems))
+    return Assembled(root, name, entries, left_out,
+                     {where: path for path, where in package.files.items()},
+                     licences, urdfs, parameters)
+
+
+def build_glb(root: Path, family: str, out: Path, *, version: str = "0.0.0",
+              scanner: Scanner | None = None, progress=print) -> Path:
+    """``<out>/<family>-glb.zip``; refused, with nothing written, if any entry
+    cannot be carried whole."""
+    check_version(version)
+    built = assemble(root, family, scanner)
+    name, entries = built.name, built.entries
+    files = {**built.licences, **built.files}
     licences = sorted({e["licence"] for e in entries if e.get("licence")})
     folders = sorted({"urdf", *(w.split("/", 1)[0] for w in files)})
     generated = {
         "package.xml": _package_xml(name, family, version, licences).encode(),
         "CMakeLists.txt": _cmakelists(name, folders).encode(),
-        "README.md": _readme(name, family, entries, parameters).encode(),
-        # The catalog's own shape, so that its schema and loader read it.
-        "catalog.json": (json.dumps({"schema_version": SCHEMA_VERSION, "entries": entries},
-                                    indent=2, ensure_ascii=False) + "\n").encode(),
-        **urdfs,
+        "README.md": _readme(name, family, entries, built.parameters).encode(),
+        "catalog.json": built.catalog_json(),
+        **built.urdfs,
     }
     target = out / f"{family}-glb.zip"
-    # Written beside the target and moved over it whole: a failed build
-    # leaves the last good zip, not half of one.
-    partial = None
+    write_zip(target, name, generated, files)
+    progress(f"{target}: {len(entries)} robots, {len(files)} files{left_out_note(built)}")
+    return target
+
+
+def left_out_note(built: Assembled) -> str:
+    return f"; left out, not URDF: {', '.join(built.left_out)}" if built.left_out else ""
+
+
+def write_zip(target: Path, folder: str, generated: dict[str, bytes],
+              files: dict[str, Path]) -> None:
+    """``target``, holding ``folder/`` with what was generated and the files given,
+    each at its place. Written beside the target and moved over it whole: a failed
+    build leaves the last good zip, not half of one."""
+    out, partial = target.parent, None
     try:
         out.mkdir(parents=True, exist_ok=True)
-        handle, partial = tempfile.mkstemp(prefix=f".{family}-glb-", suffix=".zip", dir=out)
+        handle, partial = tempfile.mkstemp(prefix=f".{target.stem}-", suffix=".zip", dir=out)
         os.close(handle)
         with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as archive:
             for where, data in sorted(generated.items()):
-                _add(archive, f"{name}/{where}", data)
+                _add(archive, f"{folder}/{where}", data)
             for where, path in sorted(files.items()):
-                _add(archive, f"{name}/{where}", path.read_bytes())
+                _add(archive, f"{folder}/{where}", path.read_bytes())
         os.replace(partial, target)
     except OSError as exc:
-        raise BuildError(f"{family}: not built, cannot write {target}: {exc}") from None
+        raise BuildError(f"{target.stem}: not built, cannot write {target}: {exc}") from None
     finally:
         if partial and os.path.exists(partial):
             os.remove(partial)
-    progress(f"{target}: {len(entries)} robots, {len(files)} files"
-             + (f"; left out, not URDF: {', '.join(left_out)}" if left_out else ""))
-    return target
 
 
 def _add(archive: zipfile.ZipFile, name: str, data: bytes) -> None:

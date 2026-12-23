@@ -181,6 +181,7 @@ def run_script(
     *,
     log_path: Path,
     timeout: float | None = DEFAULT_TIMEOUT,
+    env: dict[str, str] | None = None,
 ) -> int:
     """Run ``script`` inside Blender, headless, and log everything it prints.
 
@@ -191,6 +192,8 @@ def run_script(
     A Blender still running after ``timeout`` seconds is stopped, and
     ``TIMED_OUT`` returned like any other failing status: whatever the job had
     already written to its results file is still there to read.
+
+    ``env`` is Blender's whole environment, by default this process's.
     """
     command = [
         str(blender.path),
@@ -210,6 +213,7 @@ def run_script(
                 stderr=subprocess.STDOUT,
                 timeout=timeout,
                 check=False,
+                env=env,
             )
     except subprocess.TimeoutExpired:
         # subprocess.run has already killed Blender by the time this is raised.
