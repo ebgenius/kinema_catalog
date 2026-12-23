@@ -37,8 +37,8 @@
           "args": { "maxProperties": 0 },
           "mesh_base": { "type": "null" }
         },
-        "not": { "anyOf": [{ "required": ["flange_link"] }, { "required": ["mount_link"] },
-                           { "required": ["tcp_link"] }] } }
+        "not": { "anyOf": [{ "required": ["joint_limits"] }, { "required": ["flange_link"] },
+                           { "required": ["mount_link"] }, { "required": ["tcp_link"] }] } }
       }, {
         "if": { "properties": { "kind": { "const": "robot" } } },
         "else": { "not": { "required": ["flange_link"] } }
@@ -100,6 +100,10 @@
         "mesh_base": {
           "description": "For a URDF that names its meshes by relative path: the directory, relative to the repository root, that they resolve against. null when meshes use package://.",
           "type": ["string", "null"]
+        },
+        "joint_limits": {
+          "description": "A MoveIt joint_limits file for the description's joints, with the acceleration limits a URDF cannot hold, relative to the repository root. Named only where someone has read the file and the accelerations are the maker's; absent where there is none, or it holds placeholders.",
+          "type": "string", "pattern": "\\.ya?ml$"
         },
         "flange_link": {
           "description": "A robot's: the link a tool mounts on, its origin on the mounting face and its z axis out of the flange (tool0's convention, REP-199). Absent where the catalog does not say yet.",

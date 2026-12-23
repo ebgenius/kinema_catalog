@@ -152,6 +152,9 @@ def test_a_label_out_of_its_lists_is_refused(tmp_path, entry, message):
     ("    mesh_base: /tmp\n", "mesh_base must be relative"),
     ("    mesh_base: C:/meshes\n", "mesh_base must be relative"),
     ("    mesh_base: src/arm_fork/../other_fork\n", "mesh_base must be relative"),
+    ("    joint_limits: C:/limits.yaml\n", "joint_limits must be relative"),
+    ("    joint_limits: src/arm_fork/limits.xacro\n", "joint_limits must end in .yaml"),
+    ("    joint_limits: 5\n", "joint_limits must be a non-empty string"),
 ])
 def test_a_bad_entry_names_itself(tmp_path, extra, message):
     make(tmp_path, entries=ENTRY.format(id="arm", submodule="arm_fork") + extra)
@@ -362,6 +365,59 @@ def test_the_schema_holds_an_mjcf_entry_to_its_shape(entry, valid):
         "id": "x", "name": "X", "kind": "robot", "category": "arm", "family": "acme",
         "maker": "Acme", "tags": [], "licence": "MIT", "submodule": "x",
         "args": {}, "mesh_base": None, **entry}]}
+    errors = list(jsonschema.Draft202012Validator(schema).iter_errors(document))
+    assert (not errors) == valid, errors
+
+
+# ----------------------------------------------------------- joint limits (#146)
+
+LIMITS = "    joint_limits: src/arm_fork/config/joint_limits.yaml\n"
+
+
+def test_joint_limits_are_in_the_index_only_where_an_entry_names_them(tmp_path):
+    entries = (ENTRY.format(id="arm", submodule="arm_fork") + LIMITS
+               + ENTRY.format(id="other", submodule="arm_fork"))
+    built = catalog.build(make(tmp_path, entries=entries))["entries"]
+    assert built[0]["joint_limits"] == "src/arm_fork/config/joint_limits.yaml"
+    assert "joint_limits" not in built[1]
+
+
+def test_check_finds_a_missing_joint_limits_file(tmp_path):
+    root = make(tmp_path, entries=ENTRY.format(id="arm", submodule="arm_fork") + LIMITS)
+    entry = root / "src/arm_fork/urdf/arm.urdf.xacro"
+    entry.parent.mkdir(parents=True, exist_ok=True)
+    entry.write_text("<robot/>", encoding="utf-8")
+    catalog.write(root)
+    assert catalog.check(root) == [
+        "acme/arm: joint_limits src/arm_fork/config/joint_limits.yaml does not exist"]
+    limits = root / "src/arm_fork/config/joint_limits.yaml"
+    limits.mkdir(parents=True)
+    assert catalog.check(root) == [
+        "acme/arm: joint_limits src/arm_fork/config/joint_limits.yaml is not a file"]
+    limits.rmdir()
+    limits.write_text("joint_limits: {}\n", encoding="utf-8")
+    assert catalog.check(root) == []
+
+
+def test_an_mjcf_entry_takes_no_joint_limits(tmp_path):
+    entry = ENTRY.format(id="arm", submodule="arm_fork").replace(
+        "urdf/arm.urdf.xacro", "arm.xml") + LIMITS
+    with pytest.raises(catalog.CatalogError, match="takes no joint_limits"):
+        catalog.build(make(tmp_path, entries=entry))
+
+
+@pytest.mark.parametrize(("entry", "valid"), [
+    ({"joint_limits": "src/x/limits.yaml"}, True),
+    ({"joint_limits": "src/x/limits.yml"}, True),
+    ({"joint_limits": "src/x/limits.xacro"}, False),
+    ({"joint_limits": "src/x/limits.yaml", "entry": "src/x/x.xml", "format": "mjcf"}, False),
+])
+def test_the_schema_holds_joint_limits_to_a_yaml_file(entry, valid):
+    schema = json.loads((REPO / catalog.SCHEMA_FILE).read_text(encoding="utf-8"))
+    document = {"schema_version": catalog.SCHEMA_VERSION, "entries": [{
+        "id": "x", "name": "X", "kind": "robot", "category": "arm", "family": "acme",
+        "maker": "Acme", "tags": [], "licence": "MIT", "submodule": "x",
+        "entry": "src/x/x.urdf", "format": "urdf", "args": {}, "mesh_base": None, **entry}]}
     errors = list(jsonschema.Draft202012Validator(schema).iter_errors(document))
     assert (not errors) == valid, errors
 

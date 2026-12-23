@@ -31,6 +31,7 @@ entries:
 | `licence_note` | no | What the licence restricts, where it restricts anything (the UR20's and UR30's meshes). |
 | `args` | no | xacro arguments, passed as `name:=value`. Values are strings, without whitespace. Not on an MJCF entry. |
 | `mesh_base` | no | For a URDF that names meshes by relative path: the directory they resolve against, relative to the repository root. Not on an MJCF entry: MuJoCo finds its files itself, under `<compiler meshdir>` or the like when the model gives one, else beside the file that names them. |
+| `joint_limits` | no | A MoveIt joint limits file, `.yaml` or `.yml`, relative to the repository root and usually in the fork. Only where its accelerations are real: see "Joint limits" below. Not on an MJCF entry. |
 | `kind` | no | How the entry is used; `robot` by default. See below. |
 | `tags` | no | What `kind` and `category` leave out, from the list below. |
 | `flange_link` | no | A robot's: the link a tool mounts on. See "Mount frames" below. |
@@ -178,6 +179,26 @@ so far, each with an issue of its own on #27 unless it says otherwise:
 if one names no link, or a TCP is not below its mounting link. An MJCF entry takes none
 yet: they name URDF links.
 
+### Joint limits
+
+A URDF holds each joint's position, velocity and effort limits, but no acceleration limit;
+MoveIt keeps those in a `joint_limits.yaml`. `joint_limits` names that file where the maker
+publishes one with real accelerations. Set it by hand, after reading the file: many hold a
+placeholder, which would pass for the maker's figure once loaded.
+
+So far KUKA's KR, iiCO and iiSY arms have one. KUKA works its accelerations out from the
+worst-case time each joint takes to reach full speed. Left out after reading:
+
+| Fork | Why |
+| --- | --- |
+| `abb_ros2` | One file, for the IRB 1200: 5 for every joint, marked "should be updated to actual values" |
+| `interbotix_ros_manipulators`, `open_manipulator`, `xarm_ros2` | 5 or 10 for every arm joint, or none |
+| `clearpath_common` | 1, 5 or 10 for nearly every joint |
+| `doosan-robot2` | The values look like velocity limits |
+| `ros2_kortex` | 8.6 for most joints, with no source given |
+| `Universal_Robots_ROS2_Description`, `MyCo-ROS2` | No accelerations |
+| `franka_description`, the LBR iiwa and Med | No accelerations, and not MoveIt's layout |
+
 ## Rebuilding and checking
 
 ```sh
@@ -191,7 +212,7 @@ The check, which the tests also run, wants:
 - an entry for every submodule in `.gitmodules`;
 - every entry's submodule to be in `.gitmodules`, and its paths inside that
   submodule;
-- every `entry` and `mesh_base` to exist. For a submodule that isn't cloned, only
+- every `entry`, `mesh_base` and `joint_limits` to exist. For a submodule that isn't cloned, only
   paths outside `src/` can be checked;
 - every `kind`, `category` and tag to be in its list, a `category` on every robot,
   and none on anything else.
