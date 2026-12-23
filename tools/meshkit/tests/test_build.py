@@ -535,4 +535,6 @@ def test_the_readme_says_joint_limits_are_not_in_the_package():
     entry = {"id": "arm", "name": "Arm", "licence": "MIT"}
     limits = {**entry, "joint_limits": "src/arm_fork/config/joint_limits.yaml"}
     assert "`joint_limits`" not in _readme("pkg", "acme", [entry], False)
-    assert "does not hold" in _readme("pkg", "acme", [entry, limits], False)
+    line = next(line for line in _readme("pkg", "acme", [entry, limits], False).splitlines()
+                if line.startswith("`joint_limits`"))
+    assert "does not hold" in line
