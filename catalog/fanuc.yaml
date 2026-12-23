@@ -273,12 +273,14 @@ entries:
   - id: m810_190_20b
     name: FANUC M-810/190-20B
     category: arm
+    flange_link: fanuc_flange
     submodule: fanuc_description
     entry: src/fanuc_description/fanuc_m810_description/robot/m810_190_20b.urdf.xacro
     licence: Apache-2.0
   - id: m810_270_27b
     name: FANUC M-810/270-27B
     category: arm
+    flange_link: fanuc_flange
     submodule: fanuc_description
     entry: src/fanuc_description/fanuc_m810_description/robot/m810_270_27b.urdf.xacro
     licence: Apache-2.0
@@ -313,6 +315,7 @@ entries:
   - id: r1000ia_80f
     name: FANUC R-1000iA/80F (R-1000/80-22A)
     category: arm
+    flange_link: fanuc_flange
     submodule: fanuc_description
     entry: src/fanuc_description/fanuc_r1000ia_description/robot/r1000ia_80f.urdf.xacro
     licence: Apache-2.0

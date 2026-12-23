@@ -11,6 +11,7 @@ entries:
   - id: omy_3m
     name: ROBOTIS OpenMANIPULATOR-Y 3M
     category: arm
+    flange_link: tool0
     submodule: open_manipulator
     entry: src/open_manipulator/open_manipulator_description/urdf/omy_3m/omy_3m.urdf.xacro
     licence: Apache-2.0

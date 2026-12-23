@@ -48,6 +48,7 @@ entries:
   - id: gp165r
     name: Yaskawa Motoman GP165R
     category: arm
+    flange_link: tool0
     submodule: motoman_ros2_support_packages
     entry: src/motoman_ros2_support_packages/motoman_gp165r_support/urdf/gp165r.xacro
     licence: BSD-3-Clause
