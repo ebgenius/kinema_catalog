@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 import meshkit.catalog
-from meshkit.build import BuildError, build_glb
+from meshkit.build import BuildError, _readme, build_glb
 from meshkit.cli import main
 
 ARM = "src/arm_fork/arm_description"
@@ -529,3 +529,10 @@ def test_a_mount_frame_that_names_a_link_is_carried_in_the_zip_catalog(catalog):
         name = next(n for n in archive.namelist() if n.endswith("catalog.json"))
         [entry] = json.loads(archive.read(name))["entries"]
     assert entry["flange_link"] == "tool"
+
+
+def test_the_readme_says_joint_limits_are_not_in_the_package():
+    entry = {"id": "arm", "name": "Arm", "licence": "MIT"}
+    limits = {**entry, "joint_limits": "src/arm_fork/config/joint_limits.yaml"}
+    assert "`joint_limits`" not in _readme("pkg", "acme", [entry], False)
+    assert "does not hold" in _readme("pkg", "acme", [entry, limits], False)

@@ -533,6 +533,12 @@ def _readme(name: str, family: str, entries: list[dict], parameters: bool) -> st
         "pinned to. A robot's URDF here is `urdf/<id>.urdf`.",
         "",
     ]
+    if any("joint_limits" in e for e in entries):
+        lines += [
+            "`joint_limits` is a path in kinema_catalog too: the file with a robot's "
+            "acceleration limits, which this package does not hold.",
+            "",
+        ]
     if parameters:
         lines += [
             "A ros2_control `<parameters>` file is named by `package://` like everything "
