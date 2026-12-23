@@ -1,0 +1,18 @@
+# Rainbow Robotics. Hand-edited; `meshkit index` builds catalog.json from these files.
+family: rainbow
+maker: Rainbow Robotics
+entries:
+  - id: rby1_a
+    name: Rainbow Robotics RBY1-A
+    category: humanoid
+    tags: [wheeled]
+    submodule: mujoco_menagerie
+    entry: src/mujoco_menagerie/rainbow_robotics_rby1/rby1a_1.2_no_gripper.xml
+    licence: Apache-2.0
+  - id: rby1_m
+    name: Rainbow Robotics RBY1-M
+    category: humanoid
+    tags: [wheeled]
+    submodule: mujoco_menagerie
+    entry: src/mujoco_menagerie/rainbow_robotics_rby1/rby1m_1.2_no_gripper.xml
+    licence: Apache-2.0

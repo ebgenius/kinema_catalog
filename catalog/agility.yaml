@@ -1,0 +1,11 @@
+# Agility Robotics. Hand-edited; `meshkit index` builds catalog.json from these files.
+family: agility
+maker: Agility Robotics
+entries:
+  - id: cassie
+    name: Agility Cassie
+    category: humanoid
+    tags: [biped]
+    submodule: mujoco_menagerie
+    entry: src/mujoco_menagerie/agility_cassie/cassie.xml
+    licence: MIT

@@ -1,0 +1,18 @@
+# ToddlerBot. Hand-edited; `meshkit index` builds catalog.json from these files.
+family: toddlerbot
+maker: ToddlerBot
+entries:
+  - id: toddlerbot_2xc
+    name: ToddlerBot 2XC
+    category: humanoid
+    tags: [biped]
+    submodule: mujoco_menagerie
+    entry: src/mujoco_menagerie/toddlerbot_2xc/toddlerbot_2xc.xml
+    licence: MIT
+  - id: toddlerbot_2xm
+    name: ToddlerBot 2XM
+    category: humanoid
+    tags: [biped]
+    submodule: mujoco_menagerie
+    entry: src/mujoco_menagerie/toddlerbot_2xm/toddlerbot_2xm.xml
+    licence: MIT

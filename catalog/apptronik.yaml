@@ -1,0 +1,11 @@
+# Apptronik. Hand-edited; `meshkit index` builds catalog.json from these files.
+family: apptronik
+maker: Apptronik
+entries:
+  - id: apollo
+    name: Apptronik Apollo
+    category: humanoid
+    tags: [biped]
+    submodule: mujoco_menagerie
+    entry: src/mujoco_menagerie/apptronik_apollo/apptronik_apollo.xml
+    licence: Apache-2.0

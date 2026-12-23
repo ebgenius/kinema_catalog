@@ -1,0 +1,11 @@
+# Fourier. Hand-edited; `meshkit index` builds catalog.json from these files.
+family: fourier
+maker: Fourier
+entries:
+  - id: fourier_n1
+    name: Fourier N1
+    category: humanoid
+    tags: [biped]
+    submodule: mujoco_menagerie
+    entry: src/mujoco_menagerie/fourier_n1/n1.xml
+    licence: Apache-2.0
