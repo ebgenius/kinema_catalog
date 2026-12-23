@@ -1,0 +1,11 @@
+# Booster Robotics. Hand-edited; `meshkit index` builds catalog.json from these files.
+family: booster
+maker: Booster Robotics
+entries:
+  - id: booster_t1
+    name: Booster T1
+    category: humanoid
+    tags: [biped]
+    submodule: mujoco_menagerie
+    entry: src/mujoco_menagerie/booster_t1/t1.xml
+    licence: Apache-2.0

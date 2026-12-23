@@ -1,0 +1,11 @@
+# dyna robotics. Hand-edited; `meshkit index` builds catalog.json from these files.
+family: dyna
+maker: dyna robotics
+entries:
+  - id: taku
+    name: dyna Taku
+    category: humanoid
+    tags: [wheeled]
+    submodule: mujoco_menagerie
+    entry: src/mujoco_menagerie/dyna_taku/taku.xml
+    licence: Apache-2.0

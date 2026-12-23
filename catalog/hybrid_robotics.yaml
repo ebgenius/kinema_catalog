@@ -1,0 +1,11 @@
+# Hybrid Robotics, UC Berkeley. Hand-edited; `meshkit index` builds catalog.json from these files.
+family: hybrid_robotics
+maker: Hybrid Robotics, UC Berkeley
+entries:
+  - id: berkeley_humanoid
+    name: Berkeley Humanoid
+    category: humanoid
+    tags: [biped]
+    submodule: mujoco_menagerie
+    entry: src/mujoco_menagerie/berkeley_humanoid/berkeley_humanoid.xml
+    licence: BSD-3-Clause

@@ -36,6 +36,23 @@
       "flange_link": "tool0"
     },
     {
+      "id": "cassie",
+      "name": "Agility Cassie",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "agility",
+      "maker": "Agility Robotics",
+      "tags": [
+        "biped"
+      ],
+      "licence": "MIT",
+      "submodule": "mujoco_menagerie",
+      "entry": "src/mujoco_menagerie/agility_cassie/cassie.xml",
+      "format": "mjcf",
+      "args": {},
+      "mesh_base": null
+    },
+    {
       "id": "anymal_b",
       "name": "ANYbotics ANYmal B",
       "kind": "robot",
@@ -77,6 +94,40 @@
       "submodule": "anymal_d_simple_description",
       "entry": "src/anymal_d_simple_description/urdf/anymal.urdf",
       "format": "urdf",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "apollo",
+      "name": "Apptronik Apollo",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "apptronik",
+      "maker": "Apptronik",
+      "tags": [
+        "biped"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "mujoco_menagerie",
+      "entry": "src/mujoco_menagerie/apptronik_apollo/apptronik_apollo.xml",
+      "format": "mjcf",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "booster_t1",
+      "name": "Booster T1",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "booster",
+      "maker": "Booster Robotics",
+      "tags": [
+        "biped"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "mujoco_menagerie",
+      "entry": "src/mujoco_menagerie/booster_t1/t1.xml",
+      "format": "mjcf",
       "args": {},
       "mesh_base": null
     },
@@ -970,6 +1021,23 @@
       "args": {},
       "mesh_base": null,
       "flange_link": "arm_link_6"
+    },
+    {
+      "id": "taku",
+      "name": "dyna Taku",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "dyna",
+      "maker": "dyna robotics",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "mujoco_menagerie",
+      "entry": "src/mujoco_menagerie/dyna_taku/taku.xml",
+      "format": "mjcf",
+      "args": {},
+      "mesh_base": null
     },
     {
       "id": "cr_50f_16b",
@@ -2108,6 +2176,23 @@
       "flange_link": "fanuc_flange"
     },
     {
+      "id": "fourier_n1",
+      "name": "Fourier N1",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "fourier",
+      "maker": "Fourier",
+      "tags": [
+        "biped"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "mujoco_menagerie",
+      "entry": "src/mujoco_menagerie/fourier_n1/n1.xml",
+      "format": "mjcf",
+      "args": {},
+      "mesh_base": null
+    },
+    {
       "id": "fr3",
       "name": "Franka FR3",
       "kind": "robot",
@@ -2213,6 +2298,23 @@
       "mesh_base": null,
       "mount_link": "fp3_cobot_pump",
       "tcp_link": "fp3_cobot_pump_tcp"
+    },
+    {
+      "id": "berkeley_humanoid",
+      "name": "Berkeley Humanoid",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "hybrid_robotics",
+      "maker": "Hybrid Robotics, UC Berkeley",
+      "tags": [
+        "biped"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "mujoco_menagerie",
+      "entry": "src/mujoco_menagerie/berkeley_humanoid/berkeley_humanoid.xml",
+      "format": "mjcf",
+      "args": {},
+      "mesh_base": null
     },
     {
       "id": "px100",
@@ -3162,6 +3264,74 @@
       "mesh_base": null
     },
     {
+      "id": "talos",
+      "name": "PAL TALOS",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "pal",
+      "maker": "PAL Robotics",
+      "tags": [
+        "biped"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "mujoco_menagerie",
+      "entry": "src/mujoco_menagerie/pal_talos/talos.xml",
+      "format": "mjcf",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "adam_lite",
+      "name": "PNDbotics Adam Lite",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "pndbotics",
+      "maker": "PNDbotics",
+      "tags": [
+        "biped"
+      ],
+      "licence": "MIT",
+      "submodule": "mujoco_menagerie",
+      "entry": "src/mujoco_menagerie/pndbotics_adam_lite/adam_lite.xml",
+      "format": "mjcf",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "rby1_a",
+      "name": "Rainbow Robotics RBY1-A",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "rainbow",
+      "maker": "Rainbow Robotics",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "mujoco_menagerie",
+      "entry": "src/mujoco_menagerie/rainbow_robotics_rby1/rby1a_1.2_no_gripper.xml",
+      "format": "mjcf",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "rby1_m",
+      "name": "Rainbow Robotics RBY1-M",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "rainbow",
+      "maker": "Rainbow Robotics",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "mujoco_menagerie",
+      "entry": "src/mujoco_menagerie/rainbow_robotics_rby1/rby1m_1.2_no_gripper.xml",
+      "format": "mjcf",
+      "args": {},
+      "mesh_base": null
+    },
+    {
       "id": "robotiq_2f_85",
       "name": "Robotiq 2F-85",
       "kind": "end_effector",
@@ -3327,6 +3497,23 @@
       "mesh_base": null
     },
     {
+      "id": "op3",
+      "name": "ROBOTIS OP3",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "robotis",
+      "maker": "ROBOTIS",
+      "tags": [
+        "biped"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "mujoco_menagerie",
+      "entry": "src/mujoco_menagerie/robotis_op3/op3.xml",
+      "format": "mjcf",
+      "args": {},
+      "mesh_base": null
+    },
+    {
       "id": "schunk_egp",
       "name": "SCHUNK EGP",
       "kind": "end_effector",
@@ -3461,6 +3648,40 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/SO-ARM100/Simulation/SO101"
+    },
+    {
+      "id": "toddlerbot_2xc",
+      "name": "ToddlerBot 2XC",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "toddlerbot",
+      "maker": "ToddlerBot",
+      "tags": [
+        "biped"
+      ],
+      "licence": "MIT",
+      "submodule": "mujoco_menagerie",
+      "entry": "src/mujoco_menagerie/toddlerbot_2xc/toddlerbot_2xc.xml",
+      "format": "mjcf",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "toddlerbot_2xm",
+      "name": "ToddlerBot 2XM",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "toddlerbot",
+      "maker": "ToddlerBot",
+      "tags": [
+        "biped"
+      ],
+      "licence": "MIT",
+      "submodule": "mujoco_menagerie",
+      "entry": "src/mujoco_menagerie/toddlerbot_2xm/toddlerbot_2xm.xml",
+      "format": "mjcf",
+      "args": {},
+      "mesh_base": null
     },
     {
       "id": "xarm5",

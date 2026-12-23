@@ -36,3 +36,10 @@ entries:
     submodule: turtlebot3
     entry: src/turtlebot3/turtlebot3_description/urdf/turtlebot3_waffle_pi.urdf
     licence: Apache-2.0
+  - id: op3
+    name: ROBOTIS OP3
+    category: humanoid
+    tags: [biped]
+    submodule: mujoco_menagerie
+    entry: src/mujoco_menagerie/robotis_op3/op3.xml
+    licence: Apache-2.0

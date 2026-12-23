@@ -171,16 +171,16 @@ from `COMAU-ROS2-DRIVER`, above.
 
 ### MuJoCo models (MJCF)
 
-For Kinema. Kinema reads an MJCF file through **Import URDF File…** already; importing
-one from the Catalog Folder waits on
-[ebgenius/kinema#173](https://github.com/ebgenius/kinema/issues/173), and until then an
-`mjcf` entry is left out of its list. Where a robot has a ROS description too, the
+For Kinema. Kinema reads an MJCF file through **Import URDF File…**. Importing one from
+the Catalog Folder comes with the release after v0.6.0
+([ebgenius/kinema#173](https://github.com/ebgenius/kinema/issues/173)); an older Kinema
+leaves an `mjcf` entry out of its list. Where a robot has a ROS description too, the
 catalog keeps both, and the entry's `format` tells them apart. Each Menagerie model carries its own
 licence, in its folder.
 
 | Package | Upstream | Branch | Robots |
 | --- | --- | --- | --- |
-| `mujoco_menagerie` | [google-deepmind/mujoco_menagerie](https://github.com/google-deepmind/mujoco_menagerie) | `main` | UR5e (`ur5e_mjcf`) |
+| `mujoco_menagerie` | [google-deepmind/mujoco_menagerie](https://github.com/google-deepmind/mujoco_menagerie) | `main` | UR5e (`ur5e_mjcf`); the humanoids Cassie, Apollo, Booster T1, Taku, Fourier N1, Berkeley Humanoid, TALOS, Adam Lite, OP3, RBY1-A and RBY1-M, ToddlerBot 2XC and 2XM |
 
 ## Layout
 
