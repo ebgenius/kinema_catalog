@@ -313,7 +313,8 @@
       "entry": "src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/aura_description/robots/aura_robot.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "tool0"
     },
     {
       "id": "edo",
@@ -363,7 +364,8 @@
       "entry": "src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/nj130-26_description/robots/nj130-26_robot.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "tool0"
     },
     {
       "id": "nj220",
@@ -379,7 +381,8 @@
       "entry": "src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/nj220_description/robots/nj220_robot.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "tool0"
     },
     {
       "id": "nj4_110",
@@ -395,7 +398,8 @@
       "entry": "src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/nj4-110_description/robots/nj4-110_robot.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "tool0"
     },
     {
       "id": "nj4_170_29",
@@ -411,7 +415,8 @@
       "entry": "src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/nj4-170-29_description/robots/nj4-170-29_robot.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "tool0"
     },
     {
       "id": "nj60",
@@ -511,7 +516,7 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
-      "flange_link": "ee_link"
+      "flange_link": "tool0"
     },
     {
       "id": "racer7_14",
@@ -1547,7 +1552,8 @@
       "entry": "src/fanuc_description/fanuc_m810_description/robot/m810_190_20b.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "fanuc_flange"
     },
     {
       "id": "m810_270_27b",
@@ -1562,7 +1568,8 @@
       "entry": "src/fanuc_description/fanuc_m810_description/robot/m810_270_27b.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "fanuc_flange"
     },
     {
       "id": "p350ia_45_lh",
@@ -1641,7 +1648,8 @@
       "entry": "src/fanuc_description/fanuc_r1000ia_description/robot/r1000ia_80f.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "fanuc_flange"
     },
     {
       "id": "r2000_120r_39e",
@@ -3222,7 +3230,8 @@
       "entry": "src/open_manipulator/open_manipulator_description/urdf/omy_3m/omy_3m.urdf.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "tool0"
     },
     {
       "id": "tb3_burger",
@@ -4310,7 +4319,8 @@
       "entry": "src/motoman_ros2_support_packages/motoman_gp165r_support/urdf/gp165r.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "tool0"
     },
     {
       "id": "gp180",

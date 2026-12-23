@@ -139,13 +139,18 @@ rendered description, at its zero pose, bears it out: the link's z axis lies alo
 the last wrist joint's axis and points away from the wrist, and the wrist's own mesh
 stops at the link's xy plane (a central spigot aside).
 
+Where the mesh and the maker's dimension drawing disagree on where the flange is, the
+drawing wins, so a tool sits where it does on the real robot. FANUC's M-810s and
+R-1000iA/80F keep their `fanuc_flange`, though the wrist mesh runs 15-17 mm past it: a tool
+looks sunk in by that much. The NJ 220's mesh ends 3 mm short of its `tool0`. One exception:
+Comau draws the NJ4 110 with a 53 mm ring on the wrist, which the mesh lacks; its `tool0`
+is on the mesh's face, or a tool would float off the model.
+
 Each is optional, and absent where the catalog doesn't say yet. They apply to arms,
 grippers and hands only: a humanoid, or a quadruped or mobile base with no arm, takes none. Left out
 so far, each with an issue of its own on #27 unless it says otherwise:
 
-- an arm whose end frame sits behind the mounting face (FANUC's M-810 and R-1000iA/80F,
-  Comau's Aura, NJ 130, NJ 220 and NJ4s), or is turned wrong (the GP165R, the
-  OpenMANIPULATOR-Y), or that has no flange frame (the Unitree Z1);
+- an arm that has no flange frame (the Unitree Z1);
 - an arm that comes with its tool on: Interbotix, the OpenMANIPULATOR-X, the Gen3 Lite, the
   SO-ARMs, the RACER-3 RoboLab, the RACER-5 COBOT on its rail, Spot's arm, the Aliengo's Z1;
 - an arm entry with two flanges, since `flange_link` names one, and the MJCF UR5e (below):

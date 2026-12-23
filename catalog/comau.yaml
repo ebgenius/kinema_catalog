@@ -7,6 +7,7 @@ entries:
   - id: aura
     name: Comau AURA
     category: arm
+    flange_link: tool0
     submodule: COMAU-ROS2-DRIVER
     entry: src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/aura_description/robots/aura_robot.urdf.xacro
     licence: MIT
@@ -30,6 +31,7 @@ entries:
   - id: nj130_26
     name: Comau NJ 130-2.6
     category: arm
+    flange_link: tool0
     submodule: COMAU-ROS2-DRIVER
     entry: src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/nj130-26_description/robots/nj130-26_robot.urdf.xacro
     licence: MIT
@@ -37,6 +39,7 @@ entries:
   - id: nj220
     name: Comau NJ 220
     category: arm
+    flange_link: tool0
     submodule: COMAU-ROS2-DRIVER
     entry: src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/nj220_description/robots/nj220_robot.urdf.xacro
     licence: MIT
@@ -44,6 +47,7 @@ entries:
   - id: nj4_110
     name: Comau NJ4 110
     category: arm
+    flange_link: tool0
     submodule: COMAU-ROS2-DRIVER
     entry: src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/nj4-110_description/robots/nj4-110_robot.urdf.xacro
     licence: MIT
@@ -51,6 +55,7 @@ entries:
   - id: nj4_170_29
     name: Comau NJ4 170-2.9
     category: arm
+    flange_link: tool0
     submodule: COMAU-ROS2-DRIVER
     entry: src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/nj4-170-29_description/robots/nj4-170-29_robot.urdf.xacro
     licence: MIT
@@ -96,7 +101,7 @@ entries:
   - id: racer5_cobot
     name: Comau Racer-5 COBOT
     category: arm
-    flange_link: ee_link
+    flange_link: tool0
     submodule: COMAU-ROS2-DRIVER
     entry: src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/racer5-cobot_description/robots/racer5-cobot_robot.urdf.xacro
     licence: MIT
