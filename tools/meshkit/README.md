@@ -523,6 +523,7 @@ uv run meshkit edit ../../src/kuka_robot_descriptions/.../link_1.glb
 uv run meshkit edit link_1.glb --script recolour.py   # the same, by code, headless
 uv run meshkit verify link_1.glb                       # coloured some other way
 uv run meshkit verify --fork kuka_robot_descriptions   # every GLB the fork's lock records
+uv run meshkit verify link_1.glb --weighted-normals 30  # shaded again, see below
 ```
 
 `edit` opens the GLB in Blender as a `.blend`. Colour it, save, and close Blender.
@@ -581,6 +582,22 @@ recorded one: a change not yet recorded may be yours too. `verify` records it.
   the export again before it checks it.
 
 Materials, UVs and names are not checked. No Blender is needed: trimesh reads the GLB.
+
+**Weighted normals.** Smoothing by angle weighs each face at a vertex by its angle there,
+so on a coarse CAD mesh a thin bevel triangle tilts the normal of the wide flat face
+beside it, and the flat face shades like a dent. Blender's Weighted Normal modifier (Face
+Area, weight 50, Keep Sharp) weighs by area and leaves flat faces flat. A GLB shaded so
+fails `verify` as it stands: name the angle its edges were marked sharp at, one that suits
+that link, with `--weighted-normals ANGLE`. `verify` then rebuilds that shading from the
+GLB's triangles and holds every corner to it by the same rule (p99.9 within 2 degrees),
+instead of to the conversion's smoothing; the geometry is held exactly, as ever. A GLB
+that passes is yours, and the lock records the angle (`weighted_normals`), which every
+later `verify` and `edit` uses. Give the angle as it was used: 0.436 radians is 24.98
+degrees, and an edge between that and 25 turns a corner by 22.
+
+Blender drops the area weighting where a vertex's faces add up to less than 1e-6 square
+metres (1 mm²) and weighs by angle there. That is not documented: it was measured on the
+24 ABB links, all within 0.25 degrees of the rule with it, and up to 17 off without.
 
 **When upstream changes the mesh** under a GLB you coloured, the upstream report says
 so (*recolour*) and `verify` notes it. The GLB holds the old mesh until you delete it,

@@ -9,6 +9,11 @@ turns them by a few hundredths of a degree. Materials, UVs and names are not
 checked. A GLB that passes is recorded as yours (``materials: user``), and
 ``convert`` leaves it alone from then on.
 
+A GLB shaded again with weighted normals (Blender's Weighted Normal modifier,
+by face area) differs from the conversion's smoothing on purpose. Told the
+angle its edges were marked sharp at, ``verify`` rebuilds that shading instead
+and holds every corner to it as strictly, then records the angle.
+
 No Blender is needed to verify: trimesh reads the GLB, as the gate's second
 opinion does. ``edit`` needs one, to colour in.
 """
@@ -65,18 +70,23 @@ def check(glb: Path, entry: dict, tolerance: Tolerance = DEFAULT) -> list[str]:
                         f"NORMAL; a viewer shades them flat")
     if (too_large := primitive_problem(glb)):
         problems.append(too_large)
-    problems += [f"shading: {p}" for p in compare_normals(
-        entry.get("normal_deviation"), stats["normal_deviation"], tolerance,
-        reference="the conversion's")]
-    if entry.get("normals") == "smoothed":
-        angle = entry.get("smooth_angle")
+    weighted = entry.get("weighted_normals")
+    if weighted is None:
+        problems += [f"shading: {p}" for p in compare_normals(
+            entry.get("normal_deviation"), stats["normal_deviation"], tolerance,
+            reference="the conversion's")]
+    if weighted is not None or entry.get("normals") == "smoothed":
+        angle, weighting, rule = ((entry.get("smooth_angle"), "angle", "smoothing")
+                                  if weighted is None else
+                                  (weighted, "area", "weighting normals by area"))
         try:
-            smoothing = smoothing_error(glb, angle)
+            smoothing = smoothing_error(glb, angle, weighting)
         except Exception as exc:  # noqa: BLE001
             problems.append(f"shading: could not measure the smoothing: "
                             f"{type(exc).__name__}: {exc}")
         else:
-            problems += [f"shading: {p}" for p in check_smoothed(smoothing, angle, tolerance)]
+            problems += [f"shading: {p}" for p in check_smoothed(smoothing, angle, tolerance,
+                                                                rule=rule)]
     return problems
 
 
@@ -160,9 +170,12 @@ def _adopt(lock: locks.Lock, glb: Path, entry: dict, digest: str) -> None:
     lock.save()
 
 
-def verify(glbs: list[Path], *, record: bool = True,
-           tolerance: Tolerance = DEFAULT) -> list[Checked]:
+def verify(glbs: list[Path], *, record: bool = True, tolerance: Tolerance = DEFAULT,
+           weighted_normals: float | None = None) -> list[Checked]:
     """Check each GLB against its lock; with ``record``, keep the ones that pass as yours.
+
+    ``weighted_normals``: the GLBs were shaded again with normals weighted by face
+    area, edges sharp above this angle: hold them to that, and record it.
 
     One GLB that cannot be read -- nor its source -- fails alone: the rest
     are still checked."""
@@ -170,17 +183,22 @@ def verify(glbs: list[Path], *, record: bool = True,
     for glb in glbs:
         glb = glb.resolve()
         try:
-            results.append(_verify_one(glb, record, tolerance))
+            results.append(_verify_one(glb, record, tolerance, weighted_normals))
         except OSError as exc:
             results.append(Checked(str(glb), "failed", [f"could not be read: {exc}"]))
     return results
 
 
-def _verify_one(glb: Path, record: bool, tolerance: Tolerance) -> Checked:
+def _verify_one(glb: Path, record: bool, tolerance: Tolerance,
+                weighted_normals: float | None = None) -> Checked:
     found = _find(glb)
     if isinstance(found, str):
         return Checked(str(glb), "failed", [found])
     lock, entry = found
+    # A shading the lock does not have yet: the hash alone cannot vouch for it.
+    reshaded = weighted_normals is not None and weighted_normals != entry.get("weighted_normals")
+    if reshaded:
+        entry = dict(entry, weighted_normals=weighted_normals)
     result = Checked(str(glb), "failed", notes=_source_notes(lock, entry),
                      lock=str(lock.path))
     # A gate from before the placement check (#45) passed GLBs turned off their
@@ -190,7 +208,7 @@ def _verify_one(glb: Path, record: bool, tolerance: Tolerance) -> Checked:
         source, entry.get("geometry") or {}, tolerance, coloured=_kept_by_convert(glb, entry))
     if not glb.is_file():
         result.problems.append("the GLB is not there")
-    elif (digest := sha256(glb)) == entry.get("sha256"):
+    elif (digest := sha256(glb)) == entry.get("sha256") and not reshaded:
         # Byte for byte what passed the gate, or a check like this one -- but a
         # gate from before the face limit (#68) passed GLBs that crash RViz.
         if (too_large := primitive_problem(glb)):

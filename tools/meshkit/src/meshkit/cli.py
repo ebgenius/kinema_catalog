@@ -355,7 +355,8 @@ def cmd_verify(args) -> int:
                 glbs += found
         except LockError as exc:
             raise SystemExit(f"meshkit: {exc}") from None
-    results = verify(glbs, record=not args.no_record, tolerance=_verify_tolerance(args))
+    results = verify(glbs, record=not args.no_record, tolerance=_verify_tolerance(args),
+                     weighted_normals=args.weighted_normals)
     for result in results:
         _print_checked(result)
     counts = Counter(r.status for r in results)
@@ -646,6 +647,9 @@ def build_parser() -> argparse.ArgumentParser:
                            help="every GLB a submodule's meshkit.lock.json records")
     ver.add_argument("--no-record", action="store_true",
                      help="check only; leave the lock as it is")
+    ver.add_argument("--weighted-normals", type=_smooth_angle, metavar="ANGLE",
+                     help="the GLBs were shaded again with normals weighted by face area, "
+                     "edges sharp above ANGLE degrees: check that, and record it")
     ver.add_argument("--tolerance-position", type=_tolerance, default=Tolerance().position)
     ver.add_argument("--tolerance-area", type=_tolerance, default=Tolerance().area)
     ver.add_argument("--tolerance-normals", type=_tolerance, default=Tolerance().normals)

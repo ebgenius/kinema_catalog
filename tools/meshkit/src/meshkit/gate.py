@@ -55,7 +55,7 @@ CHECKED_SHARE = 0.5
 
 
 def check_smoothed(smoothing: dict | None, angle: float,
-                   tolerance: Tolerance = DEFAULT) -> list[str]:
+                   tolerance: Tolerance = DEFAULT, *, rule: str = "smoothing") -> list[str]:
     """Reasons a smoothed mesh's normals are not what smoothing at ``angle`` makes.
 
     An STL has no normals to keep, so its GLB's are new on purpose and cannot
@@ -84,7 +84,7 @@ def check_smoothed(smoothing: dict | None, angle: float,
                         f"(minimum {CHECKED_SHARE:.0%}); the mesh is mostly slivers")
     if smoothing["p99_9"] > tolerance.normals:
         problems.append(f"normals: p99.9 corner is {smoothing['p99_9']:.1f} deg from what "
-                        f"smoothing at {angle:g} deg makes (limit {tolerance.normals:g})")
+                        f"{rule} at {angle:g} deg makes (limit {tolerance.normals:g})")
     return problems
 
 

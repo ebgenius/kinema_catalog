@@ -342,6 +342,57 @@ def test_a_smaller_angle_makes_the_cylinder_flat(tmp_path):
     assert smoothing_error(corner_glb(tri, normals, tmp_path / "s.glb"), 10.0)["p99_9"] > 5
 
 
+def ridge(size: float):
+    """A wide face and a narrow one meeting at 20 degrees, with the normals the
+    shared edge has weighted by area, and weighted by angle: flat at the rest."""
+    lean = np.radians(20)
+    narrow = 0.1 * size * np.array([np.cos(lean), 0, -np.sin(lean)])
+    a, b = np.zeros(3), np.array([0, size, 0])
+    tri = np.array([[a, b, [-size, 0, 0]], [b, a, narrow]])
+    cross = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    face = cross / np.linalg.norm(cross, axis=1)[:, None]
+
+    def corner(face_index, i):
+        u, v = (tri[face_index, (i + k) % 3] - tri[face_index, i] for k in (1, 2))
+        return np.arccos(u @ v / np.linalg.norm(u) / np.linalg.norm(v))
+
+    def shaded(at_a, at_b):
+        normals = np.repeat(face[:, None, :], 3, axis=1)
+        normals[0, 0] = normals[1, 1] = at_a / np.linalg.norm(at_a)
+        normals[0, 1] = normals[1, 0] = at_b / np.linalg.norm(at_b)
+        return normals
+
+    by_area = shaded(cross.sum(axis=0), cross.sum(axis=0))
+    by_angle = shaded(corner(0, 0) * face[0] + corner(1, 1) * face[1],
+                      corner(0, 1) * face[0] + corner(1, 0) * face[1])
+    return tri, by_area, by_angle
+
+
+def test_normals_weighted_by_area_are_told_from_smoothing(tmp_path):
+    tri, by_area, by_angle = ridge(0.1)
+    area, angle = (corner_glb(tri, n, tmp_path / f"{i}.glb")
+                   for i, n in enumerate((by_area, by_angle)))
+    assert smoothing_error(area, 30.0, "area")["p99_9"] < 0.01
+    assert smoothing_error(angle, 30.0)["p99_9"] < 0.01
+    assert smoothing_error(area, 30.0)["p99_9"] > 5
+    assert smoothing_error(angle, 30.0, "area")["p99_9"] > 5
+    assert smoothing_error(area, 10.0, "area")["p99_9"] > 1     # sharp there: flat
+
+
+def test_a_fan_under_a_square_millimetre_is_weighted_by_angle(tmp_path):
+    tri, by_area, by_angle = ridge(0.001)      # 0.55 mm2 in all: Blender's own fallback
+    assert smoothing_error(corner_glb(tri, by_angle, tmp_path / "n.glb"), 30.0,
+                           "area")["p99_9"] < 0.01
+    assert smoothing_error(corner_glb(tri, by_area, tmp_path / "a.glb"), 30.0,
+                           "area")["p99_9"] > 5
+
+
+def test_an_unknown_weighting_is_refused(tmp_path):
+    tri, by_area, _ = ridge(0.1)
+    with pytest.raises(ValueError, match="'corner'"):
+        smoothing_error(corner_glb(tri, by_area, tmp_path / "a.glb"), 30.0, "corner")
+
+
 def test_normal_deviation_takes_other_percentiles():
     triangles, normals = cube_corners(flat=False)
     (worst,) = normal_deviation(triangles, normals, (100,))

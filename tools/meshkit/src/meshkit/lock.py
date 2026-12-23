@@ -13,7 +13,10 @@ each GLB it holds:
   ``meshkit verify`` or ``meshkit edit`` has recorded a change of yours;
 * what ``verify`` holds an edited GLB to: ``geometry`` (``external.glb_geometry``,
   its digest exact), ``normals``, ``smooth_angle`` and ``normal_deviation``.
-  These are the conversion's, and stay so through every edit.
+  These are the conversion's, and stay so through every edit;
+* ``weighted_normals``, only on a GLB ``verify --weighted-normals`` recorded: the
+  angle of the shading it has instead of the conversion's (``external.smoothing_error``,
+  weighting "area"), which every later ``verify`` holds it to.
 
 ``convert`` reads it before writing anything: it never replaces a GLB whose
 ``materials`` is ``user``, nor one whose hash is no longer the recorded one --
@@ -88,9 +91,10 @@ def _entry_problem(key, entry) -> str | None:
     if deviation is not None and not (isinstance(deviation, list)
                                       and all(map(_finite, deviation))):
         return f"{key}: normal_deviation is {deviation!r}, not a list of numbers"
-    angle = entry.get("smooth_angle")
-    if angle is not None and not _finite(angle):
-        return f"{key}: smooth_angle is {angle!r}, not a number"
+    for name in ("smooth_angle", "weighted_normals"):
+        angle = entry.get(name)
+        if angle is not None and not _finite(angle):
+            return f"{key}: {name} is {angle!r}, not a number"
     return None
 
 
