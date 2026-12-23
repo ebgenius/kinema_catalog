@@ -8,6 +8,8 @@ import trimesh
 
 from meshkit import lock as locks
 from meshkit.convert import convert, plan, sha256
+from meshkit.external import smoothing_error
+from meshkit.gate import Tolerance
 from meshkit.verify import edit, verify
 
 pytestmark = pytest.mark.blender
@@ -113,7 +115,7 @@ def test_an_edit_beyond_colour_is_not_put_back(tmp_path, blender, name, text, ex
 
 @pytest.mark.parametrize("size, weighted", [(1.0, True), (0.01, False)])
 def test_blenders_weighted_normals_are_the_rule_verify_holds_them_to(tmp_path, blender,
-                                                                     size, weighted):
+                                                                     monkeypatch, size, weighted):
     """At a hundredth of the size every fan is under 1 mm2, and Blender weighs by angle."""
     root = tmp_path / "catalog"
     stl = root / "src" / "fork" / "meshes" / "knob.stl"
@@ -136,6 +138,10 @@ def test_blenders_weighted_normals_are_the_rule_verify_holds_them_to(tmp_path, b
         glb.write_bytes((work / "knob.edited.glb").read_bytes())
     (checked,) = verify([glb], weighted_normals=30.0)
     assert checked.status == "verified", checked.problems
+    # Only the small one needs the rule's own fallback to angles.
+    monkeypatch.setattr("meshkit.external.SMALL_FAN", 0.0)
+    limit = Tolerance().normals
+    assert (smoothing_error(glb, 30.0, "area")["p99_9"] > limit) == (not weighted)
 
 
 def test_a_mesh_named_as_the_upright_empty_is_coloured_not_removed(tmp_path, blender):

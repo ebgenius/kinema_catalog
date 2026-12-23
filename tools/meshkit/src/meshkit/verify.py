@@ -71,6 +71,10 @@ def check(glb: Path, entry: dict, tolerance: Tolerance = DEFAULT) -> list[str]:
     if (too_large := primitive_problem(glb)):
         problems.append(too_large)
     weighted = entry.get("weighted_normals")
+    # The deviation from the face is a summary of the conversion's shading, which a
+    # GLB shaded again is meant to leave: 17 of the 24 ABB links are over the limit
+    # on it. The rule below stands in for it, corner by corner. The corners it
+    # leaves out, at slivers, are then held only by their share (CHECKED_SHARE).
     if weighted is None:
         problems += [f"shading: {p}" for p in compare_normals(
             entry.get("normal_deviation"), stats["normal_deviation"], tolerance,
@@ -171,11 +175,14 @@ def _adopt(lock: locks.Lock, glb: Path, entry: dict, digest: str) -> None:
 
 
 def verify(glbs: list[Path], *, record: bool = True, tolerance: Tolerance = DEFAULT,
-           weighted_normals: float | None = None) -> list[Checked]:
+           weighted_normals: float | None = None,
+           replace_angle: bool = False) -> list[Checked]:
     """Check each GLB against its lock; with ``record``, keep the ones that pass as yours.
 
     ``weighted_normals``: the GLBs were shaded again with normals weighted by face
-    area, edges sharp above this angle: hold them to that, and record it.
+    area, edges sharp above this angle: hold them to that, and record it. One
+    recorded at another angle fails, unless ``replace_angle``: a mesh with no edge
+    between the two passes at both, so passing does not show which was meant.
 
     One GLB that cannot be read -- nor its source -- fails alone: the rest
     are still checked."""
@@ -183,20 +190,28 @@ def verify(glbs: list[Path], *, record: bool = True, tolerance: Tolerance = DEFA
     for glb in glbs:
         glb = glb.resolve()
         try:
-            results.append(_verify_one(glb, record, tolerance, weighted_normals))
+            results.append(_verify_one(glb, record, tolerance, weighted_normals,
+                                       replace_angle))
         except OSError as exc:
             results.append(Checked(str(glb), "failed", [f"could not be read: {exc}"]))
     return results
 
 
 def _verify_one(glb: Path, record: bool, tolerance: Tolerance,
-                weighted_normals: float | None = None) -> Checked:
+                weighted_normals: float | None = None,
+                replace_angle: bool = False) -> Checked:
     found = _find(glb)
     if isinstance(found, str):
         return Checked(str(glb), "failed", [found])
     lock, entry = found
     # A shading the lock does not have yet: the hash alone cannot vouch for it.
-    reshaded = weighted_normals is not None and weighted_normals != entry.get("weighted_normals")
+    recorded = entry.get("weighted_normals")
+    reshaded = weighted_normals is not None and weighted_normals != recorded
+    if reshaded and recorded is not None and not replace_angle:
+        return Checked(str(glb), "failed", [
+            f"recorded with normals weighted at {recorded:g} degrees, not "
+            f"{weighted_normals:g}: if you shaded it again, add --replace-angle"],
+            materials=entry.get("materials"), lock=str(lock.path))
     if reshaded:
         entry = dict(entry, weighted_normals=weighted_normals)
     result = Checked(str(glb), "failed", notes=_source_notes(lock, entry),

@@ -260,7 +260,8 @@ def test_a_change_beyond_colour_fails_and_records_nothing(tmp_path, change, expe
 
 
 def write_wedge(path: Path, weighting: str) -> Path:
-    """A wide face and a narrow one 20 degrees apart, smoothed across by ``weighting``."""
+    """A wide face and a narrow one 20 degrees apart, smoothed across by ``weighting``,
+    or left "flat"."""
     lean = np.radians(20)
     tri = np.array([[[0, 0, 0], [0, .1, 0], [-.1, 0, 0]],
                     [[0, .1, 0], [0, 0, 0], [.01 * np.cos(lean), 0, -.01 * np.sin(lean)]]])
@@ -271,8 +272,9 @@ def write_wedge(path: Path, weighting: str) -> Path:
             else angles[0][:, None] * face[0] + angles[1][:, None] * face[1])
     pull /= np.linalg.norm(pull, axis=1)[:, None]
     normals = np.repeat(face[:, None, :], 3, axis=1)
-    normals[0, 0] = normals[1, 1] = pull[0]
-    normals[0, 1] = normals[1, 0] = pull[1]
+    if weighting != "flat":
+        normals[0, 0] = normals[1, 1] = pull[0]
+        normals[0, 1] = normals[1, 0] = pull[1]
     mesh = trimesh.Trimesh(tri.reshape(-1, 3), np.arange(6).reshape(-1, 3), process=False)
     mesh.vertex_normals = normals.reshape(-1, 3)
     path.write_bytes(export_glb(trimesh.Scene(mesh), include_normals=True))
@@ -318,6 +320,34 @@ def test_the_wrong_weighted_angle_fails_and_records_nothing(tmp_path):
     (result,) = verify([glb], weighted_normals=10.0)
     assert result.status == "failed"
     assert (glb.parents[1] / locks.LOCK_NAME).read_bytes() == before
+
+
+def test_a_recorded_weighted_angle_is_replaced_only_when_asked(tmp_path):
+    glb = reshaded(tmp_path)                    # its one edge turns 20 degrees
+    assert verify([glb], weighted_normals=30.0)[0].status == "verified"
+    before = (glb.parents[1] / locks.LOCK_NAME).read_bytes()
+    assert verify([glb], weighted_normals=30.0)[0].status == "unchanged"
+    (result,) = verify([glb], weighted_normals=25.0)            # it would pass there too
+    assert result.status == "failed" and "--replace-angle" in result.problems[0]
+    assert (glb.parents[1] / locks.LOCK_NAME).read_bytes() == before
+    (result,) = verify([glb], weighted_normals=10.0, replace_angle=True)
+    assert result.status == "failed" and "shading:" in result.problems[0]
+    (result,) = verify([glb], weighted_normals=25.0, replace_angle=True)
+    assert result.status == "verified", result.problems
+    assert locks.find(glb)[1]["weighted_normals"] == 25.0
+
+
+def test_replace_angle_needs_an_angle(tmp_path):
+    from meshkit.cli import main
+    with pytest.raises(SystemExit, match="goes with --weighted-normals"):
+        main(["verify", str(reshaded(tmp_path)), "--replace-angle"])
+
+
+def test_flat_normals_are_not_weighted_ones(tmp_path):
+    """The conversion's spread is not compared here: the rule alone has to refuse them."""
+    glb = write_wedge(reshaded(tmp_path), "flat")
+    (result,) = verify([glb], weighted_normals=30.0)
+    assert result.status == "failed" and "weighting normals by area" in result.problems[0]
 
 
 def test_naming_weighted_normals_checks_a_glb_the_hash_would_pass(tmp_path):

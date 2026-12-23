@@ -339,6 +339,8 @@ def cmd_verify(args) -> int:
     from meshkit.lock import LockError
     from meshkit.verify import fork_glbs, verify
 
+    if args.replace_angle and args.weighted_normals is None:
+        raise SystemExit("meshkit verify: --replace-angle goes with --weighted-normals")
     glbs = list(args.glb)
     if not glbs and not args.fork:
         # Checked here, not left to the argument group: a positional that takes
@@ -356,7 +358,7 @@ def cmd_verify(args) -> int:
         except LockError as exc:
             raise SystemExit(f"meshkit: {exc}") from None
     results = verify(glbs, record=not args.no_record, tolerance=_verify_tolerance(args),
-                     weighted_normals=args.weighted_normals)
+                     weighted_normals=args.weighted_normals, replace_angle=args.replace_angle)
     for result in results:
         _print_checked(result)
     counts = Counter(r.status for r in results)
@@ -650,6 +652,8 @@ def build_parser() -> argparse.ArgumentParser:
     ver.add_argument("--weighted-normals", type=_smooth_angle, metavar="ANGLE",
                      help="the GLBs were shaded again with normals weighted by face area, "
                      "edges sharp above ANGLE degrees: check that, and record it")
+    ver.add_argument("--replace-angle", action="store_true",
+                     help="with --weighted-normals: let ANGLE replace another the lock records")
     ver.add_argument("--tolerance-position", type=_tolerance, default=Tolerance().position)
     ver.add_argument("--tolerance-area", type=_tolerance, default=Tolerance().area)
     ver.add_argument("--tolerance-normals", type=_tolerance, default=Tolerance().normals)

@@ -590,9 +590,10 @@ Area, weight 50, Keep Sharp) weighs by area and leaves flat faces flat. A GLB sh
 fails `verify` as it stands: name the angle its edges were marked sharp at, one that suits
 that link, with `--weighted-normals ANGLE`. `verify` then rebuilds that shading from the
 GLB's triangles and holds every corner to it by the same rule (p99.9 within 2 degrees),
-instead of to the conversion's smoothing; the geometry is held exactly, as ever. A GLB
-that passes is yours, and the lock records the angle (`weighted_normals`), which every
-later `verify` and `edit` uses. Give the angle as it was used: 0.436 radians is 24.98
+instead of to the conversion's smoothing and its spread of normals; the geometry is held
+exactly, as ever. A GLB that passes is yours, and the lock records the angle
+(`weighted_normals`), which every later `verify` and `edit` uses. Naming another angle
+later fails, as a mesh can pass at both: add `--replace-angle` if you shaded it again. Give the angle as it was used: 0.436 radians is 24.98
 degrees, and an edge between that and 25 turns a corner by 22.
 
 Blender drops the area weighting where a vertex's faces add up to less than 1e-6 square
