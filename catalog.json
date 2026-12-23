@@ -3139,7 +3139,8 @@
         "gripper_model": "2f_85"
       },
       "mesh_base": null,
-      "mount_link": "robotiq_85_base_link"
+      "mount_link": "robotiq_85_base_link",
+      "tcp_link": "tcp_link"
     },
     {
       "id": "robotiq_2f_140",
@@ -3159,7 +3160,8 @@
         "gripper_model": "2f_140"
       },
       "mesh_base": null,
-      "mount_link": "robotiq_base_link"
+      "mount_link": "robotiq_base_link",
+      "tcp_link": "tcp_link"
     },
     {
       "id": "robotiq_hand_e",
@@ -3300,7 +3302,8 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
-      "mount_link": "egp_base_link"
+      "mount_link": "egp_base_link",
+      "tcp_link": "egp_tcp"
     },
     {
       "id": "schunk_egu_50",
@@ -3318,7 +3321,8 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
-      "mount_link": "egu_50_base_link"
+      "mount_link": "egu_50_base_link",
+      "tcp_link": "egu_50_tcp"
     },
     {
       "id": "schunk_pzn_plus",
@@ -3335,7 +3339,8 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
-      "mount_link": "pzn_plus_base_link"
+      "mount_link": "pzn_plus_base_link",
+      "tcp_link": "pzn_plus_tcp"
     },
     {
       "id": "schunk_pzv_64",
@@ -3352,7 +3357,8 @@
       "format": "xacro",
       "args": {},
       "mesh_base": null,
-      "mount_link": "pzv_base_link"
+      "mount_link": "pzv_base_link",
+      "tcp_link": "pzv_tcp"
     },
     {
       "id": "schunk_svh",
@@ -3753,7 +3759,8 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex1_1",
-      "mount_link": "Dex1_base_link"
+      "mount_link": "Dex1_mount",
+      "tcp_link": "Dex1_tcp"
     },
     {
       "id": "dex2_5_left",
@@ -3770,7 +3777,7 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex2_5",
-      "mount_link": "left_0_link"
+      "mount_link": "left_mount"
     },
     {
       "id": "dex2_5_right",
@@ -3787,7 +3794,7 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex2_5",
-      "mount_link": "right_0_link"
+      "mount_link": "right_mount"
     },
     {
       "id": "dex3_1_left",
@@ -3804,7 +3811,7 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex3_1",
-      "mount_link": "left_hand_palm_link"
+      "mount_link": "left_hand_mount"
     },
     {
       "id": "dex3_1_right",
@@ -3821,7 +3828,7 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex3_1",
-      "mount_link": "right_hand_palm_link"
+      "mount_link": "right_hand_mount"
     },
     {
       "id": "dex5_1_left",
@@ -3838,7 +3845,7 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex5_1/Dex5-URDF-L",
-      "mount_link": "base_link00L"
+      "mount_link": "dex5_left_mount"
     },
     {
       "id": "dex5_1_right",
@@ -3855,7 +3862,7 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex5_1/Dex5-URDF-R",
-      "mount_link": "base_link00"
+      "mount_link": "dex5_right_mount"
     },
     {
       "id": "dex5_s",
@@ -3872,7 +3879,7 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex5_s",
-      "mount_link": "right_palm_link"
+      "mount_link": "dex5s_mount"
     },
     {
       "id": "ur3",

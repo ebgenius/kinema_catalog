@@ -9,6 +9,7 @@ entries:
     name: Robotiq 2F-85
     kind: end_effector
     mount_link: robotiq_85_base_link
+    tcp_link: tcp_link
     tags: [gripper, parallel]
     submodule: robotiq-ros
     entry: src/robotiq-ros/grippers/robotiq_description/urdf/robotiq_gripper.urdf.xacro
@@ -19,6 +20,7 @@ entries:
     name: Robotiq 2F-140
     kind: end_effector
     mount_link: robotiq_base_link
+    tcp_link: tcp_link
     tags: [gripper, parallel]
     submodule: robotiq-ros
     entry: src/robotiq-ros/grippers/robotiq_description/urdf/robotiq_gripper.urdf.xacro
