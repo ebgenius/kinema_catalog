@@ -121,7 +121,9 @@ first end effectors and hands).
 
 Arms and tools are separate entries: load an arm, then a tool, and attach one to the
 other. An arm whose tool comes off is best listed bare, as the Franka arms are,
-and the tool on its own (`franka_hand`); there is no entry per arm-and-tool pair.
+and the tool on its own (`franka_hand`); there is no entry per arm-and-tool pair. The
+Aliengo's Z1 and Comau's RACER-3 RoboLab and rail COBOT are bare too: their tools are
+`z1_gripper`, `robolab_vacuum_gripper` and `comau_rivet_gun`.
 
 What lets Kinema put a gripper on an arm in one click (#27, kinema#114): each names a
 link of the entry's own description, as rendered with its `args`.
@@ -129,7 +131,7 @@ link of the entry's own description, as rendered with its `args`.
 | Field | On | The link |
 | --- | --- | --- |
 | `flange_link` | a `robot` | The face a tool mounts on: its origin on that face, its z axis out of the flange. That is `tool0`'s convention (REP-199), so `tool0` where the description has one. FANUC's own descriptions have none: their `fanuc_flange` is the same frame, while their `flange` points x out. |
-| `mount_link` | an `end_effector` or `hand` | Its own root, the face that sits on the flange: `flange_link` and `mount_link` are made one frame, so its z axis points towards the fingers. Unitree's hands reach out along x or y, so their fork gives each a mount link as a new root. Robotiq's description roots the gripper in a `world` link; its `mount_link` is the gripper's base below that. |
+| `mount_link` | an `end_effector` or `hand` | Its own root, the face that sits on the flange: `flange_link` and `mount_link` are made one frame, so its z axis points towards the tool's working end. Unitree's grippers and hands reach out along x or y, so their fork gives each a mount link as a new root. Robotiq's description roots the gripper in a `world` link; its `mount_link` is the gripper's base below that. |
 | `tcp_link` | an `end_effector` or `hand` | Its tool centre point, a link below `mount_link`, z out of the tool. Only where the description has one. |
 
 Where the description has no `tool0`, `flange_link` is whichever link meets the
@@ -146,6 +148,10 @@ looks sunk in by that much. The NJ 220's mesh ends 3 mm short of its `tool0`. On
 Comau draws the NJ4 110 with a 53 mm ring on the wrist, which the mesh lacks; its `tool0`
 is on the mesh's face, or a tool would float off the model.
 
+A tool's mounting plane is the maker's own too. The Dex1-1's is the one Unitree puts on the
+G1's wrist: a ring on its back reaches 4.9 mm past it, into the wrist there, and into a flat
+flange elsewhere.
+
 A gripper's TCP is the maker's own, less any coupling its figure counts in: Robotiq gives
 174 mm for the 2F-85, which is 163 mm from the gripper's own back. Without a maker's figure
 it is on the axis, where the modelled fingers end when closed. Two jaws move along its y axis, as in
@@ -157,9 +163,10 @@ Each is optional, and absent where the catalog doesn't say yet. They apply to ar
 grippers and hands only: a humanoid, or a quadruped or mobile base with no arm, takes none. Left out
 so far, each with an issue of its own on #27 unless it says otherwise:
 
-- an arm that has no flange frame (the Unitree Z1);
-- an arm that comes with its tool on: Interbotix, the OpenMANIPULATOR-X, the Gen3 Lite, the
-  SO-ARMs, the RACER-3 RoboLab, the RACER-5 COBOT on its rail, Spot's arm, the Aliengo's Z1;
+- an arm whose last link is its own gripper or handle, for good: the entry keeps it, and
+  takes no tool, since the model has no bare face to put one on. The SO-100 and SO-101 (the
+  wrist is the fixed jaw), the SO-101 leader (a handle and trigger), the OpenMANIPULATOR-X,
+  the Interbotix arms, the Gen3 lite (its wrist runs 32.5 mm into the gripper) and Spot's arm;
 - an arm entry with two flanges, since `flange_link` names one, and the MJCF UR5e (below):
   all in #137;
 - a multi-finger hand's TCP link, by choice: its centre point depends on the grasp, and it

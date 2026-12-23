@@ -130,7 +130,7 @@ from [`catalog/`](catalog/).
 | `doosan-robot2` | [DoosanRobotics/doosan-robot2](https://github.com/DoosanRobotics/doosan-robot2) | `jazzy` | Doosan A, E, H, M and P series; A0509, M1013, M1509 on a Clearpath Ridgeback, and M1013 on a Boxer, one arm or two |
 | `fanuc_description` | [FANUC-CORPORATION/fanuc_description](https://github.com/FANUC-CORPORATION/fanuc_description) | `main` | FANUC CRX, CR, LR Mate, M-10/20/710/800/810, P-350, R-1000, R-2000 |
 | `motoman_ros2_support_packages` | [Yaskawa-Global/…](https://github.com/Yaskawa-Global/motoman_ros2_support_packages) | `main` | Yaskawa Motoman AR, ES, GP, HC, MA, MH, MotoMINI, MPX, MS, SIA, UP; SDA10F and CSDA10F dual arms |
-| `COMAU-ROS2-DRIVER` | [Comau/COMAU-ROS2-DRIVER](https://github.com/Comau/COMAU-ROS2-DRIVER) | `main` | Comau AURA, e.DO, NJ, Racer |
+| `COMAU-ROS2-DRIVER` | [Comau/COMAU-ROS2-DRIVER](https://github.com/Comau/COMAU-ROS2-DRIVER) | `main` | Comau AURA, e.DO, NJ, Racer; a vacuum gripper and a rivet gun (under grippers and hands) |
 | `MyCo-ROS2` | [Comau/MyCo-ROS2](https://github.com/Comau/MyCo-ROS2) | `main` | Comau MyCo 3 to 15 |
 | `abb_ros2` | [PickNikRobotics/abb_ros2](https://github.com/PickNikRobotics/abb_ros2) | `rolling` | ABB IRB series |
 | `interbotix_ros_manipulators` | [Interbotix/…](https://github.com/Interbotix/interbotix_ros_manipulators) | `main` | ViperX, WidowX, PincherX |
@@ -150,7 +150,7 @@ from [`catalog/`](catalog/).
 
 | Package | Upstream | Branch | Robots |
 | --- | --- | --- | --- |
-| `unitree_ros` | [unitreerobotics/unitree_ros](https://github.com/unitreerobotics/unitree_ros) | `master` | Go1/Go2, Go2-W, A1, A2, AS2/AS2-W, B1/B2, H1, G1, Z1; the Dex1-1 gripper and Dex hands (under grippers and hands) |
+| `unitree_ros` | [unitreerobotics/unitree_ros](https://github.com/unitreerobotics/unitree_ros) | `master` | Go1/Go2, Go2-W, A1, A2, AS2/AS2-W, B1/B2, H1, G1, Z1; the Z1's gripper, the Dex1-1 gripper and Dex hands (under grippers and hands) |
 | `anymal_b_simple_description` | [ANYbotics/…](https://github.com/ANYbotics/anymal_b_simple_description) | `master` | ANYmal B |
 | `anymal_c_simple_description` | [ANYbotics/…](https://github.com/ANYbotics/anymal_c_simple_description) | `master` | ANYmal C |
 | `anymal_d_simple_description` | [ANYbotics/…](https://github.com/ANYbotics/anymal_d_simple_description) | `master` | ANYmal D |
@@ -159,8 +159,9 @@ from [`catalog/`](catalog/).
 ### Grippers and hands
 
 They mount on an arm's flange: `kind: end_effector` or `hand` in the catalog. The
-Franka Hand and Cobot Pump come from `franka_description`, and Unitree's Dex1-1
-gripper and Dex hands from `unitree_ros`, above.
+Franka Hand and Cobot Pump come from `franka_description`, Unitree's Z1 and Dex1-1
+grippers and Dex hands from `unitree_ros`, and Comau's vacuum gripper and rivet gun
+from `COMAU-ROS2-DRIVER`, above.
 
 | Package | Upstream | Branch | Models |
 | --- | --- | --- | --- |

@@ -71,10 +71,22 @@ entries:
   - id: racer3_robolab
     name: Comau Racer-3 (RoboLab)
     category: arm
+    flange_link: tool0
     submodule: COMAU-ROS2-DRIVER
     entry: src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/racer3-robolab_description/robots/racer3-robolab_robot.urdf.xacro
+    args:
+      vacuum_gripper: "false"
     licence: MIT
     licence_note: the repository's LICENSE is MIT; each package.xml says BSD-2-Clause
+  - id: robolab_vacuum_gripper
+    name: Comau RoboLab vacuum gripper
+    kind: end_effector
+    mount_link: vacuum_gripper_mount
+    tcp_link: tcp
+    tags: [gripper, vacuum]
+    submodule: COMAU-ROS2-DRIVER
+    entry: src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/racer3-robolab_description/robots/vacuum_gripper.urdf.xacro
+    licence: MIT
   - id: racer3_063
     name: Comau Racer-3 0.63
     category: arm
@@ -94,10 +106,20 @@ entries:
   - id: racer5_cobot_rail
     name: Comau Racer-5 COBOT on a rail
     category: arm
+    flange_link: tool0
     submodule: COMAU-ROS2-DRIVER
     entry: src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/racer5-cobot-rail_description/robots/racer5-cobot-rail_robot.urdf.xacro
+    args:
+      rivet_gun: "false"
     licence: MIT
     licence_note: the repository's LICENSE is MIT; each package.xml says BSD-2-Clause
+  - id: comau_rivet_gun
+    name: Comau rivet gun
+    kind: end_effector
+    mount_link: rivet_gun_mount
+    submodule: COMAU-ROS2-DRIVER
+    entry: src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/racer5-cobot-rail_description/robots/rivet_gun.urdf.xacro
+    licence: MIT
   - id: racer5_cobot
     name: Comau Racer-5 COBOT
     category: arm

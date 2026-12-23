@@ -448,8 +448,30 @@
       "submodule": "COMAU-ROS2-DRIVER",
       "entry": "src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/racer3-robolab_description/robots/racer3-robolab_robot.urdf.xacro",
       "format": "xacro",
+      "args": {
+        "vacuum_gripper": "false"
+      },
+      "mesh_base": null,
+      "flange_link": "tool0"
+    },
+    {
+      "id": "robolab_vacuum_gripper",
+      "name": "Comau RoboLab vacuum gripper",
+      "kind": "end_effector",
+      "family": "comau",
+      "maker": "Comau",
+      "tags": [
+        "gripper",
+        "vacuum"
+      ],
+      "licence": "MIT",
+      "submodule": "COMAU-ROS2-DRIVER",
+      "entry": "src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/racer3-robolab_description/robots/vacuum_gripper.urdf.xacro",
+      "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "mount_link": "vacuum_gripper_mount",
+      "tcp_link": "tcp"
     },
     {
       "id": "racer3_063",
@@ -498,8 +520,26 @@
       "submodule": "COMAU-ROS2-DRIVER",
       "entry": "src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/racer5-cobot-rail_description/robots/racer5-cobot-rail_robot.urdf.xacro",
       "format": "xacro",
+      "args": {
+        "rivet_gun": "false"
+      },
+      "mesh_base": null,
+      "flange_link": "tool0"
+    },
+    {
+      "id": "comau_rivet_gun",
+      "name": "Comau rivet gun",
+      "kind": "end_effector",
+      "family": "comau",
+      "maker": "Comau",
+      "tags": [],
+      "licence": "MIT",
+      "submodule": "COMAU-ROS2-DRIVER",
+      "entry": "src/COMAU-ROS2-DRIVER/comau_ros2_client/comau_description/racer5-cobot-rail_description/robots/rivet_gun.urdf.xacro",
+      "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "mount_link": "rivet_gun_mount"
     },
     {
       "id": "racer5_cobot",
@@ -3660,7 +3700,26 @@
       "entry": "src/unitree_ros/robots/z1_description/xacro/robot.xacro",
       "format": "xacro",
       "args": {},
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "tool0"
+    },
+    {
+      "id": "z1_gripper",
+      "name": "Unitree Z1 gripper",
+      "kind": "end_effector",
+      "family": "unitree",
+      "maker": "Unitree Robotics",
+      "tags": [
+        "gripper"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "unitree_ros",
+      "entry": "src/unitree_ros/robots/z1_description/xacro/z1_gripper.urdf.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null,
+      "mount_link": "z1_gripper_mount",
+      "tcp_link": "z1_gripper_tcp"
     },
     {
       "id": "aliengo_z1",
@@ -3675,9 +3734,11 @@
       "entry": "src/unitree_ros/robots/aliengoZ1_description/xacro/robot.xacro",
       "format": "xacro",
       "args": {
-        "DEBUG": "false"
+        "DEBUG": "false",
+        "UnitreeGripper": "false"
       },
-      "mesh_base": null
+      "mesh_base": null,
+      "flange_link": "tool0"
     },
     {
       "id": "a2",
