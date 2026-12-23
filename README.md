@@ -166,7 +166,7 @@ description allows it.
 | Package | Upstream | Branch | Robots |
 | --- | --- | --- | --- |
 | `robot_descriptions` | [fiveages-sim/robot_descriptions](https://github.com/fiveages-sim/robot_descriptions) | `main` | AgiBot A2 and G1, Ai2 Robotics Bot2, Airbot MMK2, Astribot S1, Booster T1, DexForce W1 and W1 Pro, Dobot Atom, EngineAI PM01 and SA01, Galaxea R1 and R1 Pro, RealMan AIDAL and RS-01, RobotEra XBot, X Square Quanta X1, Zerith H1; AgiBot's OmniPicker (under grippers and hands) |
-| `robot-descriptions-common` | [fiveages-sim/robot-descriptions-common](https://github.com/fiveages-sim/robot-descriptions-common) | `main` | ChangingTek AG2F90-C and AG2F120S, Inspire EG2-4C2 (under grippers and hands) |
+| `robot-descriptions-common` | [fiveages-sim/robot-descriptions-common](https://github.com/fiveages-sim/robot-descriptions-common) | `main` | ChangingTek AG2F90 and AG2F120S, Inspire EG2-4C2 (under grippers and hands) |
 
 ### Grippers and hands
 

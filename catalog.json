@@ -295,7 +295,7 @@
     },
     {
       "id": "changingtek_ag2f90",
-      "name": "ChangingTek AG2F90-C",
+      "name": "ChangingTek AG2F90",
       "kind": "end_effector",
       "family": "changingtek",
       "maker": "ChangingTek",
