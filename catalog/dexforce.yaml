@@ -1,0 +1,22 @@
+# DexForce. Hand-edited; `meshkit index` builds catalog.json from these files.
+family: dexforce
+maker: DexForce
+entries:
+  - id: dexforce_w1
+    name: DexForce W1
+    category: humanoid
+    tags: [wheeled]
+    submodule: robot_descriptions
+    entry: src/robot_descriptions/humanoid/DexForce/dexfoce_w1_description/xacro/robot.xacro
+    licence: Apache-2.0
+    licence_note: the folder's LICENSE is Apache-2.0; its package.xml says BSD
+  - id: dexforce_w1_pro
+    name: DexForce W1 Pro
+    category: humanoid
+    tags: [wheeled]
+    submodule: robot_descriptions
+    entry: src/robot_descriptions/humanoid/DexForce/dexfoce_w1_description/xacro/robot.xacro
+    args:
+      type: pro
+    licence: Apache-2.0
+    licence_note: the folder's LICENSE is Apache-2.0; its package.xml says BSD

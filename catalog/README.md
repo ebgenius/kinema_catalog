@@ -148,14 +148,16 @@ is on the mesh's face, or a tool would float off the model.
 
 A tool's mounting plane is the maker's own too. The Dex1-1's is the one Unitree puts on the
 G1's wrist: a ring on its back reaches 4.9 mm past it, into the wrist there, and into a flat
-flange elsewhere.
+flange elsewhere. The ChangingTek grippers come on their adapter plate, whose rim reaches
+6.4 mm past the plane, round a 63 mm robot flange.
 
 A gripper's TCP is the maker's own, less any coupling its figure counts in: Robotiq gives
 174 mm for the 2F-85, which is 163 mm from the gripper's own back. Without a maker's figure
 it is on the axis, where the modelled fingers end when closed. Two jaws move along its y axis, as in
 Franka's and Robotiq's descriptions. SCHUNK's grippers take fingers made for the job, so
 their TCP is right only for the fingers in the model. The EGP's model has no fingers, so its
-TCP is at the end of the bare jaws.
+TCP is at the end of the bare jaws. fiveages' grippers keep the `eef` fiveages gave them:
+29 mm inside the closed fingertips on the AG2F120S, 13 mm on the OmniPicker.
 
 Each is optional, and absent where the catalog doesn't say yet. They apply to arms,
 grippers and hands only: a humanoid, or a quadruped or mobile base with no arm, takes none. Left out

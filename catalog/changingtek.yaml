@@ -1,0 +1,26 @@
+# ChangingTek. Hand-edited; `meshkit index` builds catalog.json from these files.
+family: changingtek
+maker: ChangingTek
+entries:
+  - id: changingtek_ag2f90
+    name: ChangingTek AG2F90
+    kind: end_effector
+    mount_link: flange
+    tcp_link: eef
+    tags: [gripper, parallel]
+    submodule: robot-descriptions-common
+    entry: src/robot-descriptions-common/gripper/changingtek_description/xacro/gripper.xacro
+    args:
+      type: "AG2F90"
+    licence: Apache-2.0
+  - id: changingtek_ag2f120
+    name: ChangingTek AG2F120S
+    kind: end_effector
+    mount_link: flange
+    tcp_link: eef
+    tags: [gripper, parallel]
+    submodule: robot-descriptions-common
+    entry: src/robot-descriptions-common/gripper/changingtek_description/xacro/gripper.xacro
+    args:
+      type: "AG2F120"
+    licence: Apache-2.0

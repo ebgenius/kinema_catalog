@@ -1,0 +1,15 @@
+# Inspire Robots. Hand-edited; `meshkit index` builds catalog.json from these files.
+family: inspire
+maker: Inspire Robots
+entries:
+  - id: inspire_eg2_4c2
+    name: Inspire EG2-4C2
+    kind: end_effector
+    mount_link: gripper_base
+    tcp_link: eef
+    tags: [gripper, parallel]
+    submodule: robot-descriptions-common
+    entry: src/robot-descriptions-common/gripper/inspire_description/xacro/gripper.xacro
+    args:
+      type: "EG2-4C2"
+    licence: Apache-2.0

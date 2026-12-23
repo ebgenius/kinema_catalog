@@ -1,0 +1,13 @@
+# Astribot. Hand-edited; `meshkit index` builds catalog.json from these files.
+family: astribot
+maker: Astribot
+entries:
+  - id: astribot_s1
+    name: Astribot S1
+    category: humanoid
+    tags: [wheeled]
+    submodule: robot_descriptions
+    entry: src/robot_descriptions/humanoid/Astribot/astribot_s1_description/xacro/robot.xacro
+    args:
+      type: "empty"
+    licence: BSD-3-Clause

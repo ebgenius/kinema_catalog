@@ -1,0 +1,31 @@
+# AgiBot. Hand-edited; `meshkit index` builds catalog.json from these files.
+family: agibot
+maker: AgiBot
+entries:
+  - id: agibot_a2
+    name: AgiBot A2
+    category: humanoid
+    tags: [biped]
+    submodule: robot_descriptions
+    entry: src/robot_descriptions/humanoid/Agibot/agibot_a2_description/xacro/robot.xacro
+    licence: MPL-2.0
+    licence_note: the folder's LICENSE is MPL-2.0; its package.xml says BSD
+  - id: agibot_g1
+    name: AgiBot G1
+    category: humanoid
+    tags: [wheeled]
+    submodule: robot_descriptions
+    entry: src/robot_descriptions/humanoid/Agibot/agibot_g1_description/xacro/robot.xacro
+    args:
+      type: "empty"
+    licence: MPL-2.0
+    licence_note: the folder's LICENSE is MPL-2.0; its package.xml says BSD
+  - id: agibot_omnipicker
+    name: AgiBot OmniPicker
+    kind: end_effector
+    mount_link: gripper_base
+    tcp_link: eef
+    tags: [gripper, parallel]
+    submodule: robot_descriptions
+    entry: src/robot_descriptions/humanoid/Agibot/agibot_omni_description/xacro/gripper.xacro
+    licence: Apache-2.0

@@ -1,0 +1,11 @@
+# Dobot. Hand-edited; `meshkit index` builds catalog.json from these files.
+family: dobot
+maker: Dobot
+entries:
+  - id: dobot_atom
+    name: Dobot Atom
+    category: humanoid
+    tags: [biped]
+    submodule: robot_descriptions
+    entry: src/robot_descriptions/humanoid/Dobot/dobot_atom_description/xacro/robot.xacro
+    licence: Apache-2.0

@@ -36,6 +36,63 @@
       "flange_link": "tool0"
     },
     {
+      "id": "agibot_a2",
+      "name": "AgiBot A2",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "agibot",
+      "maker": "AgiBot",
+      "tags": [
+        "biped"
+      ],
+      "licence": "MPL-2.0",
+      "licence_note": "the folder's LICENSE is MPL-2.0; its package.xml says BSD",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/Agibot/agibot_a2_description/xacro/robot.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "agibot_g1",
+      "name": "AgiBot G1",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "agibot",
+      "maker": "AgiBot",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "MPL-2.0",
+      "licence_note": "the folder's LICENSE is MPL-2.0; its package.xml says BSD",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/Agibot/agibot_g1_description/xacro/robot.xacro",
+      "format": "xacro",
+      "args": {
+        "type": "empty"
+      },
+      "mesh_base": null
+    },
+    {
+      "id": "agibot_omnipicker",
+      "name": "AgiBot OmniPicker",
+      "kind": "end_effector",
+      "family": "agibot",
+      "maker": "AgiBot",
+      "tags": [
+        "gripper",
+        "parallel"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/Agibot/agibot_omni_description/xacro/gripper.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null,
+      "mount_link": "gripper_base",
+      "tcp_link": "eef"
+    },
+    {
       "id": "cassie",
       "name": "Agility Cassie",
       "kind": "robot",
@@ -49,6 +106,43 @@
       "submodule": "mujoco_menagerie",
       "entry": "src/mujoco_menagerie/agility_cassie/cassie.xml",
       "format": "mjcf",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "ai2_bot2",
+      "name": "Ai2 Robotics Bot2",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "ai2_robotics",
+      "maker": "Ai2 Robotics",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/Ai2Robotics/ai2_bot2_description/xacro/robot.xacro",
+      "format": "xacro",
+      "args": {
+        "type": "empty"
+      },
+      "mesh_base": null
+    },
+    {
+      "id": "airbot_mmk2",
+      "name": "Airbot MMK2",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "airbot",
+      "maker": "Airbot",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "MIT",
+      "licence_note": "the folder's LICENSE is MIT; its package.xml says BSD",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/Airbot/airbot_mmk2_description/xacro/robot.xacro",
+      "format": "xacro",
       "args": {},
       "mesh_base": null
     },
@@ -115,7 +209,26 @@
       "mesh_base": null
     },
     {
-      "id": "booster_t1",
+      "id": "astribot_s1",
+      "name": "Astribot S1",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "astribot",
+      "maker": "Astribot",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/Astribot/astribot_s1_description/xacro/robot.xacro",
+      "format": "xacro",
+      "args": {
+        "type": "empty"
+      },
+      "mesh_base": null
+    },
+    {
+      "id": "booster_t1_mjcf",
       "name": "Booster T1",
       "kind": "robot",
       "category": "humanoid",
@@ -128,6 +241,23 @@
       "submodule": "mujoco_menagerie",
       "entry": "src/mujoco_menagerie/booster_t1/t1.xml",
       "format": "mjcf",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "booster_t1",
+      "name": "Booster T1",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "booster",
+      "maker": "Booster Robotics",
+      "tags": [
+        "biped"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/Booster/t1_description/xacro/robot.xacro",
+      "format": "xacro",
       "args": {},
       "mesh_base": null
     },
@@ -162,6 +292,48 @@
         "arm": "true"
       },
       "mesh_base": null
+    },
+    {
+      "id": "changingtek_ag2f90",
+      "name": "ChangingTek AG2F90",
+      "kind": "end_effector",
+      "family": "changingtek",
+      "maker": "ChangingTek",
+      "tags": [
+        "gripper",
+        "parallel"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "robot-descriptions-common",
+      "entry": "src/robot-descriptions-common/gripper/changingtek_description/xacro/gripper.xacro",
+      "format": "xacro",
+      "args": {
+        "type": "AG2F90"
+      },
+      "mesh_base": null,
+      "mount_link": "flange",
+      "tcp_link": "eef"
+    },
+    {
+      "id": "changingtek_ag2f120",
+      "name": "ChangingTek AG2F120S",
+      "kind": "end_effector",
+      "family": "changingtek",
+      "maker": "ChangingTek",
+      "tags": [
+        "gripper",
+        "parallel"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "robot-descriptions-common",
+      "entry": "src/robot-descriptions-common/gripper/changingtek_description/xacro/gripper.xacro",
+      "format": "xacro",
+      "args": {
+        "type": "AG2F120"
+      },
+      "mesh_base": null,
+      "mount_link": "flange",
+      "tcp_link": "eef"
     },
     {
       "id": "husky",
@@ -723,6 +895,61 @@
       "flange_link": "myco_end_link"
     },
     {
+      "id": "dexforce_w1",
+      "name": "DexForce W1",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "dexforce",
+      "maker": "DexForce",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "licence_note": "the folder's LICENSE is Apache-2.0; its package.xml says BSD",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/DexForce/dexfoce_w1_description/xacro/robot.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "dexforce_w1_pro",
+      "name": "DexForce W1 Pro",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "dexforce",
+      "maker": "DexForce",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "licence_note": "the folder's LICENSE is Apache-2.0; its package.xml says BSD",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/DexForce/dexfoce_w1_description/xacro/robot.xacro",
+      "format": "xacro",
+      "args": {
+        "type": "pro"
+      },
+      "mesh_base": null
+    },
+    {
+      "id": "dobot_atom",
+      "name": "Dobot Atom",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "dobot",
+      "maker": "Dobot",
+      "tags": [
+        "biped"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/Dobot/dobot_atom_description/xacro/robot.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
       "id": "a0509",
       "name": "Doosan Robotics A0509",
       "kind": "robot",
@@ -1036,6 +1263,40 @@
       "submodule": "mujoco_menagerie",
       "entry": "src/mujoco_menagerie/dyna_taku/taku.xml",
       "format": "mjcf",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "engineai_pm01",
+      "name": "EngineAI PM01",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "engineai",
+      "maker": "EngineAI",
+      "tags": [
+        "biped"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/EngineAI/pm01_description/xacro/robot.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "engineai_sa01",
+      "name": "EngineAI SA01",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "engineai",
+      "maker": "EngineAI",
+      "tags": [
+        "biped"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/EngineAI/sa01_description/xacro/robot.xacro",
+      "format": "xacro",
       "args": {},
       "mesh_base": null
     },
@@ -2300,6 +2561,42 @@
       "tcp_link": "fp3_cobot_pump_tcp"
     },
     {
+      "id": "galaxea_r1",
+      "name": "Galaxea R1",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "galaxea",
+      "maker": "Galaxea",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "licence_note": "the repository's LICENSE is Apache-2.0; its package.xml says BSD",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/Galaxea/galaxea_r1_description/xacro/robot.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "galaxea_r1_pro",
+      "name": "Galaxea R1 Pro",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "galaxea",
+      "maker": "Galaxea",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "licence_note": "the repository's LICENSE is Apache-2.0; its package.xml says BSD",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/Galaxea/galaxea_r1pro_description/xacro/robot.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
       "id": "berkeley_humanoid",
       "name": "Berkeley Humanoid",
       "kind": "robot",
@@ -2315,6 +2612,27 @@
       "format": "mjcf",
       "args": {},
       "mesh_base": null
+    },
+    {
+      "id": "inspire_eg2_4c2",
+      "name": "Inspire EG2-4C2",
+      "kind": "end_effector",
+      "family": "inspire",
+      "maker": "Inspire Robots",
+      "tags": [
+        "gripper",
+        "parallel"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "robot-descriptions-common",
+      "entry": "src/robot-descriptions-common/gripper/inspire_description/xacro/gripper.xacro",
+      "format": "xacro",
+      "args": {
+        "type": "EG2-4C2"
+      },
+      "mesh_base": null,
+      "mount_link": "gripper_base",
+      "tcp_link": "eef"
     },
     {
       "id": "px100",
@@ -3328,6 +3646,61 @@
       "submodule": "mujoco_menagerie",
       "entry": "src/mujoco_menagerie/rainbow_robotics_rby1/rby1m_1.2_no_gripper.xml",
       "format": "mjcf",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "realman_aidal",
+      "name": "RealMan AIDAL",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "realman",
+      "maker": "RealMan",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "licence_note": "the folder's LICENSE is Apache-2.0; its package.xml says BSD",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/Realman/aidal_description/xacro/robot.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "realman_rs01",
+      "name": "RealMan RS-01",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "realman",
+      "maker": "RealMan",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "licence_note": "the repository's LICENSE is Apache-2.0; its package.xml says BSD-3-Clause",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/Realman/rs01_description/xacro/robot.xacro",
+      "format": "xacro",
+      "args": {
+        "type": "empty"
+      },
+      "mesh_base": null
+    },
+    {
+      "id": "robotera_xbot",
+      "name": "RobotEra XBot",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "robotera",
+      "maker": "RobotEra",
+      "tags": [
+        "biped"
+      ],
+      "licence": "BSD-3-Clause",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/RobotEra/xbot_description/xacro/robot.xacro",
+      "format": "xacro",
       "args": {},
       "mesh_base": null
     },
@@ -4791,6 +5164,23 @@
       "flange_link": "tool0"
     },
     {
+      "id": "quanta_x1",
+      "name": "X Square Robot Quanta X1",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "x_square",
+      "maker": "X Square Robot",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/X2Robot/quanta_x1_description/xacro/robot.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
       "id": "ar2010",
       "name": "Yaskawa Motoman AR2010",
       "kind": "robot",
@@ -5617,6 +6007,23 @@
       "licence_note": "as each package.xml states it; the repository has no licence text",
       "submodule": "motoman_ros2_support_packages",
       "entry": "src/motoman_ros2_support_packages/motoman_sda10f_support/urdf/csda10f.xacro",
+      "format": "xacro",
+      "args": {},
+      "mesh_base": null
+    },
+    {
+      "id": "zerith_h1",
+      "name": "Zerith H1",
+      "kind": "robot",
+      "category": "humanoid",
+      "family": "zerith",
+      "maker": "Zerith",
+      "tags": [
+        "wheeled"
+      ],
+      "licence": "Apache-2.0",
+      "submodule": "robot_descriptions",
+      "entry": "src/robot_descriptions/humanoid/Zerith/zerith_h1_description/xacro/robot.xacro",
       "format": "xacro",
       "args": {},
       "mesh_base": null

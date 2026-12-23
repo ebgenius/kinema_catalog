@@ -348,6 +348,15 @@ ensure_submodule() {
       "To use it: git config --unset submodule.src/$sub.update, then run this again"
 }
 
+# The forks a robot's description reads besides its own. fiveages keeps the
+# sensors, wheels and grippers its robots share in a repository of their own.
+ensure_forks() {
+  ensure_submodule "$1"
+  case "$1" in
+    robot_descriptions) ensure_submodule robot-descriptions-common ;;
+  esac
+}
+
 # WSLg or plain X11 — both end up as a list of docker args
 display_args() {
   local -n out=$1
@@ -487,7 +496,7 @@ printf '\n%s%s%s  %s·%s %s  %s·%s ROS 2 %s%s\n' \
 printf '%ssrc/%s%s\n\n' "$DIM" "${SUBS[$idx]}" "$N"
 
 require_docker
-ensure_submodule "${SUBS[$idx]}"
+ensure_forks "${SUBS[$idx]}"
 ensure_image "$IMAGE"
 
 declare -a DISP; display_args DISP
