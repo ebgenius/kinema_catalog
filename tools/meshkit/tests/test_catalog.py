@@ -391,7 +391,10 @@ def test_check_finds_a_missing_joint_limits_file(tmp_path):
     assert catalog.check(root) == [
         "acme/arm: joint_limits src/arm_fork/config/joint_limits.yaml does not exist"]
     limits = root / "src/arm_fork/config/joint_limits.yaml"
-    limits.parent.mkdir()
+    limits.mkdir(parents=True)
+    assert catalog.check(root) == [
+        "acme/arm: joint_limits src/arm_fork/config/joint_limits.yaml is not a file"]
+    limits.rmdir()
     limits.write_text("joint_limits: {}\n", encoding="utf-8")
     assert catalog.check(root) == []
 
@@ -405,6 +408,7 @@ def test_an_mjcf_entry_takes_no_joint_limits(tmp_path):
 
 @pytest.mark.parametrize(("entry", "valid"), [
     ({"joint_limits": "src/x/limits.yaml"}, True),
+    ({"joint_limits": "src/x/limits.yml"}, True),
     ({"joint_limits": "src/x/limits.xacro"}, False),
     ({"joint_limits": "src/x/limits.yaml", "entry": "src/x/x.xml", "format": "mjcf"}, False),
 ])

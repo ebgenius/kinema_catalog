@@ -31,7 +31,7 @@ entries:
 | `licence_note` | no | What the licence restricts, where it restricts anything (the UR20's and UR30's meshes). |
 | `args` | no | xacro arguments, passed as `name:=value`. Values are strings, without whitespace. Not on an MJCF entry. |
 | `mesh_base` | no | For a URDF that names meshes by relative path: the directory they resolve against, relative to the repository root. Not on an MJCF entry: MuJoCo finds its files itself, under `<compiler meshdir>` or the like when the model gives one, else beside the file that names them. |
-| `joint_limits` | no | A MoveIt `joint_limits.yaml` in the fork, relative to the repository root. Only where its accelerations are real: see "Joint limits" below. Not on an MJCF entry. |
+| `joint_limits` | no | A MoveIt joint limits file, `.yaml` or `.yml`, relative to the repository root and usually in the fork. Only where its accelerations are real: see "Joint limits" below. Not on an MJCF entry. |
 | `kind` | no | How the entry is used; `robot` by default. See below. |
 | `tags` | no | What `kind` and `category` leave out, from the list below. |
 | `flange_link` | no | A robot's: the link a tool mounts on. See "Mount frames" below. |

@@ -321,8 +321,11 @@ def check(root: Path) -> list[str]:
             inside = Path(value).parts[:2] == ("src", entry["submodule"])
             if value.startswith("src/") and not inside:
                 problems.append(f"{label}: {key} {value} is not in src/{entry['submodule']}")
-            elif (not inside or _cloned(root, entry["submodule"])) and not (root / value).exists():
-                problems.append(f"{label}: {key} {value} does not exist")
+            elif not inside or _cloned(root, entry["submodule"]):
+                if not (root / value).exists():
+                    problems.append(f"{label}: {key} {value} does not exist")
+                elif key != "mesh_base" and not (root / value).is_file():
+                    problems.append(f"{label}: {key} {value} is not a file")
     return problems
 
 
