@@ -62,16 +62,28 @@ entries:
   - id: z1
     name: Unitree Z1 arm
     category: arm
+    flange_link: tool0
     submodule: unitree_ros
     entry: src/unitree_ros/robots/z1_description/xacro/robot.xacro
+    licence: BSD-3-Clause
+  - id: z1_gripper
+    name: Unitree Z1 gripper
+    kind: end_effector
+    mount_link: z1_gripper_mount
+    tcp_link: z1_gripper_tcp
+    tags: [gripper]
+    submodule: unitree_ros
+    entry: src/unitree_ros/robots/z1_description/xacro/z1_gripper.urdf.xacro
     licence: BSD-3-Clause
   - id: aliengo_z1
     name: Unitree Aliengo + Z1
     category: mobile_manipulator
+    flange_link: tool0
     submodule: unitree_ros
     entry: src/unitree_ros/robots/aliengoZ1_description/xacro/robot.xacro
     args:
       DEBUG: "false"   # robot.xacro reads $(arg DEBUG) but declares no such arg
+      UnitreeGripper: "false"
     licence: BSD-3-Clause
   - id: a2
     name: Unitree A2
