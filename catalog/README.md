@@ -129,7 +129,7 @@ link of the entry's own description, as rendered with its `args`.
 | Field | On | The link |
 | --- | --- | --- |
 | `flange_link` | a `robot` | The face a tool mounts on: its origin on that face, its z axis out of the flange. That is `tool0`'s convention (REP-199), so `tool0` where the description has one. FANUC's own descriptions have none: their `fanuc_flange` is the same frame, while their `flange` points x out. |
-| `mount_link` | an `end_effector` or `hand` | Its own root, the face that sits on the flange: `flange_link` and `mount_link` are made one frame. Robotiq's description roots the gripper in a `world` link; its `mount_link` is the gripper's base below that. |
+| `mount_link` | an `end_effector` or `hand` | Its own root, the face that sits on the flange: `flange_link` and `mount_link` are made one frame, so its z axis points towards the fingers. Unitree's hands reach out along x or y, so their fork gives each a mount link as a new root. Robotiq's description roots the gripper in a `world` link; its `mount_link` is the gripper's base below that. |
 | `tcp_link` | an `end_effector` or `hand` | Its tool centre point, a link below `mount_link`, z out of the tool. Only where the description has one. |
 
 Where the description has no `tool0`, `flange_link` is whichever link meets the
@@ -150,8 +150,8 @@ A gripper's TCP is the maker's own, less any coupling its figure counts in: Robo
 174 mm for the 2F-85, which is 163 mm from the gripper's own back. Without a maker's figure
 it is on the axis, where the modelled fingers end when closed. Two jaws move along its y axis, as in
 Franka's and Robotiq's descriptions. SCHUNK's grippers take fingers made for the job, so
-their TCP is right only for the fingers in the model; the EGP has none, and its TCP is at
-the end of the bare jaws.
+their TCP is right only for the fingers in the model. The EGP's model has no fingers, so its
+TCP is at the end of the bare jaws.
 
 Each is optional, and absent where the catalog doesn't say yet. They apply to arms,
 grippers and hands only: a humanoid, or a quadruped or mobile base with no arm, takes none. Left out
@@ -164,9 +164,6 @@ so far, each with an issue of its own on #27 unless it says otherwise:
   all in #137;
 - a multi-finger hand's TCP link, by choice: its centre point depends on the grasp, and it
   mounts without one.
-
-Unitree's gripper and hands have a `mount_link`, but it is turned: its z axis does not point towards
-the fingers, so they attach sideways until #141 is done.
 
 `build` checks each one named against the rendered description, and refuses the family
 if one names no link, or a TCP is not below its mounting link. An MJCF entry takes none

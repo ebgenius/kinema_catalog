@@ -3759,7 +3759,7 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex1_1",
-      "mount_link": "Dex1_base_link",
+      "mount_link": "Dex1_mount",
       "tcp_link": "Dex1_tcp"
     },
     {
@@ -3777,7 +3777,7 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex2_5",
-      "mount_link": "left_0_link"
+      "mount_link": "left_mount"
     },
     {
       "id": "dex2_5_right",
@@ -3794,7 +3794,7 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex2_5",
-      "mount_link": "right_0_link"
+      "mount_link": "right_mount"
     },
     {
       "id": "dex3_1_left",
@@ -3811,7 +3811,7 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex3_1",
-      "mount_link": "left_hand_palm_link"
+      "mount_link": "left_hand_mount"
     },
     {
       "id": "dex3_1_right",
@@ -3828,7 +3828,7 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex3_1",
-      "mount_link": "right_hand_palm_link"
+      "mount_link": "right_hand_mount"
     },
     {
       "id": "dex5_1_left",
@@ -3845,7 +3845,7 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex5_1/Dex5-URDF-L",
-      "mount_link": "base_link00L"
+      "mount_link": "dex5_left_mount"
     },
     {
       "id": "dex5_1_right",
@@ -3862,7 +3862,7 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex5_1/Dex5-URDF-R",
-      "mount_link": "base_link00"
+      "mount_link": "dex5_right_mount"
     },
     {
       "id": "dex5_s",
@@ -3879,7 +3879,7 @@
       "format": "urdf",
       "args": {},
       "mesh_base": "src/unitree_ros/robots/dexterous_hand_description/dex5_s",
-      "mount_link": "right_palm_link"
+      "mount_link": "dex5s_mount"
     },
     {
       "id": "ur3",
