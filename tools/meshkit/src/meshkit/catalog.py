@@ -30,6 +30,8 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 
 import yaml
 
+from . import mjcf_check
+
 SOURCE_DIR = "catalog"
 INDEX_FILE = "catalog.json"
 SCHEMA_FILE = "catalog.schema.json"
@@ -311,8 +313,13 @@ def check(root: Path) -> list[str]:
             inside = Path(value).parts[:2] == ("src", entry["submodule"])
             if value.startswith("src/") and not inside:
                 problems.append(f"{label}: {key} {value} is not in src/{entry['submodule']}")
-            elif (not inside or _cloned(root, entry["submodule"])) and not (root / value).exists():
+            elif inside and not _cloned(root, entry["submodule"]):
+                continue
+            elif not (root / value).exists():
                 problems.append(f"{label}: {key} {value} does not exist")
+            elif key == "entry" and entry["format"] == "mjcf":
+                errors, _ = mjcf_check.check(root / value)
+                problems.extend(f"{label}: {error}" for error in errors)
     return problems
 
 

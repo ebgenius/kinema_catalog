@@ -323,6 +323,21 @@ MJCF = """\
 """
 
 
+def test_index_checks_the_included_mjcf_model_when_cloned(tmp_path):
+    root = make(tmp_path, entries=MJCF, clone=False)
+    catalog.write(root)
+    assert catalog.check(root) == []
+
+    folder = root / "src/arm_fork/mjcf"
+    folder.mkdir(parents=True)
+    (folder / "arm.xml").write_text(
+        '<mujoco><include file="links.xml"/></mujoco>', encoding="utf-8")
+    assert any("acme/arm_mj:" in p and "links.xml" in p for p in catalog.check(root))
+    (folder / "links.xml").write_text(
+        '<mujoco><worldbody><body name="base"/></worldbody></mujoco>', encoding="utf-8")
+    assert catalog.check(root) == []
+
+
 def test_an_xml_entry_is_an_mjcf_one(tmp_path):
     root = make(tmp_path, entries=MJCF)
     (root / "src" / "arm_fork" / "mjcf").mkdir()

@@ -193,6 +193,8 @@ The check, which the tests also run, wants:
   submodule;
 - every `entry` and `mesh_base` to exist. For a submodule that isn't cloned, only
   paths outside `src/` can be checked;
+- every available MJCF model to load in MuJoCo, including its referenced files,
+  with at least one body in the world;
 - every `kind`, `category` and tag to be in its list, a `category` on every robot,
   and none on anything else.
 
