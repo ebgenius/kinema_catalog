@@ -20,24 +20,6 @@ from pathlib import Path
 NO_MUJOCO = 3
 
 
-def check(path: Path) -> tuple[list[str], str]:
-    import mujoco
-
-    try:
-        # Absolute: MuJoCo reads an included file's assets beside it, and that
-        # lookup goes wrong when it is given a path relative to elsewhere. Not
-        # resolved: a symlinked entry reads its files from where the link is.
-        model = mujoco.MjModel.from_xml_path(str(path.absolute()))
-    except Exception as exc:  # noqa: BLE001 - MuJoCo raises ValueError, among others
-        lines = [line.strip() for line in str(exc).splitlines() if line.strip()]
-        return [line.removeprefix("Error: ") for line in lines] or [type(exc).__name__], ""
-    bodies = model.nbody - 1        # body 0 is the world
-    if not bodies:
-        return [f"{path.name} has no body in its world: nothing to import"], ""
-    return [], (f"{bodies} bodies, {model.nmesh} meshes, {model.ntex} textures; "
-                f"MuJoCo {mujoco.__version__}")
-
-
 def main(argv: list[str]) -> int:
     if len(argv) != 2:
         print("usage: mjcf_check.py model.xml", file=sys.stderr)
@@ -47,6 +29,11 @@ def main(argv: list[str]) -> int:
     except ImportError:
         print("error: MuJoCo is not installed here", file=sys.stderr)
         return NO_MUJOCO
+    # The launcher mounts the checkout, including meshkit's source. Only
+    # the shared checker and MuJoCo are needed in this interpreter.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/meshkit/src"))
+    from meshkit.mjcf_check import check
+
     problems, summary = check(Path(argv[1]))
     for problem in problems:
         print(f"error: {problem}", file=sys.stderr)
