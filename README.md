@@ -191,6 +191,10 @@ leaves an `mjcf` entry out of its list. Where a robot has a ROS description too,
 catalog keeps both, and the entry's `format` tells them apart. Each Menagerie model carries its own
 licence, in its folder.
 
+**Cassie** loads in MuJoCo, but Kinema currently cannot import it. Both Achilles
+rods use ball joints. Kinema's MJCF reader supports hinge and slide joints and
+free bases. To try the Catalog Folder with a six-axis arm, choose `ur5e_mjcf`.
+
 | Package | Upstream | Branch | Robots |
 | --- | --- | --- | --- |
 | `mujoco_menagerie` | [google-deepmind/mujoco_menagerie](https://github.com/google-deepmind/mujoco_menagerie) | `main` | UR5e (`ur5e_mjcf`); the humanoids Cassie, Apollo, Booster T1 (`booster_t1_mjcf`), Taku, Fourier N1, Berkeley Humanoid, TALOS, Adam Lite, OP3, RBY1-A and RBY1-M, ToddlerBot 2XC and 2XM |
